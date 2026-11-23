@@ -1,0 +1,13 @@
+{
+  "cli": { "version": ">= 16.0.0", "appVersionSource": "local" },
+  "build": {
+    "production-apk": {
+      "android": { "buildType": "apk", "credentialsSource": "local" },
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://baked.ci",
+        "EXPO_PUBLIC_WEB_ORIGIN": "https://baked.ci",
+        "BAKED_ANDROID_VERSION_CODE": "7"
+      }
+    }
+  }
+}

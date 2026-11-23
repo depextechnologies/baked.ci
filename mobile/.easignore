@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.expo/
+android/
+ios/
+credentials.json
+*.jks
+.claude/
+.vscode/
+.toolchain.log

@@ -35,6 +35,8 @@ ln -sf /usr/bin/cmake /opt/android/cmake/bin/cmake
 printf '#!/bin/sh\nexec /usr/bin/ninja -j2 "$@"\n' > /opt/android/cmake/bin/ninja; chmod +x /opt/android/cmake/bin/ninja
 printf 'sdk.dir=%s\ncmake.dir=/opt/android/cmake\n' "$ANDROID_HOME" > android/local.properties
 # Only ship 64/32-bit ARM phones (covers all modern Android devices).
+# Keep peak memory low (pod is evicted near 8 GB incl. page cache): Kotlin in-process, smaller heap.
+printf '\nkotlin.compiler.execution.strategy=in-process\nkotlin.incremental=false\norg.gradle.jvmargs=-Xmx2048m -XX:MaxMetaspaceSize=640m -XX:+UseSerialGC\n' >> android/gradle.properties
 sed -i "s/^reactNativeArchitectures=.*/reactNativeArchitectures=${BAKED_ABIS:-arm64-v8a}/" android/gradle.properties
 
 # ARM64 host: tell the React Native plugin where the (qemu-wrapped) Hermes compiler is.
@@ -47,4 +49,4 @@ TASKS=()
 ( while sleep 3; do m=$(awk '/^anon /{print $2}' /sys/fs/cgroup/memory.stat 2>/dev/null || echo 0); if [ "$m" -gt 6800000000 ]; then echo "MEMORY GUARD: stopping build at $m bytes"; pkill -f GradleWrapperMain; pkill -f "org.gradle"; pkill -f clang; break; fi; done ) &
 GUARD=$!
 trap 'kill $GUARD 2>/dev/null || true' EXIT
-nice -n 10 ./gradlew "${TASKS[@]}" --no-daemon --console=plain --max-workers=2
+nice -n 10 ./gradlew "${TASKS[@]}" --no-daemon --console=plain --max-workers=1
