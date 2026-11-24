@@ -11,44 +11,6 @@ sys.path.insert(0, "/app/backend")
 
 
 # Emergent session: invalid → 401 (public), network failure → 503 (unit, httpx patched)
-class TestEmergentSessionErrors:
-    def test_invalid_401(self):
-        r = requests.post(f"{BASE_URL}/api/auth/emergent/session", json={"session_id": "TEST_invalid_session_abcdef123"})
-        assert r.status_code == 401, r.text
-        assert isinstance(r.json().get("detail"), str)
-
-    def test_network_failure_503(self, monkeypatch):
-        from fastapi import HTTPException
-        from shared.auth import routes
-
-        class Boom:
-            def __init__(self, *a, **k): pass
-            async def __aenter__(self): return self
-            async def __aexit__(self, *a): return False
-            async def get(self, *a, **k): raise httpx.ConnectError("down")
-
-        monkeypatch.setattr(routes.httpx, "AsyncClient", Boom)
-        payload = routes.EmergentSessionIn(session_id="TEST_session_network_fail")
-        with pytest.raises(HTTPException) as ei:
-            asyncio.run(routes.emergent_google_session(payload, session=None))
-        assert ei.value.status_code == 503
-
-    def test_timeout_503(self, monkeypatch):
-        from fastapi import HTTPException
-        from shared.auth import routes
-
-        class Slow:
-            def __init__(self, *a, **k): pass
-            async def __aenter__(self): return self
-            async def __aexit__(self, *a): return False
-            async def get(self, *a, **k): raise httpx.ReadTimeout("slow")
-
-        monkeypatch.setattr(routes.httpx, "AsyncClient", Slow)
-        with pytest.raises(HTTPException) as ei:
-            asyncio.run(routes.emergent_google_session(routes.EmergentSessionIn(session_id="TEST_session_timeout"), session=None))
-        assert ei.value.status_code == 503
-
-
 # Parcel quotes return the country currency (used for ₹ / CFA display on vehicle step)
 @pytest.mark.parametrize("cc,lat,lng,dlat,dlng,cur", [
     ("IN", 28.5706, 77.3272, 28.6315, 77.2167, "INR"),

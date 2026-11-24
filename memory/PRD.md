@@ -2002,3 +2002,8 @@ All 8 slices (Foundation → Catalogue → Attributes → Seller Portal → Admi
 - Expo Go: supervisor expo-mobile now runs with CI=false (live reload). metro.config.js blockList prunes ONLY top-level package native dirs (node_modules/<pkg>/ios etc.) + __tests__ — never block nested ios/ dirs (react-native-screens has JS in src/.../ios) to stay under inotify limit (12288) — ENOSPC on `watch` means inotify, not disk.
 - Tunnel: exp://wioq6zo-depex19jan-8081.exp.direct
 - Native splash image is a blank 8x8 PNG on #000 (splash-blank.png) so the JS intro starts cleanly.
+
+## 2026-11-24 — Own Google sign-in for the app + low-end APK
+- Mobile Google sign-in now uses BAKED's own Google OAuth client via backend redirect: GET /api/auth/google/mobile/start?return_to=(baked://|exp://|same-origin) → Google → /api/auth/google/mobile/callback → `return_to#access_token=`. Emergent session endpoint removed. Website already used own client (/api/auth/google/verify).
+- Google Console must list redirect URIs: https://baked.ci/api/auth/google/mobile/callback and https://baked-platform.preview.emergentagent.com/api/auth/google/mobile/callback.
+- Live APK v8 (32.9 MB, ARMv7+ARM64, Android 7+): /downloads/baked-live-v8-f1f79f04ea6b2cd8.apk
