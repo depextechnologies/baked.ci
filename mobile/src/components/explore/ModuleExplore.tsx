@@ -4,6 +4,7 @@ import { ChevronRight } from 'lucide-react-native';
 import React from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
+import { sizedUri } from '@/lib/img';
 import { useFetch } from '@/hooks/useFetch';
 import { SHOP_ICONS } from '../module/moduleData';
 import { ShoppingBag, UtensilsCrossed } from 'lucide-react-native';
@@ -65,7 +66,7 @@ export function ModuleExplore({ code }: { code: ModuleCode }) {
       {xs.map((it) => (
         <View key={it.id} style={{ width: w }}>
           <Touchable testID={`explore-${prefix}-${it.id}`} onPress={() => router.push(it.to as any)} style={styles.tile} scale={0.97}>
-            <View style={[styles.art, { backgroundColor: hexA(color, 0.1) }]}>{it.image ? <Image source={it.image} style={StyleSheet.absoluteFill} contentFit={code === 'express' ? 'contain' : 'cover'} cachePolicy="memory-disk" /> : React.createElement(fallbackIcon(code, it.id), { color, size: 28 })}</View>
+            <View style={[styles.art, { backgroundColor: hexA(color, 0.1) }]}>{it.image ? <Image source={sizedUri(it.image, 140)} style={StyleSheet.absoluteFill} contentFit={code === 'express' ? 'contain' : 'cover'} cachePolicy="memory-disk" /> : React.createElement(fallbackIcon(code, it.id), { color, size: 28 })}</View>
             <AppText size={12} weight="semibold" align="center" numberOfLines={2} style={{ padding: 8, lineHeight: 15 }}>{it.name}</AppText>
           </Touchable>
           {it.subs?.length ? it.subs.slice(0, 4).map((s) => (

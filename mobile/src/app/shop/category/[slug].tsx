@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { FlatList, Modal, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { LIST_PERF } from '@/lib/img';
 import { CartBar, CartButton } from '@/components/commerce/CartBar';
 import { SHOP_ICONS } from '@/components/module/moduleData';
 import { ShopCard, type ShopListItem } from '@/components/shop/ShopCard';
@@ -109,7 +110,7 @@ export default function ShopCategory() {
     <SafeAreaView style={styles.root} testID="shop-category-screen">
       <ScreenHeader title={cat ? name(cat) : t('mart.all')} right={<CartButton />} />
       {error && !items?.length ? <ErrorView onRetry={() => load(true)} /> : (
-        <FlatList testID="shop-product-grid" data={items || []} keyExtractor={(p) => p.id} numColumns={2} ListHeaderComponent={header}
+        <FlatList testID="shop-product-grid" {...LIST_PERF} data={items || []} keyExtractor={(p) => p.id} numColumns={2} ListHeaderComponent={header}
           columnWrapperStyle={{ gap: 10 }} contentContainerStyle={{ padding: 18, gap: 10, paddingBottom: 100 }}
           onEndReached={() => { if (more && items?.length) load(false); }} onEndReachedThreshold={0.4}
           ListEmptyComponent={items === null ? <Skeleton h={240} /> : (

@@ -4,6 +4,7 @@ import { ArrowRight, Store } from 'lucide-react-native';
 import React, { useState } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
+import { sizedUri } from '@/lib/img';
 import { useFetch } from '@/hooks/useFetch';
 import { absUrl, nativeLink, pick, sectionText } from '@/lib/cms';
 import { useApp } from '@/state/AppContext';
@@ -61,7 +62,7 @@ function CatImage({ src, accent, big }: { src: string | null; accent: string; bi
   const s = big ? 80 : 64;
   return (
     <View style={[styles.catImg, { width: s, height: s, backgroundColor: 'rgba(119,188,31,0.1)' }]}>
-      {src && !failed ? <Image source={src} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" onError={() => setFailed(true)} /> : <Store color={accent} size={26} />}
+      {src && !failed ? <Image source={sizedUri(src, 220)} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" onError={() => setFailed(true)} /> : <Store color={accent} size={26} />}
     </View>
   );
 }

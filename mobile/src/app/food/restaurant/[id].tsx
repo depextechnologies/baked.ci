@@ -5,6 +5,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { sizedUri } from '@/lib/img';
 import { CartBar, CartButton } from '@/components/commerce/CartBar';
 import { ItemSheet, type MenuItem } from '@/components/food/ItemSheet';
 import { FoodModeToggle } from '@/components/module/FoodHomeSections';
@@ -85,7 +86,7 @@ export default function RestaurantScreen() {
         <>
           <ScrollView ref={scroll} contentContainerStyle={{ paddingBottom: 110 }} stickyHeaderIndices={[1]}>
             <View>
-              <View style={styles.hero}>{r.image ? <Image source={r.image} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}</View>
+              <View style={styles.hero}>{r.image ? <Image source={sizedUri(r.image)} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}</View>
               <View style={{ padding: 18, gap: 6 }}>
                 <AppText weight="black" size={26} testID="food-restaurant-name">{r.name}</AppText>
                 <AppText size={13} color={colors.textMuted}>{(r.cuisines || []).map((c) => c.replace(/_/g, ' ')).join(' · ')}</AppText>
@@ -139,7 +140,7 @@ function MenuRow({ it, onPress, disabled }: { it: MenuItem; onPress: () => void;
         <AppText weight="bold" size={14}>{formatMoney(it.base_price, it.currency, undefined, lang)}</AppText>
       </View>
       <View style={styles.thumb}>
-        {it.image ? <Image source={it.image} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
+        {it.image ? <Image source={sizedUri(it.image, 120)} recyclingKey={it.id} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
         {!disabled ? (
           <View style={[styles.addPill, !it.is_available && { backgroundColor: colors.surface2 }]}>
             <AppText weight="bold" size={12} color={it.is_available ? '#000' : colors.textMuted}>{it.is_available ? t('mart.add') : t('food.sold_out')}</AppText>

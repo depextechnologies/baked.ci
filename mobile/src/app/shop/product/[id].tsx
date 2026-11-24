@@ -49,7 +49,7 @@ export default function ShopProduct() {
       {error ? <ErrorView onRetry={reload} /> : loading || !p ? <View style={{ padding: 18 }}><Skeleton h={300} /></View> : (
         <ScrollView contentContainerStyle={{ paddingBottom: 120 }}>
           <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false}>
-            {(images.length ? images : ['']).map((src, i) => <View key={src || i} style={{ width, height: 320 }}><Thumb src={src} color={GOLD} icon={icon} size={64} testID={`shop-product-img-${i}`} /></View>)}
+            {(images.length ? images : ['']).map((src, i) => <View key={src || i} style={{ width, height: 320 }}><Thumb w={width} src={src} color={GOLD} icon={icon} size={64} testID={`shop-product-img-${i}`} /></View>)}
           </ScrollView>
           <View style={{ padding: 18, gap: 8 }}>
             <AppText weight="black" size={22} testID="shop-product-title">{title}</AppText>

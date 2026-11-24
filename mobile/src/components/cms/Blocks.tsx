@@ -1,4 +1,5 @@
 import { Image } from 'expo-image';
+import { sizedUri } from '@/lib/img';
 import { capsBrand } from '@/lib/format';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
@@ -24,7 +25,7 @@ export function PromoBanner({ section, accent, module }: SectionProps) {
   const badge = pick(cfg, 'badge', lang); const cta = pick(cfg, 'cta_label', lang); const sub = sectionText(section, 'subtitle', lang);
   return (
     <View style={[styles.promo, { borderColor: hexA(accent, 0.33) }]} testID={`cms-promo-${section.id}`}><OnDark>
-      {img ? <Image source={img} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" /> : null}
+      {img ? <Image source={sizedUri(img, 220)} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" /> : null}
       <LinearGradient colors={img ? ['rgba(0,0,0,0.65)', 'rgba(0,0,0,0.15)', 'transparent'] : [hexA(DEEP, 0.14), '#0a0a0a']} start={{ x: 0, y: 0 }} end={{ x: 1, y: img ? 0 : 1 }} style={StyleSheet.absoluteFill} />
       {badge ? <View style={[styles.pill, { borderColor: hexA(accent, 0.4), backgroundColor: hexA(accent, 0.1) }]}><Tag color={accent} size={10} /><AppText size={10} weight="semibold" color={accent} style={{ letterSpacing: 1.4 }}>{capsBrand(badge)}</AppText></View> : null}
       <AppText weight="bold" size={24} testID={`cms-promo-title-${section.id}`}>{sectionText(section, 'title', lang)}</AppText>
@@ -48,7 +49,7 @@ export function BannerTrio({ section, module }: SectionProps) {
           const img = assetFor(b, screen);
           return (
             <Touchable key={i} testID={`cms-banner-tile-${i}`} onPress={() => router.push(nativeLink(b.link, module) as any)} style={styles.tile} scale={0.98}><OnDark>
-              {img ? <Image source={img} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" /> : null}
+              {img ? <Image source={sizedUri(img, 220)} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" /> : null}
               <LinearGradient colors={['rgba(0,0,0,0.1)', 'rgba(0,0,0,0.75)']} style={StyleSheet.absoluteFill} />
               {pick(b, 'eyebrow', lang) ? <AppText size={10} weight="bold" color="rgba(255,255,255,0.7)" style={{ letterSpacing: 1.4 }}>{capsBrand(pick(b, 'eyebrow', lang))}</AppText> : null}
               <AppText weight="bold" size={18}>{pick(b, 'label', lang)}</AppText>

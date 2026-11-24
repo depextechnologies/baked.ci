@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { Modal, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { sizedUri } from '@/lib/img';
 import { formatMoney } from '@/lib/format';
 import { MODULES } from '@/lib/modules';
 import { useApp } from '@/state/AppContext';
@@ -54,7 +55,7 @@ export function ItemSheet({ item, onClose, onAdd }: Props) {
         <View style={[styles.sheet, { paddingBottom: insets.bottom + 16 }]} testID="food-item-sheet">
           <ScrollView>
             <View style={styles.img}>
-              {item.image ? <Image source={item.image} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
+              {item.image ? <Image source={sizedUri(item.image)} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
               <Touchable testID="food-item-close" onPress={onClose} style={styles.close}><X color="#fff" size={20} /></Touchable>
             </View>
             <View style={{ padding: 18, gap: 6 }}>

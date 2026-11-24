@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { FlatList, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { LIST_PERF } from '@/lib/img';
 import { CartBar, CartButton } from '@/components/commerce/CartBar';
 import { ProductCard } from '@/components/commerce/ProductCard';
 import { Chip } from '@/components/ui/Chip';
@@ -66,6 +67,7 @@ export default function MartCategory() {
       {products.error ? <ErrorView onRetry={products.reload} /> : (
         <FlatList
           testID="mart-product-grid"
+          {...LIST_PERF}
           data={products.loading ? [] : products.data || []}
           keyExtractor={(p) => p.id}
           numColumns={2}

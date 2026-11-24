@@ -5,6 +5,7 @@ import React, { useState } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { sizedUri } from '@/lib/img';
 import { CartBar, CartButton } from '@/components/commerce/CartBar';
 import { useMartAdd } from '@/components/commerce/ProductCard';
 import { QtyStepper } from '@/components/commerce/QtyStepper';
@@ -41,7 +42,7 @@ export default function MartProductScreen() {
           <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false}
             onMomentumScrollEnd={(e) => setPage(Math.round(e.nativeEvent.contentOffset.x / width))}>
             {images.map((src) => (
-              <View key={src} style={[styles.imgBox, { width }]}><Image source={src} style={StyleSheet.absoluteFill} contentFit="contain" /></View>
+              <View key={src} style={[styles.imgBox, { width }]}><Image source={sizedUri(src, width)} style={StyleSheet.absoluteFill} contentFit="contain" /></View>
             ))}
           </ScrollView>
           {images.length > 1 ? <View style={styles.dots}>{images.map((s, i) => <View key={s} style={[styles.dot, i === page && { backgroundColor: GREEN, width: 18 }]} />)}</View> : null}
