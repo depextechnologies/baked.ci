@@ -6,7 +6,7 @@
       "env": {
         "EXPO_PUBLIC_API_URL": "https://baked.ci",
         "EXPO_PUBLIC_WEB_ORIGIN": "https://baked.ci",
-        "BAKED_ANDROID_VERSION_CODE": "8"
+        "BAKED_ANDROID_VERSION_CODE": "9"
       }
     }
   }

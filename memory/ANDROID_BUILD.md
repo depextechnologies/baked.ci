@@ -13,3 +13,4 @@
 - Live DB module order is still express,food,mart,shop… → reorder in live Super Admin (app follows CMS order).
 - 2026-11-24 v8 (EAS): expo-build-properties → buildArchs armeabi-v7a+arm64-v8a (x86 dropped), useLegacyPackaging (compressed libs), minify+shrinkResources, minSdk 24, target 36. APK 119 MB → 32.9 MB. 16 KB ELF alignment verified (scripts/check-apk.py). Signed v2 with upload key SHA1 3D:AA:49:01:…:74:1E.
 - Android developer verification goes global Jan 2027 → register package ci.baked.app + upload key in Android Developer Console or sideloads will need the "advanced flow".
+- 2026-11-24 v9 (EAS, vc 9): speed pass included; /downloads/baked-live-v9-84c216e797fa8ab2.apk (32.9 MB).
