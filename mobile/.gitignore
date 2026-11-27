@@ -45,3 +45,4 @@ example
 
 # EAS local signing (generated at build time)
 credentials.json
+.expo-live

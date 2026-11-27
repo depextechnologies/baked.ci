@@ -2008,3 +2008,4 @@ All 8 slices (Foundation → Catalogue → Attributes → Seller Portal → Admi
 - Google Console must list redirect URIs: https://baked.ci/api/auth/google/mobile/callback and https://baked-platform.preview.emergentagent.com/api/auth/google/mobile/callback.
 - Live APK v8 (32.9 MB, ARMv7+ARM64, Android 7+): /downloads/baked-live-v8-f1f79f04ea6b2cd8.apk
 - 2026-11-24 Low-end speed pass: lib/img.ts `sizedUri(url, dp)` requests Unsplash/Pexels at on-screen size (≤2x density, ≤1080px, webp) used by SafeImage(w), ProductCard, RestaurantCard, Thumb, CMS tiles, menus, cart; `LIST_PERF` FlatList windowing on mart/shop/food lists; ProductCard/RestaurantCard/ShopCard memoised; recyclingKey on list images.
+- Expo Go target switch: touch /app/mobile/.expo-live → supervisor expo-mobile exports EXPO_PUBLIC_API_URL/WEB_ORIGIN=https://baked.ci (live). rm the file + supervisorctl restart expo-mobile → back to preview. Currently: LIVE (since 2026-11-24).

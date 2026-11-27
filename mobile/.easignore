@@ -8,3 +8,4 @@ credentials.json
 .claude/
 .vscode/
 .toolchain.log
+.expo-live
