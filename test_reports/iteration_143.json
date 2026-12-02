@@ -1,0 +1,23 @@
+{
+  "summary": "Frontend retest of the bIMMO partner portal fixes from iteration_142 (backend skipped as requested). All 6 fixed items pass, and so does the regression check. (1) New listing with 1 photo and a short description, then 'Envoyer pour vérification': ONE draft created (IM-451841), FR toast 'Ajoutez une description (30 caractères min.) et au moins 3 photos', URL goes to /immo/partner/listings/iprop_bc1855be40a64db4 with status Brouillon. A second submit stays on the same id and the dashboard draft count goes 0 -> 1 only (no orphan draft). Complete new listing (57-char description, 4 photos uploaded, reorder changes the cover, 1 removed -> 3): submit lands on /listings/iprop_9e12cc263f284e09 with 'IM-37E609 · En vérification', the pending banner and a success toast. (2) Dashboard at 390px: documentElement.scrollWidth = 390. The 6 filter chips are all 36px tall on one row, and their container scrolls (overflow-x auto, scrollWidth 633 > clientWidth 390). Cards span 20..370px. (3) Editor sticky bar at 390px is one 58px row. Draft shows 'Enregistrer le brouillon' + 'Envoyer pour vérification' side by side with no text overflow. A pending_review listing shows 'Enregistrer' only. EN shows 'Save draft' on new. (4) Wrong password shows 'Email ou mot de passe incorrect'; incomplete submit message is in French. (5) Admin /admin/immo/applications Approved filter shows 10 cards with 0 'Info requested:' lines, although the DB holds 8 approved immo applications with additional_info_message='TEST send licence', so the fix is really working. (6) Regression: login, photo upload/reorder/remove, profile save (toast 'Profil enregistré', persists after reload), FR/EN toggle, delete draft, archive all work.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Optional (minor): add FR translations to CODES in frontend/src/apps/immo-partner/api.js for these backend codes, which still show English on the FR portal: archived, invalid_status, not_draft, invalid_availability, invalid_amenity, invalid_image, empty_photo, upload_failed."
+  ],
+  "critical_code_review_comments": [
+    "ListingEditor.save: the fix is correct. row is set right after the POST, so nav() to /listings/{id} runs even when /submit fails, and later submits PUT to the existing id.",
+    "api.js errMsg: codes not in CODES fall back to the English backend message (see action item)."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "skipped (frontend-only request)", "frontend": "100%"},
+  "seed_data_creation": "Created TEST_Appart incomplet Cocody (IM-451841, draft): deleted through the UI. Created TEST_Appart complet Riviera (IM-37E609): submitted, then archived; it remains in DB as archived because partners can only delete drafts and there is no admin delete. Uploaded 4 tiny test JPGs. Changed the bio_fr of seeded broker profile 'QA Broker Immo' to 'Agence QA de test basée à Cocody.' while testing profile save. The previous value was not captured, and the bio was already a QA test value from iteration_142's profile test.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "DB is PostgreSQL (asyncpg, DATABASE_URL), not Mongo. Broker qa-broker-27582@test.example / Broker123! now has IM-5E48E6 (active, rented, pending revision) and IM-37E609 (TEST_, archived). Login to the broker portal fresh. Test images can be generated with Pillow in /tmp and uploaded through [data-testid=immo-photo-input]. Backend pytest suite backend/tests/test_immo_partner_portal.py must run with -n0."
+}

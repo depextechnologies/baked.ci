@@ -2026,3 +2026,12 @@ All 8 slices (Foundation → Catalogue → Attributes → Seller Portal → Admi
 - app/immo/property/[slug].tsx: gallery w/ counter, price, facts, description, amenities, approximate-area map circle, agency card (verified), safety note, Call + WhatsApp CTAs (prefilled message with reference), share link https://baked.ci/immo/property/<slug>.
 - lib/immo.ts types + fmtPrice/tr/immoQuery. Enquiry form / visits / favourites = Phase 4.
 - Phase 3 fixes (iter 141): budget inputs minWidth 0, web outline none, gallery counter onScroll, commune cover images (seed COMMUNE_IMG). NOTE: Expo Go is in LIVE mode (baked.ci) — bIMMO needs baked.ci redeploy for /api/immo.
+
+## 2026-12-02 — bIMMO Phase 2 (broker/agency partner portal) — COMPLETE (iterations 142–143)
+- Web portal /immo/partner (frontend/src/apps/immo-partner/*): register (agency|broker, password chosen at signup, terms), login (pending/rejected notices), dashboard (stats, status filters, cards), listing editor (rent/sale, category-driven attributes, amenities, commune/neighbourhood, address privacy, photo uploader 3–20 photos, reorder/cover/remove), availability chips, archive, delete draft, public profile (logo, contacts, bio FR/EN). FR/EN toggle. /immo/agent & /immo/broker → /immo/partner/register.
+- Backend modules/immo/partner_routes.py (/api/immo/partner/*): apply, login (token role=immo_partner, own dependency get_immo_partner), me, profile, dashboard, uploads (object storage, Pillow-verified, 8 MB) served at /api/immo/media/{key}, properties CRUD, submit (needs 30+ char FR description + 3 photos), availability, archive. Edits on live listings → ImmoPropertyRevision (live row unchanged until admin approves).
+- Admin: /admin/immo/applications tab (approve → Partner+ImmoPartnerProfile, not verified; reject / request info with message); dashboard stat "New broker applications". Applicant asked for info can re-send the register form (same reference).
+- MART partner login/get_current_partner now exclude module=immo (isolation).
+- Mobile sizedUri resolves relative /api/... image URLs (uploaded photos).
+- Tests: backend/tests/test_immo_partner_portal.py (26, run with -n0) + test_immo_phase1.py (50).
+- Not done: approval/rejection emails to applicants; Phase 4 enquiries/visits/favourites.

@@ -36,6 +36,14 @@ const CODES = {
   invalid_location: ["Choisissez une commune ou un quartier", "Choose a commune or neighbourhood"],
   not_active: ["Seules les annonces en ligne peuvent changer de disponibilité", "Only live listings can change availability"],
   rate_limited: ["Trop de tentatives, réessayez plus tard", "Too many attempts, try again later"],
+  archived: ["Les annonces archivées ne peuvent pas être modifiées", "Archived listings cannot be edited"],
+  invalid_status: ["Cette annonce ne peut pas être envoyée dans son état actuel", "This listing cannot be submitted in its current state"],
+  not_draft: ["Seuls les brouillons peuvent être supprimés ; archivez les annonces en ligne", "Only drafts can be deleted; archive live listings instead"],
+  invalid_availability: ["Utilisez « Vendu » pour une vente et « Loué » pour une location", "Use sold for sales and rented for rentals"],
+  invalid_amenity: ["Équipement inconnu", "Unknown amenity"],
+  invalid_image: ["Les photos doivent être ajoutées depuis le portail", "Photos must be uploaded through the portal"],
+  empty_photo: ["Fichier vide", "Empty file"],
+  upload_failed: ["L'envoi de la photo a échoué, réessayez", "Photo upload failed, please try again"],
   suspended: ["Ce compte est suspendu. Contactez le support BAKED.", "This account is suspended. Contact BAKED support."],
 };
 
