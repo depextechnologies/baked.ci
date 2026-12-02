@@ -2019,3 +2019,10 @@ All 8 slices (Foundation → Catalogue → Attributes → Seller Portal → Admi
 - NEXT Phase 2: partner portal /immo/partner (register via PartnerApplication module=immo, login reuse partner auth get_current_partner, listing CRUD + uploads, submit for approval, edits on active → ImmoPropertyRevision), admin "Applications" tab for immo.
 - Phase 1 fixes (iter 140): 409 on duplicate taxonomy/location names, parent level + cycle checks, location tree visited-set, locations form level/parent selects, activate/deactivate toggles, property table header, admin sidebar no SOON badge for immo. Tests: backend/tests/test_immo_phase1.py (50 pass).
 - Sample listings gated by IMMO_SAMPLE_DATA=true (backend/.env, preview) AND APP_ENV != production.
+
+## 2026-12-02 — bIMMO Phase 3 (native customer app)
+- MODULES.immo status 'active'. ModuleHome('immo') → components/immo/ImmoHome.tsx (header logo, Rent/Buy switch, search entry, category chips, popular communes, Featured carousel, latest by tx).
+- app/immo/search.tsx: text q (debounced), FilterSheet (tx, category, commune, budget, bedrooms, furnished, sort), list (FlatList + LIST_PERF, infinite scroll offset) / map toggle (components/immo/ImmoMap.tsx native price pins; .web.tsx placeholder).
+- app/immo/property/[slug].tsx: gallery w/ counter, price, facts, description, amenities, approximate-area map circle, agency card (verified), safety note, Call + WhatsApp CTAs (prefilled message with reference), share link https://baked.ci/immo/property/<slug>.
+- lib/immo.ts types + fmtPrice/tr/immoQuery. Enquiry form / visits / favourites = Phase 4.
+- Phase 3 fixes (iter 141): budget inputs minWidth 0, web outline none, gallery counter onScroll, commune cover images (seed COMMUNE_IMG). NOTE: Expo Go is in LIVE mode (baked.ci) — bIMMO needs baked.ci redeploy for /api/immo.

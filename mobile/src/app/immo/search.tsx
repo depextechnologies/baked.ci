@@ -136,7 +136,7 @@ const styles = themed(() => StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
   top: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingTop: 6 },
   searchBox: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, height: 46, paddingHorizontal: 12, borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
-  searchInput: { flex: 1, color: colors.text, fontFamily: fonts.regular, fontSize: 14 },
+  searchInput: { flex: 1, minWidth: 0, outlineStyle: 'none' as any, color: colors.text, fontFamily: fonts.regular, fontSize: 14 },
   iconBtn: { width: 46, height: 46, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   dot: { position: 'absolute', top: 4, right: 4, minWidth: 16, height: 16, borderRadius: 8, backgroundColor: IMMO_COLOR, alignItems: 'center', justifyContent: 'center' },
   bar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingTop: 12 },
@@ -144,6 +144,6 @@ const styles = themed(() => StyleSheet.create({
   sheet: { flex: 1, backgroundColor: colors.bg },
   sheetHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 18, paddingVertical: 12 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  input: { flex: 1, height: 46, borderRadius: radius.md, paddingHorizontal: 12, color: colors.text, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, fontFamily: fonts.regular },
+  input: { flex: 1, minWidth: 0, width: 0, height: 46, outlineStyle: 'none' as any, borderRadius: radius.md, paddingHorizontal: 12, color: colors.text, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, fontFamily: fonts.regular },
   sheetFoot: { flexDirection: 'row', gap: 10, padding: 16, borderTopWidth: 1, borderTopColor: colors.border },
 }));

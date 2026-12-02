@@ -1,0 +1,32 @@
+{
+  "summary": "Frontend-only test of bIMMO native customer screens via the Expo web export (/api/app-preview/) at 390x844 and 360x740, EN and FR. The export is up to date (no src files are newer than dist). Everything requested works: onboarding as a guest, the home-card-immo entry, the bIMMO home (logo, Rent/Buy switch changes immo-latest, 9 category chips, 5 commune tiles, 4 featured cards with F CFA prices and '/ month'), chip/commune/search-entry navigation with filters in the URL, the search screen (count, text filter, filter sheet with every chip, budget, sort, apply, clear, badge, empty state, list/map placeholder) and the property detail (gallery count, price, title, facts, description, amenities with readable names, approximate-location note, agency with verified badge only when verified, Call and WhatsApp CTAs, back). WhatsApp opens wa.me with the reference prefilled. FR labels are correct. Pages do not scroll sideways at 360px. Found 1 real UI bug: the budget inputs in the filter sheet overflow on web. Also 1 minor web-only issue (gallery counter) and a few cosmetic issues.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "FilterSheet budget inputs (search.tsx)", "issue": "On web, immo-f-min and immo-f-max each render 244px wide (the TextInput's intrinsic width, which flex:1 does not shrink). The Max field starts at x=272 and ends at x=516 on a 390px (or 360px) screen, so it is cut off past the right edge and the user can hardly see what they type. Fix: add minWidth: 0 (or width: 0) to styles.input, or wrap each input in a <View style={{flex:1}}>.", "selector": "[data-testid=immo-f-max]", "priority": "MEDIUM"},
+      {"component": "Property detail gallery", "issue": "On web, immo-gallery-count stays at '1/4' after scrolling the gallery, because the counter only updates in onMomentumScrollEnd, which react-native-web does not fire for programmatic or mouse scrolls. It probably works on native. Use onScroll with scrollEventThrottle, or onScrollEndDrag as well, if web parity matters.", "selector": "[data-testid=immo-gallery-count]", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Search", "issues": ["The web input shows the browser's default focus outline (a box drawn inside the rounded search box). Add outlineStyle: 'none' on web."]},
+      {"screen": "bIMMO home", "issues": ["All commune tiles use the same fallback HOOD_IMG because the locations have no image, so they all look identical.", "Category chips from home always carry the current tx (rent by default), so 'Villa' shows 1 rental and hides the villa for sale (IM-S001). This is by design but may surprise users."]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Fix the filter-sheet budget input overflow on web: add minWidth: 0 to styles.input in mobile/src/app/immo/search.tsx, then run npm run export:web",
+    "Optional: make the gallery counter update on web (onScroll with scrollEventThrottle)",
+    "Optional: remove the web focus outline on immo-search-input"
+  ],
+  "critical_code_review_comments": [
+    "search.tsx: filter 'Clear' keeps transaction (intentional), but tapping the selected tx chip again deselects it, so the results can mix rent and sale with no tx. That is acceptable but the behaviour should be confirmed.",
+    "search.tsx: filters are seeded from useLocalSearchParams only once (useState initial value). If the screen is reused with new params, the filters will not update.",
+    "Agency display_name comes in FR only, e.g. '(exemple)' shows in EN mode. This is data-level and minor."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (skipped)", "frontend": "~95% (1 medium layout bug)"},
+  "seed_data_creation": "None; read-only browsing as guest",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Each browser session needs onboarding again: lang-en|lang-fr, onboarding-skip, location-skip, welcome-guest, then home-card-immo. Verified data: rent=6 listings, sale=6 (12 total); Rent+Cocody+max 2,000,000 = IM-S002, IM-S007; Sale+3 bedrooms = IM-S001, IM-S006, IM-S008; q=villa (rent) = IM-S010; Furnished+Land+Sale = empty. Retest only the immo-f-max bounding box after the fix."
+}

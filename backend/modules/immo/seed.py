@@ -45,6 +45,11 @@ ABIDJAN = {
     "Bingerville": (5.3550, -3.8850, True, ["Bingerville Centre", "Akandjé"]),
 }
 IMG = "https://images.unsplash.com/{}?w=1200&q=70&auto=format&fit=crop"
+COMMUNE_IMG = {
+    "cocody": "photo-1613490493576-7fde63acd811", "plateau": "photo-1648770664367-54d43741edf1",
+    "marcory": "photo-1600596542815-ffad4c1539a9", "yopougon": "photo-1690394919910-3f647aced51a",
+    "bingerville": "photo-1568605114967-8130f3a36994",
+}
 PHOTOS = {
     "villa": ["photo-1613490493576-7fde63acd811", "photo-1600596542815-ffad4c1539a9", "photo-1600585154340-be6161a56a0c", "photo-1600607687939-ce8a6c25118c"],
     "apartment": ["photo-1502672260266-1c1ef2d93688", "photo-1522708323590-d24dbb6b0267", "photo-1560448204-e02f11c3d0e2", "photo-1493809842364-78817add7ffb"],
@@ -95,6 +100,8 @@ async def _upsert_taxonomy(session: AsyncSession) -> None:
             for j, h in enumerate(hoods):
                 session.add(ImmoLocation(country="CI", level="neighbourhood", parent_id=c.id, slug=f"{slugify(commune)}-{slugify(h)}",
                                          name=h, lat=lat + (j - 2) * 0.004, lng=lng + (j - 2) * 0.004, sort_order=j))
+    for loc in (await session.execute(select(ImmoLocation).where(ImmoLocation.slug.in_(COMMUNE_IMG), ImmoLocation.image.is_(None)))).scalars():
+        loc.image = IMG.format(COMMUNE_IMG[loc.slug]).replace("w=1200", "w=400")
     await session.flush()
 
 

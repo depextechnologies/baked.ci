@@ -50,7 +50,7 @@ export default function PropertyDetail() {
       <ScrollView contentContainerStyle={{ paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
         <View>
           <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} testID="immo-gallery"
-            onMomentumScrollEnd={(e) => setIdx(Math.round(e.nativeEvent.contentOffset.x / width))}>
+            scrollEventThrottle={64} onScroll={(e) => setIdx(Math.round(e.nativeEvent.contentOffset.x / width))}>
             {(p.images.length ? p.images : [null]).map((src, i) => (
               <View key={i} style={{ width, height: 300, backgroundColor: colors.surface2 }}>
                 {src ? <Image source={sizedUri(src, width)} style={StyleSheet.absoluteFill} contentFit="cover" transition={120} /> : null}
