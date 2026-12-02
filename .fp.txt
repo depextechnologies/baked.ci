@@ -1,0 +1,1382 @@
+BAKED Super App: Complete bIMMO Module Development
+1. Project objective
+We are now ready to begin the development of bIMMO, previously known as IMMObaked, as an integrated real estate marketplace module within the existing BAKED ecosystem.
+The module must be developed with a mobile-first approach. The native customer mobile application should provide the most comprehensive experience, while the website should provide a lighter but fully functional property discovery and enquiry experience.
+bIMMO will connect:
+Property buyers.
+Tenants.
+Property owners.
+Landlords.
+Independent real estate brokers.
+Real estate agents.
+Real estate agencies.
+BAKED Super Admin and authorized administrators.
+BAKED will operate as a property discovery, marketing, lead generation and communication platform.
+BAKED will not directly sell properties, purchase properties, collect rental deposits, process property purchase payments or act as an escrow service.
+All property negotiations, legal documentation, payments, agreements and final transactions will happen offline between customers and verified real estate professionals.
+2. Existing BAKED architecture
+Before starting development, thoroughly inspect the existing BAKED codebase, database, authentication system, mobile application, website, partner portals, admin portal and existing reusable components.
+The existing ecosystem includes:
+Customer website: https://baked.ci
+Centralized Super Admin login: https://baked.ci/admin/login
+Existing native React Native + Expo + TypeScript customer application.
+Existing FastAPI backend.
+Existing PostgreSQL database.
+Existing authentication and customer account management.
+Existing location services and Google Maps integration.
+Existing notification infrastructure.
+Existing media storage and upload infrastructure.
+Reuse existing infrastructure wherever appropriate.
+Do not create a separate standalone bIMMO application, separate authentication system, separate backend or separate customer database.
+bIMMO must be an integrated module within the existing BAKED Super App.
+Use the existing mobile application architecture under /app/mobile, subject to verification of the current repository structure.
+Do not introduce WebView-based implementations for native bIMMO screens.
+Do not break, redesign or remove existing bSEND, bFOOD, bMART or bSHOP functionality.
+bAUTO must remain in its existing Coming Soon state.
+3. Mandatory domain and URL architecture
+IMPORTANT: BAKED currently follows a single-domain, path-based routing architecture.
+All bIMMO customer, partner, admin and API functionality must operate under the primary domain:
+https://baked.ci
+Do not create or depend on separate partner, admin, IMMO or API subdomains.
+Do not use:
+partner.baked.ci
+admin.baked.ci
+immo.baked.ci
+api.baked.ci
+Follow the existing BAKED routing conventions and shared authentication architecture.
+Customer website URLs
+Main BAKED website: https://baked.ci/
+bIMMO homepage: https://baked.ci/immo
+Property discovery: https://baked.ci/immo/properties
+Properties for sale: https://baked.ci/immo/buy
+Properties for rent: https://baked.ci/immo/rent
+Property details: https://baked.ci/immo/property/:slug
+Property search: https://baked.ci/immo/search
+Map search: https://baked.ci/immo/map
+Sell property: https://baked.ci/immo/sell
+Rent out property: https://baked.ci/immo/rent-out
+Find an agent: https://baked.ci/immo/agencies
+Public agency profile: https://baked.ci/immo/agency/:slug
+Customer favourites: https://baked.ci/immo/favourites
+Customer enquiries: https://baked.ci/immo/enquiries
+Scheduled visits: https://baked.ci/immo/visits
+Reuse existing centralized customer authentication routes.
+bIMMO Partner Portal URLs
+Partner portal entry: https://baked.ci/immo/partner
+Partner login: https://baked.ci/immo/partner/login
+Partner registration: https://baked.ci/immo/partner/register
+Partner application: https://baked.ci/immo/partner/application
+Application status: https://baked.ci/immo/partner/application-status
+Partner dashboard: https://baked.ci/immo/partner/dashboard
+My properties: https://baked.ci/immo/partner/properties
+Add property: https://baked.ci/immo/partner/properties/new
+Edit property: https://baked.ci/immo/partner/properties/:id/edit
+Customer enquiries: https://baked.ci/immo/partner/enquiries
+Assigned leads: https://baked.ci/immo/partner/leads
+Property visits: https://baked.ci/immo/partner/visits
+Agency profile: https://baked.ci/immo/partner/profile
+Reviews: https://baked.ci/immo/partner/reviews
+Commercial agreement: https://baked.ci/immo/partner/agreement
+Billing and invoices: https://baked.ci/immo/partner/billing
+Reports: https://baked.ci/immo/partner/reports
+Settings: https://baked.ci/immo/partner/settings
+The partner portal entry should redirect authenticated and approved bIMMO partners to their dashboard.
+Unauthenticated users should be directed to the appropriate partner login or registration experience.
+Reuse the existing partner authentication system and account infrastructure.
+Super Admin URLs
+Continue using the existing centralized Super Admin login:
+https://baked.ci/admin/login
+Add bIMMO as a dedicated module within the existing Super Admin dashboard.
+Recommended routes:
+bIMMO dashboard: https://baked.ci/admin/immo
+Partner applications: https://baked.ci/admin/immo/applications
+Approved partners: https://baked.ci/admin/immo/partners
+Property management: https://baked.ci/admin/immo/properties
+Pending approvals: https://baked.ci/admin/immo/approvals
+Pending revisions: https://baked.ci/admin/immo/revisions
+Categories: https://baked.ci/admin/immo/categories
+Property attributes: https://baked.ci/admin/immo/attributes
+Amenities: https://baked.ci/admin/immo/amenities
+Locations: https://baked.ci/admin/immo/locations
+Customer enquiries: https://baked.ci/admin/immo/enquiries
+Seller leads: https://baked.ci/admin/immo/leads/sellers
+Landlord leads: https://baked.ci/admin/immo/leads/landlords
+Lead assignment: https://baked.ci/admin/immo/lead-assignment
+Scheduled visits: https://baked.ci/admin/immo/visits
+Commercial agreements: https://baked.ci/admin/immo/agreements
+Billing and invoices: https://baked.ci/admin/immo/billing
+Featured properties: https://baked.ci/admin/immo/featured
+Homepage management: https://baked.ci/admin/immo/homepage
+Reviews: https://baked.ci/admin/immo/reviews
+Reported listings: https://baked.ci/admin/immo/reported-listings
+Analytics: https://baked.ci/admin/immo/analytics
+Module settings: https://baked.ci/admin/immo/settings
+Do not introduce a separate bIMMO Super Admin login or duplicate administrator accounts.
+Backend API architecture
+Use the existing production API infrastructure.
+Recommended namespaces:
+Public and customer APIs: /api/immo
+Partner APIs: /api/immo/partner
+Administrative APIs: /api/admin/immo
+Adapt API namespaces to existing backend conventions where necessary, while preserving the single-domain architecture.
+Routing requirements
+Every implemented URL must:
+Work when opened directly in a browser.
+Work after refreshing the page.
+Support browser back and forward navigation.
+Support authenticated redirects.
+Enforce role-based permissions.
+Work on mobile, tablet and desktop browsers.
+Handle invalid routes appropriately.
+Support production deployment under baked.ci.
+Avoid conflicts with existing BAKED module routes.
+Configure the production reverse proxy and frontend routing correctly so that nested frontend URLs do not return unexpected 404 errors.
+API requests must be routed to the backend rather than the frontend SPA fallback.
+Do not rename or break existing working URLs for other BAKED modules.
+If the existing repository has conflicting route conventions, report the conflict during Phase 0 before making changes.
+4. Finalized business decisions
+The following decisions are approved and must be treated as the source of truth:
+Revenue model: Custom commercial agreement per broker or agency.
+Seller and landlord lead assignment: Manual assignment by Super Admin initially.
+Broker property management: Existing mobile-responsive partner web infrastructure, accessible through baked.ci/immo/partner.
+Customer communication: Enquiry form, WhatsApp, phone call and scheduled property visits.
+Property payments: Entirely offline between customer and agent.
+Listing modifications: Important changes require Super Admin reapproval.
+Launch location: Abidjan, expandable across Côte d’Ivoire.
+Recommendations: Basic preference-based recommendations in MVP. Advanced AI deferred.
+Public agency profiles: Required, including verified badge, contact details, reviews and active properties.
+Development scope: Complete customer, partner and Super Admin MVP delivered in structured phases.
+Do not replace these approved decisions with alternative business models without explicit approval.
+5. Branding and design system
+Module name: bIMMO.
+Use the official supplied bIMMO logo assets for dark and light themes.
+The official logo consists of the BAKED b symbol inside a rounded square followed by IMMO in capital letters.
+Do not recreate the logo using ordinary text.
+Use the existing approved purple bIMMO brand color from the supplied assets and theme configuration.
+Design requirements:
+Premium real estate marketplace appearance.
+Black and dark surfaces in dark mode.
+White and appropriate neutral surfaces in light mode.
+Purple as the bIMMO accent color.
+Existing global Inter typography.
+Consistent icons, buttons, cards and spacing.
+High-quality property photography.
+Smooth native navigation.
+Responsive layouts for smartphones and tablets.
+Support for lower-configuration Android devices.
+French as the default language.
+English as the secondary language.
+XOF/CFA Franc as the initial currency.
+Reuse the existing BAKED navigation and design system.
+Do not apply colors from other modules to bIMMO.
+6. BAKED Super App integration
+Activate the existing bIMMO module through the central module configuration.
+After successful completion and approval:
+Remove the Coming Soon badge from bIMMO.
+Enable the bIMMO homepage tile.
+Enable bIMMO in the central Apps Switcher.
+Enable bIMMO in global Explore and search.
+Enable bIMMO-related activities.
+Enable property favourites within the existing Profile experience.
+Enable property notifications.
+Enable deep links to property details and agency profiles.
+Until the module is tested and approved, keep it behind an appropriate feature flag.
+The BAKED logo must continue to navigate to the main Super App homepage.
+When the customer is inside bIMMO, the bottom Home navigation should return to the bIMMO homepage.
+Maintain the existing bottom navigation:
+Home | Explore | Apps | Activity | Profile
+The module must not introduce a separate global navigation system.
+7. User roles and permissions
+A. Guest customer
+Guests should be able to:
+Browse properties.
+Search properties.
+Apply filters.
+View property details.
+View public agency profiles.
+Browse property images.
+View approximate property locations.
+Explore available properties by location.
+Require authentication before submitting enquiries, scheduling visits, saving account-linked favourites or submitting property owner requests.
+After authentication, return the customer to the original intended action.
+B. Registered customer
+Registered customers should be able to:
+Perform all guest activities.
+Save favourite properties.
+Save property searches.
+Submit enquiries.
+Contact agents through available channels.
+Schedule property visits.
+Submit property selling requests.
+Submit landlord requests.
+Track enquiries and visits.
+Receive notifications.
+Submit eligible agency reviews.
+Manage property preferences.
+Use the existing BAKED customer account.
+Do not create a separate bIMMO customer registration process.
+C. Independent broker or agent
+An approved independent broker should be able to:
+Manage their professional profile.
+Create property listings.
+Upload property images and documents.
+Submit properties for approval.
+Manage assigned leads.
+Manage customer enquiries.
+Manage property visits.
+Update property availability.
+Access commercial agreements and invoices.
+View performance reports.
+D. Real estate agency
+An approved agency should have the same core functionality as an independent broker, with an agency business profile.
+Design the database to support agency team members and multiple agents in the future.
+For MVP, use the existing partner account and role management system where possible.
+E. Super Admin
+Super Admin must have complete control over:
+Partner applications.
+Broker and agency verification.
+Property listings.
+Listing approvals and rejections.
+Seller and landlord lead assignment.
+Commercial agreements.
+Billing and invoices.
+Categories and attributes.
+Supported locations.
+Homepage configuration.
+Reviews and moderation.
+Reports.
+Notifications.
+Module settings.
+Enforce permissions at the backend API level, not only through frontend visibility.
+8. Native bIMMO customer homepage
+Develop a premium, native mobile-first homepage.
+Header
+Official bIMMO logo.
+Selected property search location.
+Notification icon.
+Appropriate existing BAKED navigation controls.
+Do not display a delivery time or imply that real estate properties are delivered like grocery or food orders.
+Property search
+Provide a prominent property search interface with:
+Location or neighbourhood search.
+Property keyword search.
+Buy and Rent selection.
+Property category.
+Budget.
+Filters button.
+Map view option.
+Quick actions
+Buy a property.
+Rent a property.
+Sell my property.
+Rent out my property.
+Find an agent.
+Homepage banners
+Use dynamic promotional banners controlled from the existing Super Admin portal.
+Support banner image, French and English title, subtitle, CTA label, CTA destination, display order, start date, expiry date and active/inactive status.
+Homepage content sections
+Support configurable sections such as:
+Featured properties.
+Properties for sale.
+Properties for rent.
+Popular neighbourhoods.
+Recently added properties.
+Recommended for you.
+Verified real estate agencies.
+Commercial properties.
+Land and plots.
+Recently viewed properties.
+Sell or rent out your property CTA.
+All applicable sections must be dynamically controlled by the backend.
+Do not hardcode homepage content or duplicate content separately for mobile and web.
+9. Shared homepage CMS
+Extend the existing BAKED homepage management system to support bIMMO.
+Super Admin should be able to:
+Add, edit and delete homepage sections.
+Enable or disable sections.
+Reorder sections.
+Upload banners.
+Configure section headings.
+Select featured properties.
+Select featured agencies.
+Configure category collections.
+Configure CTA destinations.
+Manage French and English content.
+Website and native mobile application must consume the same published homepage configuration.
+When an administrator saves and publishes a homepage modification, the updated content must appear on both platforms without requiring a new APK release for ordinary content changes.
+Use appropriate cache invalidation and refresh on application launch, screen focus and pull-to-refresh.
+Allow platform-specific presentation settings where necessary without duplicating the underlying content.
+New native component types may require a future application release. Handle unsupported component types gracefully.
+10. Property categories and attributes
+Create a dynamic category and subcategory management system.
+Residential
+Apartment.
+House.
+Villa.
+Studio.
+Duplex.
+Penthouse.
+Furnished residence.
+Commercial
+Office.
+Retail shop.
+Showroom.
+Warehouse.
+Commercial building.
+Industrial property.
+Land
+Residential land.
+Commercial land.
+Agricultural land.
+Development plot.
+Rental classification
+Long-term rental.
+Short-term rental.
+Furnished rental.
+Unfurnished rental.
+Maintain separate fields for property category, subcategory, transaction type and rental duration classification.
+Do not duplicate the same property category simply because it is available for sale or rent.
+Super Admin must be able to create, edit, reorder, enable and disable categories and attributes.
+Support category-specific fields. Bedrooms and bathrooms are relevant to apartments but may not apply to agricultural land.
+11. Property listing data
+Basic information
+Automatically generated property reference ID.
+Property title.
+Property description.
+Transaction type.
+Property category and subcategory.
+Assigned broker or agency.
+Property condition.
+Availability status.
+Location
+Country.
+City.
+Municipality or commune.
+Neighbourhood.
+Street or address.
+Nearby landmark.
+Latitude and longitude.
+Google Maps pin.
+Exact or approximate public location setting.
+Pricing
+Asking price.
+Currency.
+Negotiable or non-negotiable.
+Price on request option.
+Rental frequency, where applicable.
+Security deposit information.
+Agency fee information.
+These amounts are informational only.
+Do not introduce property checkout or online property payment functionality.
+Property specifications
+Total area in square metres.
+Built-up area.
+Number of bedrooms.
+Number of bathrooms.
+Number of living rooms.
+Number of floors.
+Floor number.
+Parking availability.
+Furnishing status.
+Construction year.
+Property condition.
+Availability date.
+Show fields conditionally according to property type.
+Amenities
+Support configurable amenities, including:
+Air conditioning.
+Balcony.
+Garden.
+Swimming pool.
+Parking.
+Security.
+CCTV.
+Elevator.
+Internet availability.
+Water supply.
+Electricity.
+Backup generator.
+Gated community.
+Accessibility features.
+Media
+Primary cover image.
+Multiple property photographs.
+Floor plans.
+Optional video.
+Optional virtual tour link.
+Image captions.
+Image ordering.
+Optimize images and generate thumbnails.
+Do not use unnecessarily large images in listing cards.
+Verification documents
+Allow brokers to upload applicable supporting property documents, including proof of authorization to market the property, ownership-related documents, land-related documentation, agency authorization and other applicable supporting records.
+These documents must be private and accessible only to authorized personnel.
+Super Admin should configure required documents according to property category and local requirements.
+Do not represent a property as legally verified merely because documents have been uploaded.
+12. Property search and discovery
+Implement comprehensive native property search.
+Search should support:
+Property titles and descriptions.
+Categories and subcategories.
+Locations and neighbourhoods.
+Amenities.
+Agency names.
+Property reference IDs.
+Support:
+French and English keywords.
+Accent-insensitive search.
+Case-insensitive search.
+Partial keyword matching.
+Typo-tolerant matching.
+Relevant search suggestions.
+Search history.
+Recent searches.
+Saved searches.
+Examples:
+Villa in Cocody.
+Appartement à louer.
+Apartment for rent.
+Terrain à vendre.
+Office in Plateau.
+Three-bedroom villa.
+Only approved, published and available properties should appear in public discovery results.
+Search filters
+Buy or Rent.
+Location.
+Property category and subcategory.
+Minimum and maximum price.
+Minimum and maximum area.
+Bedrooms.
+Bathrooms.
+Furnished or unfurnished.
+Parking.
+Amenities.
+Property condition.
+Verified agency.
+Recently listed.
+Featured properties.
+Sorting
+Recommended.
+Newest first.
+Price low to high.
+Price high to low.
+Area low to high.
+Area high to low.
+Distance from selected search location, where applicable.
+Implement server-side filtering and pagination.
+Do not download the entire property database to the mobile application.
+13. Map-based property discovery
+Integrate property search with the existing Google Maps infrastructure.
+Provide:
+List view.
+Map view.
+Property markers.
+Price markers where appropriate.
+Marker clustering.
+Property preview cards when a marker is selected.
+Search this area functionality.
+Neighbourhood-based browsing.
+Customers must be able to search properties in a location different from their current physical location.
+For example, a customer located outside Côte d’Ivoire should still be able to search properties in Abidjan.
+Do not apply the existing bFOOD 15 km delivery radius to bIMMO.
+Allow the property search location to remain independent of the customer's grocery or food delivery address.
+Respect property location privacy.
+If a property is configured to display an approximate location, do not expose its precise coordinates through public APIs.
+Avoid excessive Google Maps API calls and unnecessary map reloads.
+14. Property listing cards
+Property cards should include:
+Property cover image.
+Property title.
+Asking price or Price on Request.
+Sale or Rent badge.
+Location.
+Property type.
+Area.
+Bedrooms and bathrooms, where applicable.
+Verified agency information.
+Favourite icon.
+Featured badge, where applicable.
+Clicking a card must open the correct property details page.
+Do not use Add to Cart, Buy Now or grocery-style quantity buttons.
+Real estate enquiries are not shopping cart items.
+15. Property details page
+Create a comprehensive native property details experience.
+Include:
+Swipeable property image gallery.
+Full-screen image viewer.
+Property title.
+Property reference ID.
+Sale or Rent status.
+Price.
+Location.
+Key specifications.
+Full property description.
+Amenities.
+Property map.
+Floor plans, if available.
+Video or virtual tour, if available.
+Verified broker or agency information.
+Agency reviews and ratings.
+Similar properties.
+Favourite button.
+Share property button.
+Report listing option.
+Primary customer actions
+Send Enquiry.
+WhatsApp.
+Call Agent.
+Schedule Visit.
+Use a native sticky action area where appropriate.
+Display a clear disclaimer that property negotiations, verification, contracts and payments take place directly between the customer and the real estate professional.
+Shared property links must use the production baked.ci/immo/property route.
+16. Customer enquiry management
+When a registered customer submits a property enquiry, collect:
+Customer name.
+Registered phone number.
+Email address, if available.
+Property reference.
+Preferred contact method.
+Customer message.
+Preferred contact time, if applicable.
+Automatically associate the enquiry with the relevant property and its assigned broker or agency.
+Create a unique enquiry reference ID.
+The enquiry should appear in Customer Activity, Partner Dashboard and Super Admin Dashboard.
+Suggested enquiry statuses:
+New.
+Assigned.
+Contacted.
+Follow-up required.
+Visit scheduled.
+Negotiation in progress.
+Closed successfully.
+Closed unsuccessfully.
+Cancelled.
+Maintain timestamps and status history.
+Prevent duplicate enquiries caused by repeated taps or network retries.
+Notify the assigned partner when a new enquiry is received.
+Notify the customer when meaningful enquiry status changes occur.
+17. WhatsApp and phone communication
+Allow customers to contact approved brokers using their verified business contact details.
+WhatsApp
+Open the existing WhatsApp application or an appropriate WhatsApp link.
+Prepopulate a message containing:
+Customer's interest in the property.
+Property title.
+Property reference ID.
+Public baked.ci property link.
+Provide French and English message templates.
+Phone call
+Open the native phone dialler using the broker's approved public contact number.
+Record the contact action for analytics where permitted.
+Do not falsely mark a WhatsApp click or phone dialler click as a successful conversation or completed property transaction.
+Do not automatically treat every contact click as a chargeable lead.
+Any chargeable lead must satisfy the partner's approved commercial agreement and lead qualification rules.
+18. Schedule property visits
+Allow registered customers to request property visits.
+Collect:
+Property reference.
+Preferred date.
+Preferred time.
+Customer contact information.
+Optional message.
+Partners should be able to:
+Accept visit requests.
+Reject visit requests.
+Suggest an alternative date or time.
+Mark visits as completed.
+Mark visits as cancelled.
+Record customer no-shows.
+Customers should be able to accept proposed alternatives and cancel visits.
+Suggested statuses:
+Requested.
+Confirmed.
+Reschedule proposed.
+Rescheduled.
+Completed.
+Cancelled.
+No-show.
+Prevent double-booking of confirmed appointment slots where possible.
+Provide notifications for visit confirmations, changes and reminders.
+Display all scheduled visits in the customer's Activity section.
+Use the appropriate local timezone.
+No visit payment or booking deposit is required in MVP.
+19. Sell my property and rent out my property
+Property owners and landlords must not be able to directly publish public property listings.
+Instead, provide two dedicated customer journeys:
+Sell my property.
+Rent out my property.
+Collect:
+Owner's name.
+Phone number.
+Email address.
+Property transaction intention.
+Property category.
+Property location.
+Approximate property size.
+Expected selling price or rental price.
+Property description.
+Optional photographs.
+Preferred contact time.
+Consent to share information with an assigned verified broker.
+Workflow
+Create a private property owner lead.
+Display the lead in the Super Admin dashboard.
+Notify the Super Admin.
+Allow the Super Admin to review the lead.
+Allow the Super Admin to manually assign it to a verified broker or agency.
+Notify the assigned broker.
+Allow the broker to contact the owner.
+Allow the broker to create a property listing after obtaining the necessary authorization.
+Submit the property listing for Super Admin approval.
+Publish only after approval.
+Owner-submitted information must remain private.
+Do not automatically convert owner submissions into public listings.
+Do not distribute the same lead to multiple agencies without an authorized assignment action.
+20. Manual lead assignment
+Super Admin should have a dedicated owner and landlord lead management dashboard.
+Provide:
+Lead reference.
+Customer details.
+Lead type.
+Property category.
+Location.
+Expected price.
+Submission date.
+Current status.
+Assigned broker.
+Assignment history.
+Internal notes.
+Super Admin should be able to:
+Review leads.
+Assign leads.
+Reassign leads.
+Unassign leads.
+Set priority.
+Add internal notes.
+Close invalid leads.
+Monitor broker follow-ups.
+Show relevant brokers based on their approved service areas and property specializations to assist the administrator.
+However, final assignment must remain manual.
+Automatic lead distribution is outside the current MVP scope.
+When a lead is reassigned, revoke unnecessary access from the previous broker while retaining the administrative audit history.
+21. Broker and agency onboarding
+Extend the existing partner infrastructure to support bIMMO partner applications through:
+https://baked.ci/immo/partner/register
+Partner types:
+Independent broker.
+Real estate agency.
+Collect:
+Full legal name.
+Business or agency name.
+Contact person.
+Business email.
+Phone number.
+WhatsApp number.
+Business address.
+Service locations.
+Years of experience.
+Property specializations.
+Business registration information, where applicable.
+Professional authorization or licence information, where applicable.
+Identity verification documents.
+Company logo.
+Agency photographs.
+Business description.
+Reuse existing partner authentication and KYC infrastructure where appropriate.
+A partner already registered for another BAKED module should be able to apply for bIMMO without creating an unnecessary duplicate account.
+Application statuses
+Draft.
+Submitted.
+Under review.
+Interview required.
+Additional documents required.
+Approved.
+Rejected.
+Suspended.
+Super Admin should be able to review documents, record interview notes, request corrections and configure the commercial agreement.
+Only approved and active bIMMO partners can submit properties for publication.
+22. Public agency profiles
+Every approved broker or agency should have a public profile accessible through:
+https://baked.ci/immo/agency/:slug
+Include:
+Agency logo or professional profile photograph.
+Agency or broker name.
+Verified badge.
+Business description.
+Contact information.
+Office location.
+Service areas.
+Property specializations.
+Years of experience, if supplied.
+Customer rating.
+Customer reviews.
+Active approved properties.
+Contact agency button.
+WhatsApp button.
+Call button.
+Allow customers to filter the agency's active properties by Sale, Rent and category.
+Support public shareable agency profile links.
+The verified badge must reflect actual partner approval status.
+Do not expose private KYC documents, personal identification records or internal commercial agreements.
+Suspended agencies must not continue to appear as active verified partners.
+23. Reviews and ratings
+Allow eligible registered customers to submit reviews for brokers and agencies.
+Review eligibility should be based on a recorded customer interaction, such as a legitimate enquiry or completed property visit.
+Support:
+Rating from 1 to 5.
+Written review.
+Review date.
+Partner response.
+Report review option.
+Super Admin should be able to moderate abusive, fraudulent or inappropriate reviews.
+Prevent duplicate reviews for the same eligible interaction.
+Do not generate fake ratings or dummy customer reviews in production.
+Calculate average ratings from approved reviews only.
+24. Existing partner portal integration
+Develop the bIMMO partner dashboard using the existing BAKED partner web infrastructure.
+Portal URL:
+https://baked.ci/immo/partner
+Dashboard URL:
+https://baked.ci/immo/partner/dashboard
+The dashboard must be mobile-responsive and usable from smartphones, tablets and desktop computers.
+Do not create a separate native broker application in this MVP.
+Partner navigation
+Dashboard.
+My Properties.
+Add Property.
+Customer Enquiries.
+Assigned Owner Leads.
+Scheduled Visits.
+Reviews.
+Agency Profile.
+Commercial Agreement.
+Billing and Invoices.
+Reports.
+Settings.
+Dashboard metrics
+Total properties.
+Published properties.
+Pending approval.
+Rejected properties.
+Sold properties.
+Rented properties.
+New enquiries.
+Assigned leads.
+Upcoming visits.
+Completed visits.
+Property views.
+Favourite counts.
+Outstanding BAKED invoices.
+Use actual database records.
+Do not display hardcoded dashboard statistics.
+25. Property listing approval workflow
+All new property listings must require Super Admin approval.
+Suggested listing statuses:
+Draft.
+Pending approval.
+Changes requested.
+Approved.
+Published.
+Rejected.
+Paused.
+Under offer.
+Sold.
+Rented.
+Expired.
+Archived.
+Workflow
+Broker creates a draft listing.
+Broker submits the listing for review.
+Super Admin reviews the information, media and supporting documents.
+Super Admin approves, rejects or requests changes.
+Approved listing becomes eligible for public publication.
+Rejected listings remain private.
+Broker can correct and resubmit rejected listings.
+Record submitted by, submission date, reviewed by, review date, approval or rejection reason and modification history.
+26. Property editing and reapproval
+Important changes to approved properties must require reapproval.
+Examples:
+Asking price.
+Transaction type.
+Property category.
+Property title or substantial description changes.
+Property address or location.
+Property size.
+Major specification changes.
+Ownership or authorization information.
+Supporting documents.
+Property photographs or significant media changes.
+Use a revision-based approval system.
+Recommended behaviour:
+Preserve the last approved public version while a revised version is awaiting approval, unless the original information is no longer valid.
+Store pending modifications separately.
+Publish the new version only after approval.
+Allow Super Admin to compare old and new values.
+Allow Super Admin to reject individual revisions with reasons.
+Partners must be able to immediately pause or mark a property as Sold or Rented so that unavailable properties are removed from active discovery without waiting for approval.
+Returning a sold, rented or materially changed property to public availability should follow appropriate reapproval rules.
+Prevent unapproved changes from appearing through public APIs.
+27. Custom commercial agreement management
+BAKED will negotiate commercial terms individually with each broker or agency.
+Do not hardcode a universal subscription amount, commission percentage or lead charge.
+Super Admin should be able to configure the following independently for each partner:
+Onboarding fee.
+Monthly subscription fee.
+Annual subscription fee.
+Free trial period.
+Maximum active property listings.
+Maximum featured listings.
+Additional featured listing charges.
+Charge per qualified buyer lead.
+Charge per qualified rental lead.
+Charge per seller or landlord lead.
+Property sale commission.
+Property rental commission.
+Commission calculation basis.
+Custom discounts.
+Billing frequency.
+Payment due dates.
+Agreement start date.
+Agreement expiry date.
+Special commercial conditions.
+Agreement document upload.
+Each commercial component must have its own enable/disable setting.
+Support free commercial agreements.
+Support custom combinations of subscription, listing charges, lead charges and commission.
+Maintain agreement version history.
+Changes to commercial agreements must not retroactively modify previously issued invoices or historical charges.
+Partners should be able to view their own commercial agreements but must not be able to modify approved commercial terms.
+28. Billing and revenue management
+For MVP, implement commercial agreement-based billing and manual payment recording.
+Support:
+Invoice creation.
+Unique invoice reference.
+Invoice date.
+Billing period.
+Due date.
+Line items.
+Discounts.
+Applicable taxes, where configured.
+Total amount.
+Paid amount.
+Outstanding amount.
+Payment status.
+Downloadable PDF invoice.
+Payment reference.
+Administrative notes.
+Payment statuses:
+Draft.
+Unpaid.
+Partially paid.
+Paid.
+Overdue.
+Cancelled.
+Allow Super Admin to record offline payments received from partners.
+Support manual commission records for completed property transactions where a commercial agreement requires commission.
+Do not automatically infer a successful property transaction from a customer enquiry or property visit.
+Prevent duplicate billing of the same chargeable event.
+Automated recurring payment collection, prepaid lead wallets and automated commission settlement are future-phase functionality unless separately approved.
+Important distinction:
+BAKED partner commercial invoices are permitted.
+Customer property purchase payments, rental payments, deposits and property transaction settlement are not part of bIMMO.
+29. Super Admin bIMMO management
+Add a dedicated bIMMO management section to the existing Super Admin portal.
+Login:
+https://baked.ci/admin/login
+bIMMO management:
+https://baked.ci/admin/immo
+Admin navigation
+bIMMO Dashboard.
+Partner Applications.
+Verified Brokers and Agencies.
+Property Listings.
+Pending Property Approvals.
+Pending Listing Revisions.
+Property Categories.
+Property Attributes.
+Amenities.
+Countries and Locations.
+Customer Enquiries.
+Seller Leads.
+Landlord Leads.
+Lead Assignment.
+Scheduled Visits.
+Commercial Agreements.
+Billing and Invoices.
+Featured Properties.
+Homepage Management.
+Reviews and Reports.
+Analytics.
+Module Settings.
+Dashboard metrics
+Total registered bIMMO partners.
+Approved partners.
+Pending applications.
+Active properties.
+Properties for sale.
+Properties for rent.
+Pending listing approvals.
+Pending revisions.
+Total customer enquiries.
+Seller leads.
+Landlord leads.
+Unassigned leads.
+Scheduled visits.
+Reported completed transactions.
+Total invoiced revenue.
+Total collected revenue.
+Outstanding revenue.
+Provide filters by date range, location, partner, property category, transaction type, listing status and lead status.
+Use accurate backend calculations.
+30. Launch geography
+Initial launch market: Abidjan, Côte d’Ivoire.
+Support configurable locations, including relevant Abidjan communes and neighbourhoods.
+Initial examples:
+Cocody.
+Plateau.
+Marcory.
+Treichville.
+Yopougon.
+Abobo.
+Koumassi.
+Port-Bouët.
+Adjamé.
+Attécoubé.
+Bingerville.
+These locations must be managed as configurable geographic records, not hardcoded application logic.
+Design the location hierarchy to support:
+Country → Region/District → City → Commune → Neighbourhood
+Super Admin must be able to enable additional cities and service areas in Côte d’Ivoire without requiring a new APK.
+Prepare the architecture for future multi-country expansion.
+Support country-specific currencies, languages, phone formats and geographic settings where applicable.
+Do not automatically enable additional countries during MVP.
+31. Preference-based property recommendations
+Implement basic rule-based property recommendations in MVP.
+Do not introduce paid AI APIs or LLM-based property recommendation services at this stage.
+Use customer preferences such as:
+Buy or Rent.
+Preferred location.
+Budget range.
+Property category.
+Number of bedrooms.
+Required amenities.
+Recently viewed properties.
+Saved favourites.
+Recent searches.
+Recommend approved and available properties matching these preferences.
+Provide:
+Recommended for you.
+Similar properties.
+Properties in your preferred location.
+Recently viewed properties.
+Customers should be able to edit or clear their preferences.
+For new customers without preferences, display relevant featured and recently added properties.
+Keep the recommendation service modular so advanced AI can be introduced later.
+Do not misrepresent rule-based recommendations as advanced AI.
+32. Global BAKED search integration
+Extend the existing BAKED global Explore search to include bIMMO.
+Search results should correctly identify the relevant module.
+Examples:
+Burger → bFOOD.
+Milk → bMART.
+Shoes → bSHOP.
+Send parcel → bSEND.
+Apartment for rent → bIMMO.
+Villa in Cocody → bIMMO.
+Land for sale → bIMMO.
+Add bIMMO to global search filters using the official branding.
+Search result cards should open the appropriate property details or agency profile.
+Do not route property searches into grocery or shopping categories.
+Support French and English synonyms and relevant typo tolerance.
+Ensure bIMMO search integration does not break existing module search behaviour.
+33. Customer Activity and Profile integration
+Extend the existing Activity section to support real estate activities.
+Provide appropriate filters or sections for:
+Property enquiries.
+Scheduled visits.
+Seller requests.
+Landlord requests.
+Relevant status updates.
+The Profile section should support:
+Favourite properties.
+Saved property searches.
+Property preferences.
+Recently viewed properties.
+Reuse the existing customer profile and authentication.
+Do not introduce a separate bIMMO wallet.
+Do not add properties to the global shopping cart.
+Do not apply delivery charges, cart minimums, checkout fees or delivery time estimates to real estate activities.
+34. Notifications
+Reuse the existing BAKED notification infrastructure.
+Customer notifications
+Enquiry submitted.
+Broker response or status update.
+Visit confirmed.
+Visit rescheduled.
+Visit cancelled.
+Upcoming property visit.
+Seller or landlord request assigned.
+Relevant saved search alerts, where enabled.
+Partner notifications
+New customer enquiry.
+New assigned owner lead.
+New visit request.
+Property approved.
+Property rejected.
+Listing revision approved or rejected.
+Commercial agreement updated.
+Invoice issued.
+Payment due reminder.
+Super Admin notifications
+New partner application.
+New property approval request.
+New listing revision.
+New seller or landlord lead.
+Reported property.
+Reported review.
+Support existing in-app notifications and push notifications where infrastructure is configured.
+Do not claim SMS, WhatsApp or email notifications are operational unless the corresponding provider is configured and tested.
+All notification links must use the correct production baked.ci URLs or native application deep links.
+35. Customer website
+Develop bIMMO within the existing BAKED customer website.
+Primary URL:
+https://baked.ci/immo
+The website should be lighter than the native mobile application but must remain fully functional for essential customer acquisition and property discovery.
+Include:
+bIMMO homepage.
+Property search.
+Property categories.
+Buy and Rent discovery.
+Property filters.
+Property details.
+Public agency profiles.
+Customer enquiries.
+WhatsApp and phone contact.
+Schedule visit.
+Sell my property.
+Rent out my property.
+Mobile application download CTA.
+Reuse the same backend, property database and homepage CMS.
+Provide SEO-friendly public property pages.
+Include:
+Unique page titles.
+Meta descriptions.
+Canonical URLs.
+Shareable property links.
+Open Graph metadata.
+Sitemap integration.
+Appropriate structured data where applicable.
+Proper handling of expired or unpublished listings.
+Canonical URLs must use baked.ci/immo and must not reference temporary Emergent domains.
+Prevent private partner and administrative pages from being indexed by search engines.
+Ensure the website is responsive across desktop, tablet and mobile browsers.
+The native mobile application should remain the primary platform for personalized recommendations, saved searches, favourites, activities and richer customer engagement.
+36. Security and data privacy
+Implement:
+Backend role-based access control.
+Partner-level data isolation.
+Secure authentication.
+Input validation.
+Rate limiting.
+Secure document uploads.
+File type and size validation.
+Private document storage.
+Authorized document access.
+Audit logs.
+Duplicate submission prevention.
+Protection against unauthorized listing modification.
+Protection against unauthorized lead access.
+Spam and abuse prevention.
+Brokers must not access leads, commercial agreements or private documents belonging to unrelated partners.
+Public APIs must not expose private owner information, KYC documents, internal notes or unpublished listing revisions.
+Obtain customer consent before sharing seller or landlord contact details with assigned brokers.
+Include report listing functionality and appropriate moderation tools.
+Do not expose production credentials or sensitive backend errors to customers.
+Do not hardcode API keys or secrets.
+Use restricted Google Maps credentials appropriate to each platform.
+Because all portals operate under the same domain, verify that customer, partner and administrator sessions cannot cause unintended authentication or authorization conflicts.
+Protect sensitive operations against CSRF where cookie-based authentication is used.
+Do not rely on URL paths alone to enforce access control.
+37. Database and API architecture
+Inspect the existing database schema and reuse compatible tables.
+Introduce dedicated bIMMO entities where necessary, such as:
+immo_partner_profiles
+immo_partner_service_areas
+immo_property_categories
+immo_property_attributes
+immo_amenities
+immo_properties
+immo_property_revisions
+immo_property_media
+immo_property_documents
+immo_property_amenities
+immo_property_enquiries
+immo_owner_leads
+immo_lead_assignments
+immo_property_visits
+immo_favourites
+immo_saved_searches
+immo_customer_preferences
+immo_agency_reviews
+immo_commercial_agreements
+immo_billing_events
+immo_invoices
+immo_invoice_items
+immo_payment_records
+immo_audit_logs
+These are suggested logical entities. Adapt names and relationships to the existing project conventions.
+Reuse existing customer, partner, administrator, location, notification and media tables where appropriate.
+Use versioned database migrations.
+Do not reset, truncate or overwrite existing production data.
+Maintain referential integrity, appropriate indexes and transaction safety.
+Create documented bIMMO API endpoints under the existing baked.ci API infrastructure.
+Recommended namespaces:
+/api/immo
+/api/immo/partner
+/api/admin/immo
+Use consistent response formats and error handling.
+Implement server-side pagination, filtering and permission checks.
+38. Mobile application performance
+The application must be optimized for budget Android smartphones and slower mobile networks.
+A previous BAKED compatibility test involved an Ai+ Pulse 2 FE with Android 16, MediaTek G81 processor, 4 GB RAM and 64 GB storage.
+Treat this device configuration as an important compatibility and performance test case.
+Implement:
+Lazy-loaded property images.
+Optimized image thumbnails.
+Image caching.
+Paginated property feeds.
+Virtualized native lists.
+Lightweight animations.
+Efficient map marker rendering.
+Reduced unnecessary API requests.
+Debounced search.
+Request cancellation.
+Loading skeletons.
+Retry states.
+Graceful offline and poor-network handling.
+Memory-efficient image galleries.
+Avoid introducing unnecessarily heavy dependencies.
+Verify the current Expo and React Native versions, supported Android API levels, target SDK, minimum SDK and supported CPU architectures.
+Do not increase the existing minimum Android version unnecessarily.
+Do not promise compatibility with unsupported Android versions without validating the dependency requirements.
+Test on lower-configuration Android devices as well as modern smartphones.
+39. Error handling
+Provide user-friendly French and English error messages.
+Handle:
+No properties found.
+Network unavailable.
+Search failure.
+Image loading failure.
+Property no longer available.
+Agency suspended.
+Enquiry submission failure.
+Duplicate submission.
+Visit scheduling conflict.
+Document upload failure.
+Permission denied.
+Session expired.
+Invalid URL.
+Unavailable property or agency link.
+Do not display raw FastAPI exceptions, database errors, Cloudflare error pages or internal server responses to customers.
+Use structured API error responses and appropriate retry behaviour.
+Preserve user-entered form data when recoverable errors occur.
+40. Development phases
+The complete MVP is approved, but implementation must follow structured phases.
+Phase 0: Existing architecture audit
+Inspect the existing codebase.
+Identify reusable components.
+Review authentication and RBAC.
+Review existing URL and routing architecture.
+Review partner and admin architecture.
+Review homepage CMS.
+Review Google Maps integration.
+Review database schema.
+Identify existing bIMMO placeholders.
+Prepare implementation and migration plan.
+Identify technical blockers.
+Verify production reverse proxy requirements.
+Phase 1: Backend and Super Admin foundation
+Database migrations.
+bIMMO API foundation.
+Categories and attributes.
+Location management.
+Partner onboarding and verification.
+Property listing management.
+Approval workflow.
+Revision management.
+Basic admin dashboard under /admin/immo.
+Phase 2: Partner portal
+bIMMO partner portal under /immo/partner.
+Partner authentication integration.
+Property creation and editing.
+Media and document uploads.
+Listing submission.
+Agency profile management.
+Property availability management.
+Partner permissions.
+Phase 3: Native customer application
+bIMMO homepage.
+Search and filters.
+Property listing cards.
+Property details.
+Map discovery.
+Agency profiles.
+Favourites.
+Saved searches.
+Basic recommendations.
+Phase 4: Customer and partner communication
+Customer enquiries.
+WhatsApp and phone actions.
+Visit scheduling.
+Seller requests.
+Landlord requests.
+Manual lead assignment.
+Partner lead management.
+Customer Activity integration.
+Notifications.
+Phase 5: Commercial agreements and administration
+Partner-specific commercial agreements.
+Billing events.
+Manual invoice generation.
+PDF invoices.
+Offline payment recording.
+Revenue reporting.
+Reviews and moderation.
+Phase 6: Customer website and ecosystem integration
+Responsive bIMMO website under /immo.
+Shared homepage CMS.
+Global BAKED search.
+Public property and agency links.
+SEO implementation.
+Deep links.
+Native and website data consistency.
+Complete URL routing validation.
+Phase 7: Quality assurance and release preparation
+Functional testing.
+API testing.
+Permission testing.
+Mobile performance testing.
+Lower-configuration Android testing.
+French and English testing.
+Dark and light theme testing.
+Website responsiveness testing.
+Direct URL and browser refresh testing.
+Regression testing of existing BAKED modules.
+Production configuration validation.
+APK and AAB preparation after approval.
+Complete and demonstrate each phase before progressing to the next major phase.
+Do not interpret phased implementation as permission to omit any approved MVP functionality.
+41. Mandatory acceptance tests
+Before declaring the MVP complete, demonstrate the following end-to-end scenarios.
+Scenario A: Broker onboarding
+A broker applies through baked.ci/immo/partner/register, submits documents, receives Super Admin approval and gains access to bIMMO.
+Scenario B: Property publication
+An approved broker creates a property, uploads photographs, submits it for approval and receives approval. The property appears on both the website and native mobile application.
+Scenario C: Property search
+A customer searches for an apartment in Cocody, applies a budget filter and opens a relevant approved property.
+Scenario D: Customer enquiry
+A customer submits an enquiry. The correct broker receives it, Super Admin can monitor it and the customer can view its status in Activity.
+Scenario E: Property visit
+A customer requests a visit. The broker confirms or reschedules it and the customer receives the appropriate update.
+Scenario F: Seller lead
+A property owner submits a selling request. Super Admin manually assigns the lead to a broker. The broker receives the lead and can create a property listing after obtaining authorization.
+Scenario G: Landlord lead
+A landlord submits a rental request. The lead remains private until an authorized broker handles it and an approved property listing is published.
+Scenario H: Listing reapproval
+A broker changes the asking price of an approved property. The change remains pending until Super Admin approves the revision.
+Scenario I: Property availability
+A broker marks a property as Sold or Rented. It is removed from active customer discovery.
+Scenario J: Commercial agreement
+Super Admin creates a custom commercial agreement for a broker. The partner can view the agreement and applicable invoices but cannot modify the commercial terms.
+Scenario K: Homepage synchronization
+Super Admin modifies a bIMMO homepage banner and publishes it. The new banner appears on the website and native mobile application without generating a new APK.
+Scenario L: Global search
+A customer searches for a villa from the global BAKED Explore screen. The result is correctly categorized under bIMMO and opens the property details page.
+Scenario M: Data security
+One broker attempts to access another broker's private leads, documents or commercial agreement. The backend rejects the unauthorized request.
+Scenario N: Existing module regression
+bSEND, bFOOD, bMART and bSHOP continue to function correctly after bIMMO integration.
+Scenario O: Guest conversion
+A guest browses a property and attempts to submit an enquiry. After successful login, the customer returns to the original property and intended enquiry action.
+Scenario P: Budget device performance
+Test installation and essential customer journeys on a compatible lower-configuration Android device with approximately 4 GB RAM.
+Scenario Q: Direct URL access
+Open every implemented customer, partner and admin URL directly in a browser. Refresh each page and verify that the correct page or authentication redirect appears.
+Scenario R: Centralized Super Admin login
+Log in through baked.ci/admin/login and access baked.ci/admin/immo without requiring a second administrator login.
+Scenario S: Partner portal access
+Open baked.ci/immo/partner directly. Verify correct login redirection, approved partner dashboard access and restricted access for unapproved partners.
+Scenario T: Production URL validation
+Verify that property sharing, agency sharing, media URLs, notifications, API calls and native application deep links use the correct approved production configuration.
+Scenario U: Role isolation
+Verify that a customer cannot access partner or admin functionality, a partner cannot access Super Admin functionality, and unrelated partners cannot access each other's private records.
+42. Features excluded from the current MVP
+Do not implement the following without separate approval:
+Online property purchase payments.
+Online rental payments.
+Rental deposit collection.
+Property escrow.
+Digital property ownership transfer.
+Digital legal contract execution.
+Mortgage or home loan processing.
+Advanced AI property valuation.
+Advanced AI recommendations.
+Automatic lead distribution.
+Automated transaction commission settlement.
+Automated recurring partner payment collection.
+Separate native broker application.
+Full agency team management.
+Customer-to-customer direct public property publishing.
+New countries outside the approved launch market.
+Separate bIMMO subdomains.
+Design the architecture to accommodate future expansion without introducing these features prematurely.
+43. Production deployment requirements
+Maintain separate development, staging and production configurations.
+Production base domain:
+https://baked.ci
+Production customer module:
+https://baked.ci/immo
+Production partner portal:
+https://baked.ci/immo/partner
+Production centralized admin login:
+https://baked.ci/admin/login
+Production bIMMO admin:
+https://baked.ci/admin/immo
+Production API base:
+https://baked.ci/api
+Use environment-based configuration for API endpoints, public links, media services, notification destinations and deep links.
+Do not include temporary Emergent preview URLs in production APK or AAB builds.
+Development and staging environments must continue using their appropriate environment configurations.
+Verify that all required production API endpoints respond correctly before building the production APK.
+Configure HTTPS, reverse proxy routing, nested frontend route handling, upload limits and backend connectivity correctly.
+Do not modify the existing Android application ID or signing configuration without approval.
+The application display name must remain BAKED, without accented characters.
+Use the official supplied BAKED and bIMMO logo assets.
+Maintain existing signing credentials securely.
+Do not deploy database migrations or production changes without an appropriate backup and rollback plan.
+Do not activate bIMMO publicly until the approved MVP acceptance tests have passed.
+44. Initial response required before development
+Before making major code changes, provide:
+Findings from the existing BAKED codebase audit.
+Existing components and services that can be reused.
+Proposed bIMMO architecture.
+Existing and proposed URL routing inventory.
+Database schema and migration plan.
+Customer mobile screen inventory.
+Customer website page inventory.
+Partner portal screen inventory.
+Super Admin screen inventory.
+Proposed API endpoint inventory.
+Phase-wise development plan.
+Technical dependencies and blockers.
+Potential impact on existing BAKED modules.
+Authentication and authorization strategy.
+Production deployment and reverse proxy requirements.
+Testing and release strategy.
+Clearly distinguish existing working functionality from functionality that still needs to be developed.
+If any requirement conflicts with the current architecture, explain the conflict before changing existing systems.
+Do not create static mockups and present them as completed functionality.
+Do not use hardcoded demo records as a replacement for backend integration.
+The objective is to deliver a complete, production-ready bIMMO MVP integrated into the existing BAKED ecosystem, with a premium native mobile customer experience, a functional customer website, a comprehensive mobile-responsive partner portal and full Super Admin control.
+All production functionality must follow the existing single-domain, path-based architecture of baked.ci.
+Start with Phase 0 and present the architecture audit and implementation plan for approval before proceeding with major development.

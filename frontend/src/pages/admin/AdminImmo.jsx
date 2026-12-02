@@ -1,0 +1,158 @@
+import React, { useCallback, useEffect, useState } from "react";
+import { NavLink, Navigate, Route, Routes } from "react-router-dom";
+import { Check, Home, Loader2, Star, X } from "lucide-react";
+import { toast } from "sonner";
+
+import { adminApi } from "../../contexts/AdminContext";
+
+const PURPLE = "#A659FF";
+const fmt = (n) => (n == null ? "—" : `${Number(n).toLocaleString("fr-FR")} F CFA`);
+const TABS = [
+  ["", "Dashboard"], ["approvals", "Pending approvals"], ["properties", "Properties"], ["revisions", "Pending revisions"],
+  ["partners", "Brokers & agencies"], ["categories", "Categories"], ["amenities", "Amenities"], ["locations", "Locations"],
+];
+
+function useLoad(path, params) {
+  const [data, setData] = useState(null);
+  const key = JSON.stringify(params || {});
+  const load = useCallback(() => adminApi.get(path, { params: JSON.parse(key) }).then((r) => setData(r.data)).catch((e) => toast.error(e?.response?.data?.detail || "Load failed")), [path, key]);
+  useEffect(() => { load(); }, [load]);
+  return [data, load];
+}
+
+const act = async (fn, ok, reload) => {
+  try { await fn(); toast.success(ok); reload(); } catch (e) { toast.error(e?.response?.data?.detail || "Action failed"); }
+};
+
+function Stat({ label, value, testid }) {
+  return (
+    <div className="rounded-2xl border border-border p-5" data-testid={testid}>
+      <div className="text-xs uppercase tracking-wider text-muted-foreground">{label}</div>
+      <div className="text-3xl font-semibold mt-2">{value ?? 0}</div>
+    </div>
+  );
+}
+
+function Dashboard() {
+  const [d] = useLoad("/admin/immo/dashboard");
+  if (!d) return <Loader2 className="animate-spin" />;
+  return (
+    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <Stat label="Active listings" value={d.properties.active} testid="immo-stat-active" />
+      <Stat label="Pending approval" value={d.properties.pending_review} testid="immo-stat-pending" />
+      <Stat label="Pending revisions" value={d.pending_revisions} testid="immo-stat-revisions" />
+      <Stat label="Rejected" value={d.properties.rejected} testid="immo-stat-rejected" />
+      <Stat label="Sold / rented" value={(d.active_availability.sold || 0) + (d.active_availability.rented || 0)} testid="immo-stat-closed" />
+      <Stat label="Brokers & agencies" value={d.partners} testid="immo-stat-partners" />
+      <Stat label="Verified partners" value={d.verified_partners} testid="immo-stat-verified" />
+    </div>
+  );
+}
+
+function PropertyRow({ p, reload }) {
+  const reject = () => {
+    const reason = window.prompt("Reason for rejection (shown to the broker)");
+    if (reason) act(() => adminApi.post(`/admin/immo/properties/${p.id}/reject`, { reason }), "Listing rejected", reload);
+  };
+  return (
+    <tr className="border-t border-border" data-testid={`immo-prop-row-${p.reference}`}>
+      <td className="py-3 pr-3"><img src={p.image} alt="" className="w-16 h-12 object-cover rounded-lg bg-muted" /></td>
+      <td className="pr-3">
+        <div className="font-medium">{p.title_fr}</div>
+        <div className="text-xs text-muted-foreground">{p.reference} · {p.category?.name_en} · {p.location?.name} · {p.agency?.display_name}</div>
+        {p.rejection_reason ? <div className="text-xs text-red-500 mt-1">Rejected: {p.rejection_reason}</div> : null}
+      </td>
+      <td className="pr-3 whitespace-nowrap">{fmt(p.price)}{p.transaction_type === "rent" ? " / mo" : ""}</td>
+      <td className="pr-3"><span className="text-xs rounded-full px-2 py-1 bg-muted" data-testid={`immo-prop-status-${p.reference}`}>{p.status} · {p.availability}</span></td>
+      <td className="whitespace-nowrap space-x-2 text-right">
+        {p.status !== "active" ? <button data-testid={`immo-approve-${p.reference}`} onClick={() => act(() => adminApi.post(`/admin/immo/properties/${p.id}/approve`), "Listing approved", reload)} className="inline-flex items-center gap-1 text-xs rounded-full px-3 py-1.5 bg-emerald-600 text-white"><Check size={14} />Approve</button> : null}
+        {p.status !== "rejected" ? <button data-testid={`immo-reject-${p.reference}`} onClick={reject} className="inline-flex items-center gap-1 text-xs rounded-full px-3 py-1.5 border border-border"><X size={14} />Reject</button> : null}
+        {p.status === "active" ? <button data-testid={`immo-feature-${p.reference}`} onClick={() => act(() => adminApi.patch(`/admin/immo/properties/${p.id}`, { is_featured: !p.is_featured }), p.is_featured ? "Removed from featured" : "Featured", reload)} className="inline-flex items-center gap-1 text-xs rounded-full px-3 py-1.5 border border-border" style={p.is_featured ? { color: PURPLE, borderColor: PURPLE } : undefined}><Star size={14} />{p.is_featured ? "Featured" : "Feature"}</button> : null}
+      </td>
+    </tr>
+  );
+}
+
+function Properties({ status }) {
+  const [q, setQ] = useState("");
+  const [data, reload] = useLoad("/admin/immo/properties", { status, q: q || undefined });
+  return (
+    <div>
+      <input data-testid="immo-prop-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search title or reference" className="mb-4 w-full md:w-80 rounded-xl border border-border bg-transparent px-3 py-2 text-sm" />
+      {!data ? <Loader2 className="animate-spin" /> : data.items.length === 0 ? <p className="text-muted-foreground" data-testid="immo-prop-empty">Nothing here.</p> : (
+        <div className="overflow-x-auto"><table className="w-full text-sm"><tbody>{data.items.map((p) => <PropertyRow key={p.id} p={p} reload={reload} />)}</tbody></table></div>
+      )}
+    </div>
+  );
+}
+
+function Revisions() {
+  const [rows, reload] = useLoad("/admin/immo/revisions");
+  if (!rows) return <Loader2 className="animate-spin" />;
+  if (!rows.length) return <p className="text-muted-foreground" data-testid="immo-rev-empty">No pending revisions.</p>;
+  return rows.map((r) => (
+    <div key={r.id} className="rounded-2xl border border-border p-4 mb-3" data-testid={`immo-rev-${r.id}`}>
+      <div className="font-medium">{r.title} <span className="text-xs text-muted-foreground">{r.reference}</span></div>
+      <table className="text-sm mt-2">{Object.entries(r.changes).map(([k, v]) => (
+        <tbody key={k}><tr><td className="pr-4 text-muted-foreground">{k}</td><td className="pr-4 line-through">{JSON.stringify(r.previous?.[k])}</td><td>{JSON.stringify(v)}</td></tr></tbody>
+      ))}</table>
+      <div className="mt-3 space-x-2">
+        <button data-testid={`immo-rev-approve-${r.id}`} className="text-xs rounded-full px-3 py-1.5 bg-emerald-600 text-white" onClick={() => act(() => adminApi.post(`/admin/immo/revisions/${r.id}/approve`, {}), "Revision applied", reload)}>Approve changes</button>
+        <button data-testid={`immo-rev-reject-${r.id}`} className="text-xs rounded-full px-3 py-1.5 border border-border" onClick={() => { const reason = window.prompt("Reason"); if (reason) act(() => adminApi.post(`/admin/immo/revisions/${r.id}/reject`, { reason }), "Revision rejected", reload); }}>Reject</button>
+      </div>
+    </div>
+  ));
+}
+
+function Partners() {
+  const [rows, reload] = useLoad("/admin/immo/partners");
+  if (!rows) return <Loader2 className="animate-spin" />;
+  return (
+    <table className="w-full text-sm"><tbody>{rows.map((p) => (
+      <tr key={p.id} className="border-t border-border" data-testid={`immo-partner-${p.id}`}>
+        <td className="py-3"><div className="font-medium">{p.business_name}</div><div className="text-xs text-muted-foreground">{p.owner_email} · {p.owner_phone}</div></td>
+        <td>{p.profile?.kind || "—"}</td><td>{p.listings} listings</td>
+        <td className="text-right">
+          <button data-testid={`immo-verify-${p.id}`} onClick={() => act(() => adminApi.post(`/admin/immo/partners/${p.id}/verify`, { is_verified: !p.profile?.is_verified }), "Updated", reload)} className="text-xs rounded-full px-3 py-1.5 border" style={p.profile?.is_verified ? { color: PURPLE, borderColor: PURPLE } : undefined}>{p.profile?.is_verified ? "Verified ✓" : "Mark verified"}</button>
+        </td>
+      </tr>))}</tbody></table>
+  );
+}
+
+function SimpleList({ path, fields, render, testid, blank }) {
+  const [rows, reload] = useLoad(path);
+  const [form, setForm] = useState(blank);
+  return (
+    <div>
+      <form className="flex flex-wrap gap-2 mb-5" onSubmit={(e) => { e.preventDefault(); act(() => adminApi.post(path, form), "Added", () => { setForm(blank); reload(); }); }}>
+        {fields.map(([k, label]) => <input key={k} data-testid={`${testid}-input-${k}`} required value={form[k] ?? ""} onChange={(e) => setForm({ ...form, [k]: e.target.value })} placeholder={label} className="rounded-xl border border-border bg-transparent px-3 py-2 text-sm" />)}
+        <button data-testid={`${testid}-add`} className="rounded-full px-4 py-2 text-sm text-white" style={{ background: PURPLE }}>Add</button>
+      </form>
+      {!rows ? <Loader2 className="animate-spin" /> : <ul className="divide-y divide-border">{rows.map((r) => <li key={r.id} className="py-2 text-sm flex justify-between" data-testid={`${testid}-row-${r.slug}`}>{render(r)}</li>)}</ul>}
+    </div>
+  );
+}
+
+export default function AdminImmo() {
+  return (
+    <div className="space-y-6" data-testid="admin-immo">
+      <div className="flex items-center gap-3"><div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: PURPLE }}><Home size={20} color="#fff" /></div>
+        <div><h1 className="text-2xl font-semibold">bIMMO</h1><p className="text-sm text-muted-foreground">Listings, brokers, approvals and taxonomy</p></div></div>
+      <nav className="flex flex-wrap gap-2">{TABS.map(([to, label]) => (
+        <NavLink key={to} end to={`/admin/immo${to ? `/${to}` : ""}`} data-testid={`immo-tab-${to || "dashboard"}`}
+          className={({ isActive }) => `text-sm rounded-full px-4 py-2 border ${isActive ? "text-white border-transparent" : "border-border"}`}
+          style={({ isActive }) => (isActive ? { background: PURPLE } : undefined)}>{label}</NavLink>))}</nav>
+      <Routes>
+        <Route index element={<Dashboard />} />
+        <Route path="approvals" element={<Properties status="pending_review" />} />
+        <Route path="properties" element={<Properties />} />
+        <Route path="revisions" element={<Revisions />} />
+        <Route path="partners" element={<Partners />} />
+        <Route path="categories" element={<SimpleList path="/admin/immo/categories" testid="immo-cat" blank={{ name_fr: "", name_en: "", group: "residential" }} fields={[["name_fr", "Name (FR)"], ["name_en", "Name (EN)"]]} render={(c) => <><span>{c.name_fr} / {c.name_en}</span><span className="text-muted-foreground">{c.group} · {(c.attribute_keys || []).join(", ")}</span></>} />} />
+        <Route path="amenities" element={<SimpleList path="/admin/immo/amenities" testid="immo-am" blank={{ name_fr: "", name_en: "" }} fields={[["name_fr", "Name (FR)"], ["name_en", "Name (EN)"]]} render={(a) => <span>{a.name_fr} / {a.name_en}</span>} />} />
+        <Route path="locations" element={<SimpleList path="/admin/immo/locations" testid="immo-loc" blank={{ name: "", level: "neighbourhood" }} fields={[["name", "Neighbourhood name"], ["parent_id", "Parent location ID"]]} render={(l) => <><span>{l.name}</span><span className="text-muted-foreground">{l.level}{l.is_popular ? " · popular" : ""} · {l.id}</span></>} />} />
+        <Route path="*" element={<Navigate to="/admin/immo" replace />} />
+      </Routes>
+    </div>
+  );
+}
