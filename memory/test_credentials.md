@@ -135,3 +135,9 @@
 - `awa.kone@test.example` / `NewBakedPass2026` — phone +225 0700000201, email verified, has password.
 - Registration/OTP/email/reset codes are returned as `dev_code` in non-production responses (SMS provider = dev; SMTP sends real email).
 - Endpoints: POST /api/auth/register/start, /register/verify, /register/resend, /login/email, /email/send-verification, /email/verify, /password/forgot, /password/reset.
+
+## bIMMO Broker Partner (portal /immo/partner)
+- Email: `qa-broker-27582@test.example`
+- Password: `Broker123!`
+- Partner: QA Broker Immo (broker, approved, not verified). Has listing IM-5E48E6 (active, rented, pending price revision 450000).
+- New brokers: register at /immo/partner/register → Super Admin approves at /admin/immo/applications → broker signs in with the password chosen at registration.

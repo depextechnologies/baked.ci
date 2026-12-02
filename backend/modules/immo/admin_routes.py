@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from core.db import get_session
 from core.models import (
-    AdminUser, ImmoAmenity, ImmoCategory, ImmoLocation, ImmoPartnerProfile, ImmoProperty, ImmoPropertyRevision, Partner,
+    AdminUser, ImmoAmenity, ImmoCategory, ImmoLocation, ImmoPartnerProfile, ImmoProperty, ImmoPropertyRevision, Partner, PartnerApplication,
 )
 from shared.admin.routes import _audit, get_current_admin
 
@@ -39,7 +39,9 @@ async def dashboard(admin: AdminUser = Depends(get_current_admin), session: Asyn
     revisions = (await session.execute(select(func.count()).select_from(ImmoPropertyRevision).where(ImmoPropertyRevision.status == "pending"))).scalar_one()
     partners = (await session.execute(select(func.count()).select_from(Partner).where(Partner.module == "immo"))).scalar_one()
     verified = (await session.execute(select(func.count()).select_from(ImmoPartnerProfile).where(ImmoPartnerProfile.is_verified.is_(True)))).scalar_one()
-    return {"properties": by_status, "active_availability": by_avail, "pending_revisions": revisions,
+    applications = (await session.execute(select(func.count()).select_from(PartnerApplication).where(
+        PartnerApplication.module == "immo", PartnerApplication.status == "submitted"))).scalar_one()
+    return {"properties": by_status, "active_availability": by_avail, "pending_revisions": revisions, "pending_applications": applications,
             "partners": partners, "verified_partners": verified}
 
 
@@ -307,3 +309,73 @@ async def verify(partner_id: str, body: VerifyIn, admin: AdminUser = Depends(get
     await _audit(session, admin, "immo.partner.verify", partner_id, {"verified": body.is_verified})
     await session.commit()
     return {"ok": True}
+
+
+# ── Broker / agency applications (from /immo/partner) ───────────────────────
+def _app_out(a: PartnerApplication) -> dict:
+    x = a.extra or {}
+    return {"id": a.id, "reference": a.reference, "status": a.status, "kind": x.get("kind"), "business_name": a.business_name,
+            "contact_name": a.primary_contact_name, "email": a.primary_contact_email, "phone": a.primary_contact_phone,
+            "whatsapp": x.get("whatsapp"), "licence_number": x.get("licence_number"), "registration_number": a.registration_number,
+            "years_in_business": a.years_in_business, "address_text": a.warehouse_address_line, "city": a.warehouse_city,
+            "rejection_reason": a.rejection_reason, "additional_info_message": a.additional_info_message, "partner_id": a.partner_id,
+            "submitted_at": a.submitted_at.isoformat() if a.submitted_at else None}
+
+
+@router.get("/applications")
+async def applications(status: Optional[str] = None, admin: AdminUser = Depends(get_current_admin), session: AsyncSession = Depends(get_session)):
+    conds = [PartnerApplication.module == "immo", PartnerApplication.submitted_at.is_not(None)]
+    if status:
+        conds.append(PartnerApplication.status == status)
+    rows = (await session.execute(select(PartnerApplication).where(*conds).order_by(PartnerApplication.submitted_at.desc()))).scalars()
+    return [_app_out(a) for a in rows]
+
+
+async def _open_app(session: AsyncSession, app_id: str) -> PartnerApplication:
+    a = await session.get(PartnerApplication, app_id)
+    if not a or a.module != "immo":
+        raise HTTPException(404, "Application not found")
+    if a.status in ("approved", "rejected"):
+        raise HTTPException(409, f"Application already {a.status}")
+    return a
+
+
+@router.post("/applications/{app_id}/approve")
+async def approve_application(app_id: str, admin: AdminUser = Depends(get_current_admin), session: AsyncSession = Depends(get_session)):
+    a = await _open_app(session, app_id)
+    x = dict(a.extra or {})
+    pwd = x.pop("password_hash", None)
+    if not pwd:
+        raise HTTPException(409, "This application has no portal password; ask the applicant to register again")
+    if (await session.execute(select(Partner.id).where(Partner.module == "immo", func.lower(Partner.owner_email) == a.primary_contact_email.lower()))).first():
+        raise HTTPException(409, "A bIMMO partner with this email already exists")
+    pt = Partner(application_id=a.id, module="immo", country=a.country, business_name=a.business_name, business_type=a.business_type,
+                 owner_name=a.owner_name, owner_email=a.primary_contact_email, owner_phone=a.primary_contact_phone,
+                 temp_password_hash=pwd, must_reset_password=False, approved_at=now(), approved_by_admin_id=admin.id)
+    session.add(pt)
+    await session.flush()
+    session.add(ImmoPartnerProfile(partner_id=pt.id, slug=f"{slugify(a.business_name)}-{pt.id[-4:]}", kind=x.get("kind") or "agency",
+                                   display_name=a.business_name, phone=a.primary_contact_phone, whatsapp=x.get("whatsapp"),
+                                   email=a.primary_contact_email, address_text=a.warehouse_address_line, licence_number=x.get("licence_number")))
+    a.status, a.partner_id, a.reviewed_at, a.reviewed_by_admin_id, a.extra = "approved", pt.id, now(), admin.id, x
+    await _audit(session, admin, "immo.application.approve", a.id)
+    await session.commit()
+    return {"ok": True, "partner_id": pt.id}
+
+
+@router.post("/applications/{app_id}/{decision}")
+async def decide_application(app_id: str, decision: str, body: DecisionIn, admin: AdminUser = Depends(get_current_admin),
+                             session: AsyncSession = Depends(get_session)):
+    if decision not in ("reject", "request-info"):
+        raise HTTPException(404, "Unknown decision")
+    if not (body.reason or "").strip():
+        raise HTTPException(422, "A message for the applicant is required")
+    a = await _open_app(session, app_id)
+    if decision == "reject":
+        a.status, a.rejection_reason, a.reviewed_at = "rejected", body.reason.strip(), now()
+    else:
+        a.status, a.additional_info_message = "additional_info_required", body.reason.strip()
+    a.reviewed_by_admin_id = admin.id
+    await _audit(session, admin, f"immo.application.{decision}", a.id)
+    await session.commit()
+    return {"ok": True, "status": a.status}

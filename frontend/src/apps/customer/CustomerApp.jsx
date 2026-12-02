@@ -92,7 +92,7 @@ import { ShopCheckout, ShopOrderConfirmation } from "@/apps/shopbaked/pages/Shop
 // in lock-step without duplication.
 const FOOTER_LANDING_PATHS = [
   "/shop/seller", "/food/partner", "/mart/partner", "/mart/seller",
-  "/auto/partner", "/auto/seller", "/immo/partner", "/immo/agent", "/immo/broker",
+  "/auto/partner", "/auto/seller",
   "/blog", "/news", "/careers", "/help", "/contact",
   "/investors", "/franchise",
   "/delivery-partner", "/driver-registration", "/merchant-registration",

@@ -9,7 +9,7 @@ const PURPLE = "#A659FF";
 const fmt = (n) => (n == null ? "—" : `${Number(n).toLocaleString("fr-FR")} F CFA`);
 const TABS = [
   ["", "Dashboard"], ["approvals", "Pending approvals"], ["properties", "Properties"], ["revisions", "Pending revisions"],
-  ["partners", "Brokers & agencies"], ["categories", "Categories"], ["amenities", "Amenities"], ["locations", "Locations"],
+  ["applications", "Broker applications"], ["partners", "Brokers & agencies"], ["categories", "Categories"], ["amenities", "Amenities"], ["locations", "Locations"],
 ];
 
 function useLoad(path, params) {
@@ -43,6 +43,7 @@ function Dashboard() {
       <Stat label="Pending revisions" value={d.pending_revisions} testid="immo-stat-revisions" />
       <Stat label="Rejected" value={d.properties.rejected} testid="immo-stat-rejected" />
       <Stat label="Sold / rented" value={(d.active_availability.sold || 0) + (d.active_availability.rented || 0)} testid="immo-stat-closed" />
+      <Stat label="New broker applications" value={d.pending_applications} testid="immo-stat-applications" />
       <Stat label="Brokers & agencies" value={d.partners} testid="immo-stat-partners" />
       <Stat label="Verified partners" value={d.verified_partners} testid="immo-stat-verified" />
     </div>
@@ -119,6 +120,43 @@ function Partners() {
   );
 }
 
+const APP_FILTERS = [["submitted", "New"], ["additional_info_required", "Info requested"], ["approved", "Approved"], ["rejected", "Rejected"]];
+
+function Applications() {
+  const [status, setStatus] = useState("submitted");
+  const [rows, reload] = useLoad("/admin/immo/applications", { status });
+  const decide = (a, decision, label) => {
+    const reason = window.prompt(decision === "reject" ? "Reason for rejection (shown to the applicant)" : "What information do you need from the applicant?");
+    if (reason) act(() => adminApi.post(`/admin/immo/applications/${a.id}/${decision}`, { reason }), label, reload);
+  };
+  return (
+    <div>
+      <div className="flex flex-wrap gap-2 mb-4">{APP_FILTERS.map(([k, l]) => (
+        <button key={k} data-testid={`immo-app-filter-${k}`} onClick={() => setStatus(k)} className={`text-xs rounded-full px-3 py-1.5 border ${status === k ? "text-white border-transparent" : "border-border"}`} style={status === k ? { background: PURPLE } : undefined}>{l}</button>))}</div>
+      {!rows ? <Loader2 className="animate-spin" /> : rows.length === 0 ? <p className="text-muted-foreground" data-testid="immo-app-empty">No applications.</p> : rows.map((a) => (
+        <div key={a.id} className="rounded-2xl border border-border p-4 mb-3" data-testid={`immo-app-${a.reference}`}>
+          <div className="flex flex-wrap justify-between gap-3">
+            <div>
+              <div className="font-medium">{a.business_name} <span className="text-xs text-muted-foreground">{a.reference} · {a.kind}</span></div>
+              <div className="text-xs text-muted-foreground mt-1">{a.contact_name} · {a.email} · {a.phone}{a.whatsapp ? ` · WA ${a.whatsapp}` : ""}</div>
+              <div className="text-xs text-muted-foreground">{a.address_text}, {a.city}{a.licence_number ? ` · Licence ${a.licence_number}` : ""}{a.registration_number ? ` · RCCM ${a.registration_number}` : ""}</div>
+              {a.additional_info_message ? <div className="text-xs text-amber-500 mt-1">Info requested: {a.additional_info_message}</div> : null}
+              {a.rejection_reason ? <div className="text-xs text-red-500 mt-1">Rejected: {a.rejection_reason}</div> : null}
+            </div>
+            {["submitted", "additional_info_required"].includes(a.status) ? (
+              <div className="space-x-2 whitespace-nowrap">
+                <button data-testid={`immo-app-approve-${a.reference}`} onClick={() => act(() => adminApi.post(`/admin/immo/applications/${a.id}/approve`), "Partner approved — they can sign in now", reload)} className="inline-flex items-center gap-1 text-xs rounded-full px-3 py-1.5 bg-emerald-600 text-white"><Check size={14} />Approve</button>
+                <button data-testid={`immo-app-info-${a.reference}`} onClick={() => decide(a, "request-info", "Information requested")} className="text-xs rounded-full px-3 py-1.5 border border-border">Request info</button>
+                <button data-testid={`immo-app-reject-${a.reference}`} onClick={() => decide(a, "reject", "Application rejected")} className="inline-flex items-center gap-1 text-xs rounded-full px-3 py-1.5 border border-border"><X size={14} />Reject</button>
+              </div>
+            ) : <span className="text-xs rounded-full px-2 py-1 bg-muted h-fit">{a.status}</span>}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function SimpleList({ path, fields, render, testid, blank, extra }) {
   const [rows, reload] = useLoad(path);
   const [form, setForm] = useState(blank);
@@ -172,6 +210,7 @@ export default function AdminImmo() {
         <Route path="approvals" element={<Properties status="pending_review" />} />
         <Route path="properties" element={<Properties />} />
         <Route path="revisions" element={<Revisions />} />
+        <Route path="applications" element={<Applications />} />
         <Route path="partners" element={<Partners />} />
         <Route path="categories" element={<SimpleList path="/admin/immo/categories" testid="immo-cat" blank={{ name_fr: "", name_en: "", group: "residential" }} fields={[["name_fr", "Name (FR)"], ["name_en", "Name (EN)"]]} render={(c) => <><span>{c.name_fr} / {c.name_en}</span><span className="text-muted-foreground">{c.group} · {(c.attribute_keys || []).join(", ")}</span></>} />} />
         <Route path="amenities" element={<SimpleList path="/admin/immo/amenities" testid="immo-am" blank={{ name_fr: "", name_en: "" }} fields={[["name_fr", "Name (FR)"], ["name_en", "Name (EN)"]]} render={(a) => <span>{a.name_fr} / {a.name_en}</span>} />} />

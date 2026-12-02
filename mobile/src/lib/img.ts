@@ -1,10 +1,13 @@
 import { Dimensions, PixelRatio } from 'react-native';
 
+import { API_URL } from './config';
+
 // Low-RAM phones decode every pixel: ask image CDNs for roughly the on-screen size (≤2x density).
 const DENSITY = Math.min(PixelRatio.get(), 2);
 const SCREEN_W = Dimensions.get('window').width;
 
 export function sizedUri<T>(uri: T, dp: number = SCREEN_W): T {
+  if (typeof uri === 'string' && uri.startsWith('/api/')) return `${API_URL.slice(0, -4)}${uri}` as T;
   if (typeof uri !== 'string' || !/^https:\/\/images\.(unsplash|pexels)\.com\//.test(uri)) return uri;
   const px = Math.min(1080, Math.ceil((dp * DENSITY) / 80) * 80);
   const u = uri.split('?');
