@@ -16,7 +16,7 @@ export const MODULES: Record<ModuleCode, ModuleDef> = {
   food: { code: 'food', label: 'FOOD', color: '#F26924', status: 'active', image: require('../../assets/images/modules/tile_food.webp'), icon: 'utensils' },
   mart: { code: 'mart', label: 'MART', color: '#77BC1F', status: 'active', image: require('../../assets/images/modules/tile_mart.webp'), icon: 'basket' },
   shop: { code: 'shop', label: 'SHOP', color: '#1D9BF0', status: 'active', image: require('../../assets/images/modules/tile_shop.webp'), icon: 'bag' },
-  immo: { code: 'immo', label: 'IMMO', color: '#A659FF', status: 'coming_soon', image: require('../../assets/images/modules/tile_immo.webp'), icon: 'home' },
+  immo: { code: 'immo', label: 'IMMO', color: '#A659FF', status: 'active', image: require('../../assets/images/modules/tile_immo.webp'), icon: 'home' },
   auto: { code: 'auto', label: 'AUTO', color: '#FF4C52', status: 'coming_soon', image: require('../../assets/images/modules/tile_auto.webp'), icon: 'car' },
 };
 
