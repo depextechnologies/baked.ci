@@ -83,7 +83,7 @@ class DecisionIn(BaseModel):
 @router.post("/properties/{pid}/approve")
 async def approve(pid: str, admin: AdminUser = Depends(get_current_admin), session: AsyncSession = Depends(get_session)):
     p = await _prop(session, pid)
-    if p.status not in ("pending_review", "rejected", "archived"):
+    if p.status not in ("pending_review", "rejected"):
         raise HTTPException(409, f"Cannot approve a {p.status} listing")
     p.status, p.rejection_reason, p.reviewed_by_admin_id = "active", None, admin.id
     p.published_at = p.published_at or now()
@@ -95,6 +95,8 @@ async def approve(pid: str, admin: AdminUser = Depends(get_current_admin), sessi
 @router.post("/properties/{pid}/reject")
 async def reject(pid: str, body: DecisionIn, admin: AdminUser = Depends(get_current_admin), session: AsyncSession = Depends(get_session)):
     p = await _prop(session, pid)
+    if p.status not in ("pending_review", "active"):
+        raise HTTPException(409, f"Cannot reject a {p.status} listing")
     if not (body.reason or "").strip():
         raise HTTPException(422, "A rejection reason is required")
     p.status, p.rejection_reason, p.reviewed_by_admin_id = "rejected", body.reason.strip(), admin.id

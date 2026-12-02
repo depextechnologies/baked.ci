@@ -24,8 +24,24 @@ export const img = (u) => (!u ? "" : u.startsWith("/") ? `${ORIGIN}${u}` : u);
 export const isFr = () => (localStorage.getItem("i18nextLng") || "fr").toLowerCase().startsWith("fr");
 export const t = (fr, en) => (isFr() ? fr : en);
 
+const CODES = {
+  invalid_credentials: ["Email ou mot de passe incorrect", "Invalid email or password"],
+  email_taken: ["Un compte existe déjà pour cet email. Connectez-vous.", "An account already exists for this email. Please sign in."],
+  application_pending: ["Une demande pour cet email est déjà en cours d'examen.", "An application for this email is already under review."],
+  terms_required: ["Veuillez accepter les conditions", "Please accept the terms"],
+  incomplete: ["Ajoutez une description (30 caractères min.) et au moins 3 photos", "Add a description (30+ characters) and at least 3 photos"],
+  invalid_photo_type: ["Les photos doivent être en JPG, PNG ou WEBP", "Photos must be JPG, PNG or WEBP"],
+  photo_too_large: ["Chaque photo doit faire 8 Mo maximum", "Each photo must be 8 MB or less"],
+  invalid_category: ["Choisissez un type de bien", "Choose a property type"],
+  invalid_location: ["Choisissez une commune ou un quartier", "Choose a commune or neighbourhood"],
+  not_active: ["Seules les annonces en ligne peuvent changer de disponibilité", "Only live listings can change availability"],
+  rate_limited: ["Trop de tentatives, réessayez plus tard", "Too many attempts, try again later"],
+  suspended: ["Ce compte est suspendu. Contactez le support BAKED.", "This account is suspended. Contact BAKED support."],
+};
+
 export function errMsg(e, fallback) {
   const d = e?.response?.data?.detail;
+  if (d?.code && CODES[d.code]) return t(...CODES[d.code]);
   if (typeof d === "string") return d;
   if (d?.message) return d.message;
   if (Array.isArray(d)) return d.map((x) => x.msg?.replace(/^Value error, /, "")).join(" · ");

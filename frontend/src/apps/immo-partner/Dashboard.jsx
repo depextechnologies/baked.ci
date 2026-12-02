@@ -19,8 +19,8 @@ function Stat({ label, value, testid, accent }) {
 function ListingRow({ p }) {
   const [fr, en, cls] = STATUS[p.status] || STATUS.draft;
   return (
-    <Link to={`${BASE}/listings/${p.id}`} className="group flex gap-4 rounded-3xl border border-white/[0.07] bg-white/[0.02] p-3 transition-colors hover:border-white/20" data-testid={`immo-listing-${p.reference}`}>
-      <div className="h-24 w-32 shrink-0 overflow-hidden rounded-2xl bg-white/[0.05] flex items-center justify-center">
+    <Link to={`${BASE}/listings/${p.id}`} className="group flex min-w-0 gap-3 sm:gap-4 rounded-3xl border border-white/[0.07] bg-white/[0.02] p-3 transition-colors hover:border-white/20" data-testid={`immo-listing-${p.reference}`}>
+      <div className="h-24 w-24 sm:w-32 shrink-0 overflow-hidden rounded-2xl bg-white/[0.05] flex items-center justify-center">
         {p.image ? <img src={img(p.image)} alt="" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" /> : <ImageOff size={20} className="text-white/30" />}
       </div>
       <div className="min-w-0 flex-1 py-1">
@@ -68,10 +68,10 @@ export default function Dashboard() {
         <Stat label={t("Vues totales", "Total views")} value={stats?.views} testid="immo-pstat-views" />
       </div>
       <div>
-        <div className="flex gap-2 overflow-x-auto pb-1">{FILTERS.map((f) => (
+        <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 [&>button]:shrink-0 [&>button]:whitespace-nowrap">{FILTERS.map((f) => (
           <Chip key={f || "all"} active={status === f} onClick={() => setStatus(f)} data-testid={`immo-filter-${f || "all"}`}>{f ? t(STATUS[f][0], STATUS[f][1]) : t("Toutes", "All")}</Chip>
         ))}</div>
-        <div className="mt-5 grid gap-3 lg:grid-cols-2">
+        <div className="mt-5 grid grid-cols-1 gap-3 lg:grid-cols-2">
           {err ? <p className="text-red-300">{err}</p> : !rows ? <Loader2 className="animate-spin" /> : rows.length === 0 ? (
             <div className="lg:col-span-2 rounded-3xl border border-dashed border-white/15 p-12 text-center" data-testid="immo-listings-empty">
               <p className="text-lg font-semibold">{t("Aucune annonce ici", "No listings here")}</p>

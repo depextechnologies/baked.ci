@@ -88,14 +88,21 @@ export default function ListingEditor() {
 
   const save = async (andSubmit) => {
     setBusy(andSubmit ? "submit" : "save");
+    let row = null;
     try {
       const body = toBody(f, keys);
-      let row = id ? (await immoApi.put(`/immo/partner/properties/${id}`, body)).data : (await immoApi.post("/immo/partner/properties", body)).data;
-      if (andSubmit) row = (await immoApi.post(`/immo/partner/properties/${row.id}/submit`)).data;
-      toast.success(andSubmit ? t("Annonce envoyée pour vérification", "Listing sent for review") : row.pending_revision ? t("Modifications envoyées pour vérification", "Changes sent for review") : t("Enregistré", "Saved"));
-      if (!id) nav(`${BASE}/listings/${row.id}`, { replace: true });
-      else { setP(row); setF(fromProperty(row)); }
-    } catch (e) { toast.error(errMsg(e)); } finally { setBusy(""); }
+      row = id ? (await immoApi.put(`/immo/partner/properties/${id}`, body)).data : (await immoApi.post("/immo/partner/properties", body)).data;
+      if (andSubmit) {
+        try {
+          row = (await immoApi.post(`/immo/partner/properties/${row.id}/submit`)).data;
+          toast.success(t("Annonce envoyée pour vérification", "Listing sent for review"));
+        } catch (e) { toast.error(errMsg(e)); }
+      } else toast.success(row.pending_revision ? t("Modifications envoyées pour vérification", "Changes sent for review") : t("Enregistré", "Saved"));
+    } catch (e) { toast.error(errMsg(e)); }
+    setBusy("");
+    if (!row) return;
+    if (!id) nav(`${BASE}/listings/${row.id}`, { replace: true });
+    else { setP(row); setF(fromProperty(row)); }
   };
 
   if (!tax || (id && !p)) return <Loader2 className="animate-spin" />;
@@ -159,13 +166,13 @@ export default function ListingEditor() {
 
       <Card className="space-y-4">
         <h2 className="text-lg font-semibold">{t("Photos", "Photos")}</h2>
-        <PhotoUploader images={f.images} onChange={(images) => setF((cur) => ({ ...cur, images }))} disabled={locked} />
+        <PhotoUploader images={f.images} onChange={(upd) => setF((cur) => ({ ...cur, images: typeof upd === "function" ? upd(cur.images) : upd }))} disabled={locked} />
       </Card>
 
       {!locked ? (
-        <div className="sticky bottom-4 z-20 ml-auto flex w-fit flex-wrap justify-end gap-3 rounded-full border border-white/10 bg-[#0B0910]/85 p-2 backdrop-blur-xl">
-          <Btn type="submit" variant="ghost" busy={busy === "save"} data-testid="immo-ed-save">{p?.status === "active" ? t("Enregistrer les modifications", "Save changes") : t("Enregistrer le brouillon", "Save draft")}</Btn>
-          {canSubmit ? <Btn type="button" busy={busy === "submit"} onClick={() => save(true)} data-testid="immo-ed-submit">{t("Envoyer pour vérification", "Submit for review")}</Btn> : null}
+        <div className="sticky bottom-4 z-20 ml-auto flex w-full sm:w-fit flex-nowrap justify-end gap-2 rounded-full border border-white/10 bg-[#0B0910]/85 p-1.5 backdrop-blur-xl">
+          <Btn type="submit" variant="ghost" className="flex-1 sm:flex-none !px-4 whitespace-nowrap text-xs sm:text-sm" busy={busy === "save"} data-testid="immo-ed-save">{!p || p.status === "draft" ? t("Enregistrer le brouillon", "Save draft") : t("Enregistrer", "Save changes")}</Btn>
+          {canSubmit ? <Btn type="button" className="flex-1 sm:flex-none !px-4 whitespace-nowrap text-xs sm:text-sm" busy={busy === "submit"} onClick={() => save(true)} data-testid="immo-ed-submit">{t("Envoyer pour vérification", "Submit for review")}</Btn> : null}
         </div>
       ) : null}
       {p?.status === "draft" ? <ListingActions p={p} draftOnly onChange={() => {}} /> : null}

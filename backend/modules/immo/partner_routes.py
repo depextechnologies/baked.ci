@@ -1,11 +1,16 @@
 """bIMMO broker/agency portal API (/api/immo/partner): register, sign in, profile, listings, photo uploads."""
 from __future__ import annotations
 
+import io
+import os
 import uuid
+
+import jwt
+from PIL import Image
 from datetime import datetime, timezone
 from typing import Literal, Optional
 
-from fastapi import APIRouter, Depends, File, HTTPException, Request, Response, UploadFile
+from fastapi import APIRouter, Depends, File, Header, HTTPException, Request, Response, UploadFile
 from pydantic import BaseModel, EmailStr, Field, field_validator
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -19,7 +24,7 @@ from core.models import (
 from core.models.immo import IMMO_REVIEWED_FIELDS
 from core.security import create_access_token, hash_password, verify_password
 from core.utils.rate_limit import check_rate_limit
-from modules.mart_partner.routes import _next_reference, get_current_partner
+from modules.mart_partner.routes import _next_reference
 
 from .common import hydrate, new_reference, num, profile_out, unique_slug
 
@@ -74,13 +79,17 @@ async def apply(body: ApplyIn, request: Request, session: AsyncSession = Depends
     email = body.email.lower()
     if (await session.execute(select(Partner.id).where(Partner.module == "immo", func.lower(Partner.owner_email) == email))).first():
         raise HTTPException(409, {"code": "email_taken", "message": "An account already exists for this email. Please sign in."})
-    if (await session.execute(select(PartnerApplication.id).where(
-            PartnerApplication.module == "immo", func.lower(PartnerApplication.primary_contact_email) == email,
-            PartnerApplication.status.in_(OPEN_APP_STATUSES)))).first():
+    open_app = (await session.execute(select(PartnerApplication).where(
+        PartnerApplication.module == "immo", func.lower(PartnerApplication.primary_contact_email) == email,
+        PartnerApplication.status.in_(OPEN_APP_STATUSES)))).scalars().first()
+    if open_app and open_app.status != "additional_info_required":
         raise HTTPException(409, {"code": "application_pending", "message": "An application for this email is already under review."})
+    if open_app:  # applicant answers an info request by sending the form again
+        await session.delete(open_app)
+        await session.flush()
     row = PartnerApplication(
         module="immo", country="CI", status="submitted", submitted_at=now(),
-        reference=await _next_reference(session, "immo", "CI"),
+        reference=open_app.reference if open_app else await _next_reference(session, "immo", "CI"),
         primary_contact_name=body.contact_name, primary_contact_email=email, primary_contact_phone=body.phone,
         owner_name=body.contact_name, business_name=body.business_name,
         business_type="real_estate_agency" if body.kind == "agency" else "real_estate_broker",
@@ -107,7 +116,7 @@ async def login(body: LoginIn, request: Request, session: AsyncSession = Depends
     if pt and pt.temp_password_hash and verify_password(body.password, pt.temp_password_hash):
         if not pt.is_active:
             raise HTTPException(403, {"code": "suspended", "message": "This account is suspended. Contact BAKED support."})
-        return {"access_token": create_access_token(pt.id, role="partner")}
+        return {"access_token": create_access_token(pt.id, role="immo_partner")}
     app = (await session.execute(select(PartnerApplication).where(
         PartnerApplication.module == "immo", func.lower(PartnerApplication.primary_contact_email) == email,
         PartnerApplication.status != "approved").order_by(PartnerApplication.created_at.desc()))).scalars().first()
@@ -118,10 +127,21 @@ async def login(body: LoginIn, request: Request, session: AsyncSession = Depends
     raise HTTPException(401, {"code": "invalid_credentials", "message": "Invalid email or password"})
 
 
-async def get_immo_partner(partner: Partner = Depends(get_current_partner)) -> Partner:
-    if partner.module != "immo":
+async def get_immo_partner(authorization: Optional[str] = Header(default=None), session: AsyncSession = Depends(get_session)) -> Partner:
+    if not authorization or not authorization.startswith("Bearer "):
+        raise HTTPException(401, "Not authenticated")
+    try:
+        claims = jwt.decode(authorization[7:], os.environ["JWT_SECRET"], algorithms=["HS256"])
+    except jwt.ExpiredSignatureError:
+        raise HTTPException(401, "Session expired")
+    except jwt.InvalidTokenError:
+        raise HTTPException(401, "Invalid token")
+    if claims.get("role") != "immo_partner":
         raise HTTPException(403, "bIMMO partner account required")
-    return partner
+    pt = await session.get(Partner, claims.get("sub"))
+    if not pt or pt.module != "immo" or not pt.is_active:
+        raise HTTPException(401, "Partner not found or inactive")
+    return pt
 
 
 async def _profile(session: AsyncSession, pt: Partner) -> ImmoPartnerProfile:
@@ -184,6 +204,13 @@ async def upload_photo(request: Request, file: UploadFile = File(...), pt: Partn
         raise HTTPException(400, {"code": "empty_photo", "message": "Empty file"})
     if len(data) > MAX_PHOTO_BYTES:
         raise HTTPException(413, {"code": "photo_too_large", "message": "Each photo must be 8 MB or less"})
+    try:
+        with Image.open(io.BytesIO(data)) as im:
+            if (im.format or "").upper() not in ("JPEG", "PNG", "WEBP"):
+                raise ValueError
+            im.verify()
+    except Exception:  # noqa: BLE001
+        raise HTTPException(400, {"code": "invalid_photo_type", "message": "Photos must be JPG, PNG or WEBP"})
     key = f"{_media_dir(pt.id)}{uuid.uuid4().hex}.{ext}"
     try:
         storage.put_object(key, data, file.content_type)
@@ -250,11 +277,11 @@ async def _validate(session: AsyncSession, body: PropertyIn, pt: Partner) -> dic
     return data
 
 
-def _missing(p: ImmoProperty) -> list[str]:
+def _missing(description: Optional[str], images: Optional[list]) -> list[str]:
     miss = []
-    if len((p.description_fr or "").strip()) < 30:
+    if len((description or "").strip()) < 30:
         miss.append("description_fr")
-    if len(p.images or []) < MIN_PHOTOS:
+    if len(images or []) < MIN_PHOTOS:
         miss.append("images")
     return miss
 
@@ -278,7 +305,7 @@ async def _detail(session: AsyncSession, p: ImmoProperty) -> dict:
                                                    .order_by(ImmoPropertyRevision.created_at.desc()))).scalars().first()
     out["pending_revision"] = {"id": rev.id, "changes": rev.changes, "created_at": rev.created_at.isoformat()} if rev else None
     out["last_revision"] = {"status": last.status, "note": last.review_note} if last else None
-    out["missing"] = _missing(p)
+    out["missing"] = _missing(p.description_fr, p.images)
     return out
 
 
@@ -321,6 +348,8 @@ async def update_property(pid: str, body: PropertyIn, pt: Partner = Depends(get_
     if p.status == "archived":
         raise HTTPException(409, {"code": "archived", "message": "Archived listings cannot be edited"})
     data = await _validate(session, body, pt)
+    if p.status in ("active", "pending_review") and _missing(data["description_fr"], data["images"]):
+        raise HTTPException(422, {"code": "incomplete", "message": f"Keep a description (30+ characters) and at least {MIN_PHOTOS} photos"})
     if p.status != "active":
         for k, v in data.items():
             setattr(p, k, v)
@@ -351,7 +380,7 @@ async def submit(pid: str, pt: Partner = Depends(get_immo_partner), session: Asy
     p = await _own(session, pt, pid)
     if p.status not in ("draft", "rejected"):
         raise HTTPException(409, {"code": "invalid_status", "message": f"A {p.status} listing cannot be submitted"})
-    miss = _missing(p)
+    miss = _missing(p.description_fr, p.images)
     if miss:
         raise HTTPException(422, {"code": "incomplete", "missing": miss,
                                   "message": f"Add a description (30+ characters) and at least {MIN_PHOTOS} photos before submitting"})
@@ -392,6 +421,11 @@ async def delete_draft(pid: str, pt: Partner = Depends(get_immo_partner), sessio
     p = await _own(session, pt, pid)
     if p.status != "draft":
         raise HTTPException(409, {"code": "not_draft", "message": "Only drafts can be deleted; archive live listings instead"})
+    for u in p.images or []:
+        try:
+            storage.get_storage_provider().delete(u[len(MEDIA_PREFIX):])
+        except Exception:  # noqa: BLE001
+            pass
     await session.delete(p)
     await session.commit()
     return {"ok": True}

@@ -140,7 +140,7 @@ function Applications() {
               <div className="font-medium">{a.business_name} <span className="text-xs text-muted-foreground">{a.reference} · {a.kind}</span></div>
               <div className="text-xs text-muted-foreground mt-1">{a.contact_name} · {a.email} · {a.phone}{a.whatsapp ? ` · WA ${a.whatsapp}` : ""}</div>
               <div className="text-xs text-muted-foreground">{a.address_text}, {a.city}{a.licence_number ? ` · Licence ${a.licence_number}` : ""}{a.registration_number ? ` · RCCM ${a.registration_number}` : ""}</div>
-              {a.additional_info_message ? <div className="text-xs text-amber-500 mt-1">Info requested: {a.additional_info_message}</div> : null}
+              {a.status === "additional_info_required" && a.additional_info_message ? <div className="text-xs text-amber-500 mt-1">Info requested: {a.additional_info_message}</div> : null}
               {a.rejection_reason ? <div className="text-xs text-red-500 mt-1">Rejected: {a.rejection_reason}</div> : null}
             </div>
             {["submitted", "additional_info_required"].includes(a.status) ? (

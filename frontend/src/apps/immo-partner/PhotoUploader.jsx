@@ -14,7 +14,6 @@ export default function PhotoUploader({ images, onChange, disabled }) {
   const pick = async (files) => {
     const list = Array.from(files || []).slice(0, MAX - images.length);
     if (!list.length) return;
-    let next = [...images];
     setUploading(list.length);
     for (const f of list) {
       if (!TYPES.includes(f.type)) { toast.error(t(`${f.name} : format non accepté (JPG, PNG, WEBP)`, `${f.name}: unsupported format (JPG, PNG, WEBP)`)); setUploading((n) => n - 1); continue; }
@@ -22,7 +21,7 @@ export default function PhotoUploader({ images, onChange, disabled }) {
       const fd = new FormData(); fd.append("file", f);
       try {
         const { data } = await immoApi.post("/immo/partner/uploads", fd);
-        next = [...next, data.url]; onChange(next);
+        onChange((cur) => [...cur, data.url]);
       } catch (e) { toast.error(errMsg(e)); }
       setUploading((n) => n - 1);
     }
