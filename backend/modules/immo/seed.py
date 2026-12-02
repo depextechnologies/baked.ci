@@ -1,6 +1,7 @@
 """bIMMO seed: taxonomy + Abidjan locations (always) and clearly-labelled SAMPLE listings (idempotent)."""
 from __future__ import annotations
 
+import os
 from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import select
@@ -126,7 +127,9 @@ async def _sample_partners(session: AsyncSession) -> list[str]:
 
 async def seed_immo(session: AsyncSession) -> None:
     await _upsert_taxonomy(session)
-    if (await session.execute(select(ImmoProperty.id).where(ImmoProperty.is_sample.is_(True)).limit(1))).first():
+    # Sample listings only where explicitly enabled (preview), never in production.
+    samples_on = os.environ.get("IMMO_SAMPLE_DATA") == "true" and os.environ.get("APP_ENV", "").lower() != "production"
+    if not samples_on or (await session.execute(select(ImmoProperty.id).where(ImmoProperty.is_sample.is_(True)).limit(1))).first():
         await session.commit()
         return
     partners = await _sample_partners(session)

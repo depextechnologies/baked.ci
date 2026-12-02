@@ -80,7 +80,7 @@ function Properties({ status }) {
     <div>
       <input data-testid="immo-prop-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search title or reference" className="mb-4 w-full md:w-80 rounded-xl border border-border bg-transparent px-3 py-2 text-sm" />
       {!data ? <Loader2 className="animate-spin" /> : data.items.length === 0 ? <p className="text-muted-foreground" data-testid="immo-prop-empty">Nothing here.</p> : (
-        <div className="overflow-x-auto"><table className="w-full text-sm"><tbody>{data.items.map((p) => <PropertyRow key={p.id} p={p} reload={reload} />)}</tbody></table></div>
+        <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="text-left text-xs uppercase tracking-wider text-muted-foreground"><th className="py-2">Photo</th><th>Listing</th><th>Price</th><th>Status</th><th className="text-right">Actions</th></tr></thead><tbody>{data.items.map((p) => <PropertyRow key={p.id} p={p} reload={reload} />)}</tbody></table></div>
       )}
     </div>
   );
@@ -119,17 +119,42 @@ function Partners() {
   );
 }
 
-function SimpleList({ path, fields, render, testid, blank }) {
+function SimpleList({ path, fields, render, testid, blank, extra }) {
   const [rows, reload] = useLoad(path);
   const [form, setForm] = useState(blank);
   return (
     <div>
       <form className="flex flex-wrap gap-2 mb-5" onSubmit={(e) => { e.preventDefault(); act(() => adminApi.post(path, form), "Added", () => { setForm(blank); reload(); }); }}>
+        {extra ? extra(form, setForm) : null}
         {fields.map(([k, label]) => <input key={k} data-testid={`${testid}-input-${k}`} required value={form[k] ?? ""} onChange={(e) => setForm({ ...form, [k]: e.target.value })} placeholder={label} className="rounded-xl border border-border bg-transparent px-3 py-2 text-sm" />)}
         <button data-testid={`${testid}-add`} className="rounded-full px-4 py-2 text-sm text-white" style={{ background: PURPLE }}>Add</button>
       </form>
-      {!rows ? <Loader2 className="animate-spin" /> : <ul className="divide-y divide-border">{rows.map((r) => <li key={r.id} className="py-2 text-sm flex justify-between" data-testid={`${testid}-row-${r.slug}`}>{render(r)}</li>)}</ul>}
+      {!rows ? <Loader2 className="animate-spin" /> : <ul className="divide-y divide-border">{rows.map((r) => (
+        <li key={r.id} className={`py-2 text-sm flex items-center justify-between gap-4 ${r.is_active ? "" : "opacity-50"}`} data-testid={`${testid}-row-${r.slug}`}>
+          <div className="flex-1 flex justify-between gap-4">{render(r)}</div>
+          <button data-testid={`${testid}-toggle-${r.slug}`} onClick={() => act(() => adminApi.put(`${path}/${r.id}`, { ...r, is_active: !r.is_active }), r.is_active ? "Deactivated" : "Activated", reload)} className="text-xs rounded-full px-3 py-1 border border-border">{r.is_active ? "Deactivate" : "Activate"}</button>
+        </li>))}</ul>}
     </div>
+  );
+}
+
+const PARENT_LEVEL = { commune: "city", neighbourhood: "commune" };
+
+function LocationParent({ form, setForm }) {
+  const [all] = useLoad("/admin/immo/locations");
+  const want = PARENT_LEVEL[form.level];
+  return (
+    <>
+      <select data-testid="immo-loc-input-level" value={form.level} onChange={(e) => setForm({ ...form, level: e.target.value, parent_id: "" })} className="rounded-xl border border-border bg-transparent px-3 py-2 text-sm">
+        <option value="city">City</option><option value="commune">Commune</option><option value="neighbourhood">Neighbourhood</option>
+      </select>
+      {want ? (
+        <select data-testid="immo-loc-input-parent" required value={form.parent_id || ""} onChange={(e) => setForm({ ...form, parent_id: e.target.value })} className="rounded-xl border border-border bg-transparent px-3 py-2 text-sm">
+          <option value="">Choose a {want}…</option>
+          {(all || []).filter((l) => l.level === want).map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+        </select>
+      ) : null}
+    </>
   );
 }
 
@@ -150,7 +175,7 @@ export default function AdminImmo() {
         <Route path="partners" element={<Partners />} />
         <Route path="categories" element={<SimpleList path="/admin/immo/categories" testid="immo-cat" blank={{ name_fr: "", name_en: "", group: "residential" }} fields={[["name_fr", "Name (FR)"], ["name_en", "Name (EN)"]]} render={(c) => <><span>{c.name_fr} / {c.name_en}</span><span className="text-muted-foreground">{c.group} · {(c.attribute_keys || []).join(", ")}</span></>} />} />
         <Route path="amenities" element={<SimpleList path="/admin/immo/amenities" testid="immo-am" blank={{ name_fr: "", name_en: "" }} fields={[["name_fr", "Name (FR)"], ["name_en", "Name (EN)"]]} render={(a) => <span>{a.name_fr} / {a.name_en}</span>} />} />
-        <Route path="locations" element={<SimpleList path="/admin/immo/locations" testid="immo-loc" blank={{ name: "", level: "neighbourhood" }} fields={[["name", "Neighbourhood name"], ["parent_id", "Parent location ID"]]} render={(l) => <><span>{l.name}</span><span className="text-muted-foreground">{l.level}{l.is_popular ? " · popular" : ""} · {l.id}</span></>} />} />
+        <Route path="locations" element={<SimpleList path="/admin/immo/locations" testid="immo-loc" blank={{ name: "", level: "neighbourhood", parent_id: "" }} fields={[["name", "Location name"]]} extra={(f, set) => <LocationParent form={f} setForm={set} />} render={(l) => <><span>{l.name}</span><span className="text-muted-foreground">{l.level}{l.is_popular ? " · popular" : ""} · {l.id}</span></>} />} />
         <Route path="*" element={<Navigate to="/admin/immo" replace />} />
       </Routes>
     </div>

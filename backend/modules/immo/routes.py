@@ -51,11 +51,11 @@ async def _location_ids(session: AsyncSession, slug: str) -> list[str]:
     root = (await session.execute(select(ImmoLocation).where(ImmoLocation.slug == slug))).scalar_one_or_none()
     if not root:
         return []
-    ids, frontier = [root.id], [root.id]
+    ids, frontier = {root.id}, [root.id]
     while frontier:
-        frontier = list((await session.execute(select(ImmoLocation.id).where(ImmoLocation.parent_id.in_(frontier)))).scalars())
-        ids += frontier
-    return ids
+        frontier = [i for i in (await session.execute(select(ImmoLocation.id).where(ImmoLocation.parent_id.in_(frontier)))).scalars() if i not in ids]
+        ids.update(frontier)
+    return list(ids)
 
 
 @router.get("/properties")

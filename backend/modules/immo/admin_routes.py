@@ -7,6 +7,7 @@ from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from core.db import get_session
@@ -19,6 +20,14 @@ from .common import category_out, hydrate, location_out, profile_out, slugify
 
 router = APIRouter(prefix="/admin/immo", tags=["admin-immo"])
 now = lambda: datetime.now(timezone.utc)  # noqa: E731
+
+
+async def _commit_unique(session: AsyncSession, what: str) -> None:
+    try:
+        await session.commit()
+    except IntegrityError:
+        await session.rollback()
+        raise HTTPException(409, f"A {what} with this name already exists")
 
 
 @router.get("/dashboard")
@@ -161,7 +170,7 @@ async def list_categories(admin: AdminUser = Depends(get_current_admin), session
 async def create_category(body: CategoryIn, admin: AdminUser = Depends(get_current_admin), session: AsyncSession = Depends(get_session)):
     c = ImmoCategory(**{**body.model_dump(), "slug": body.slug or slugify(body.name_en)})
     session.add(c)
-    await session.commit()
+    await _commit_unique(session, "category")
     return category_out(c)
 
 
@@ -194,7 +203,7 @@ async def list_amenities(admin: AdminUser = Depends(get_current_admin), session:
 async def create_amenity(body: AmenityIn, admin: AdminUser = Depends(get_current_admin), session: AsyncSession = Depends(get_session)):
     a = ImmoAmenity(**body.model_dump(), slug=slugify(body.name_en))
     session.add(a)
-    await session.commit()
+    await _commit_unique(session, "amenity")
     return {"id": a.id, "slug": a.slug}
 
 
@@ -230,10 +239,31 @@ async def list_locations(admin: AdminUser = Depends(get_current_admin), session:
 
 @router.post("/locations")
 async def create_location(body: LocationIn, admin: AdminUser = Depends(get_current_admin), session: AsyncSession = Depends(get_session)):
-    loc = ImmoLocation(**body.model_dump(), slug=slugify(body.name))
+    parent = await _check_parent(session, body)
+    loc = ImmoLocation(**body.model_dump(), slug=f"{parent.slug}-{slugify(body.name)}" if parent else slugify(body.name))
     session.add(loc)
-    await session.commit()
+    await _commit_unique(session, "location")
     return location_out(loc)
+
+
+LEVEL_PARENT = {"city": None, "commune": "city", "neighbourhood": "commune"}
+
+
+async def _check_parent(session: AsyncSession, body: "LocationIn", self_id: Optional[str] = None) -> Optional[ImmoLocation]:
+    want = LEVEL_PARENT[body.level]
+    if not body.parent_id:
+        if want:
+            raise HTTPException(422, f"A {body.level} needs a parent {want}")
+        return None
+    parent = await session.get(ImmoLocation, body.parent_id)
+    if not parent or parent.level != want:
+        raise HTTPException(422, f"Parent must be an existing {want or 'nothing'}")
+    node = parent
+    while node is not None:  # levels are strictly ordered, but guard against cycles anyway
+        if node.id == self_id:
+            raise HTTPException(422, "A location cannot be inside itself")
+        node = await session.get(ImmoLocation, node.parent_id) if node.parent_id else None
+    return parent
 
 
 @router.put("/locations/{lid}")
@@ -241,6 +271,7 @@ async def update_location(lid: str, body: LocationIn, admin: AdminUser = Depends
     loc = await session.get(ImmoLocation, lid)
     if not loc:
         raise HTTPException(404, "Location not found")
+    await _check_parent(session, body, self_id=lid)
     for k, v in body.model_dump().items():
         setattr(loc, k, v)
     await session.commit()

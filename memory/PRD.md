@@ -2009,3 +2009,13 @@ All 8 slices (Foundation → Catalogue → Attributes → Seller Portal → Admi
 - Live APK v8 (32.9 MB, ARMv7+ARM64, Android 7+): /downloads/baked-live-v8-f1f79f04ea6b2cd8.apk
 - 2026-11-24 Low-end speed pass: lib/img.ts `sizedUri(url, dp)` requests Unsplash/Pexels at on-screen size (≤2x density, ≤1080px, webp) used by SafeImage(w), ProductCard, RestaurantCard, Thumb, CMS tiles, menus, cart; `LIST_PERF` FlatList windowing on mart/shop/food lists; ProductCard/RestaurantCard/ShopCard memoised; recyclingKey on list images.
 - Expo Go target switch: touch /app/mobile/.expo-live → supervisor expo-mobile exports EXPO_PUBLIC_API_URL/WEB_ORIGIN=https://baked.ci (live). rm the file + supervisorctl restart expo-mobile → back to preview. Currently: LIVE (since 2026-11-24).
+
+## 2026-12-02 — bIMMO Phase 1 (backend + Super Admin foundation)
+- Spec: Fixing_Prompt.docx (bIMMO MVP, phases 0-7). Phase 0 audit approved; user: visible to everyone as built; sample data labelled [EXEMPLE]/[SAMPLE].
+- Models core/models/immo.py; migrations 0077 (tables) + 0078 (partner_applications business_type += real_estate_agency/broker).
+- APIs: modules/immo/routes.py (/api/immo categories, amenities, locations, properties [filters transaction/category/location tree/q/price/bedrooms/furnished/featured/agency/sort], properties/{slug}, agencies, agencies/{slug}); admin_routes.py (/api/admin/immo dashboard, properties moderate approve/reject(reason)/feature/archive, revisions approve/reject, categories/amenities/locations CRUD, partners + verify). Public coords rounded unless show_exact_location.
+- Seed modules/immo/seed.py: 9 categories, 10 amenities, Abidjan + 10 communes + neighbourhoods, 2 sample partners (is_sample), 12 sample listings IM-S001..012.
+- Admin UI /admin/immo/* (pages/admin/AdminImmo.jsx); /admin/modules/immo redirects there.
+- NEXT Phase 2: partner portal /immo/partner (register via PartnerApplication module=immo, login reuse partner auth get_current_partner, listing CRUD + uploads, submit for approval, edits on active → ImmoPropertyRevision), admin "Applications" tab for immo.
+- Phase 1 fixes (iter 140): 409 on duplicate taxonomy/location names, parent level + cycle checks, location tree visited-set, locations form level/parent selects, activate/deactivate toggles, property table header, admin sidebar no SOON badge for immo. Tests: backend/tests/test_immo_phase1.py (50 pass).
+- Sample listings gated by IMMO_SAMPLE_DATA=true (backend/.env, preview) AND APP_ENV != production.
