@@ -38,8 +38,8 @@ function Filters({ params, set, tax }) {
       </Group>
       <Group label={t("Budget (F CFA)", "Budget (F CFA)")}>
         <div className="grid w-full grid-cols-2 gap-2">
-          <input type="number" min={0} placeholder="Min" className={inp} defaultValue={params.min_price || ""} onBlur={(e) => set({ min_price: e.target.value })} data-testid="immo-f-min" />
-          <input type="number" min={0} placeholder="Max" className={inp} defaultValue={params.max_price || ""} onBlur={(e) => set({ max_price: e.target.value })} data-testid="immo-f-max" />
+          <input type="number" min={0} placeholder="Min" className={inp} key={`min-${params.min_price || ""}`} defaultValue={params.min_price || ""} onBlur={(e) => set({ min_price: e.target.value })} data-testid="immo-f-min" />
+          <input type="number" min={0} placeholder="Max" className={inp} key={`max-${params.max_price || ""}`} defaultValue={params.max_price || ""} onBlur={(e) => set({ max_price: e.target.value })} data-testid="immo-f-max" />
         </div>
       </Group>
       <Group label={t("Chambres min.", "Min. bedrooms")}>
@@ -143,7 +143,7 @@ export default function ImmoSearch() {
             <Filters params={params} set={set} tax={tax} />
             <div className="fixed inset-x-0 bottom-0 flex gap-3 border-t border-border bg-background p-4">
               <button onClick={() => setSp({}, { replace: true })} className="flex-1 rounded-full border border-border py-3 text-sm font-semibold" data-testid="immo-sheet-reset">{t("Réinitialiser", "Reset")}</button>
-              <button onClick={() => setSheet(false)} className="flex-1 rounded-full py-3 text-sm font-semibold text-white" style={{ background: IMMO }} data-testid="immo-sheet-apply">{t(`Voir ${total} biens`, `Show ${total} results`)}</button>
+              <button onClick={() => setSheet(false)} className="flex-1 rounded-full py-3 text-sm font-semibold text-white" style={{ background: IMMO }} data-testid="immo-sheet-apply">{t(`Voir ${total} bien${total > 1 ? "s" : ""}`, `Show ${total} result${total === 1 ? "" : "s"}`)}</button>
             </div>
           </div>
         </div>

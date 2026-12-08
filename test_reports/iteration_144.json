@@ -1,0 +1,51 @@
+{
+  "summary": "Full test of the bIMMO customer screens (web desktop 1920 + mobile 390, Expo app web export at 390/360), enquiries backend, the broker Messages page and the Super Admin samples toggle. Backend: new suite test_immo_customer_enquiries.py has 13/13 passing; with the phase1 and partner-portal suites, 88 passed and 1 skipped (-n0). Web: /immo has no Coming Soon text and the IMMO tab is active. Hero Louer/Acheter + search go to /immo/search?transaction=sale&q=villa. Category chips, the 3 rails (11 EXEMPLE badges), 5 commune tiles with loaded images (-> ?location=cocody), the partner CTA (-> /immo/partner/register) and 'Toutes les agences' (-> /immo/agencies) all work. Search: transaction, commune, neighbourhood, max-on-blur, bedrooms and furnished each update the URL and the count (13 -> 7 -> 4 -> 3 -> 2). Sort price_asc is correctly ordered. Empty state 'Aucun bien trouvé' shows. The Google map shows 13 price pins and the popup opens. On mobile, the Filtres sheet and its active-count badge (3) work, and scrollWidth is 390 on every page. Property page: gallery prev/next/thumbs/counter (1/4 -> 2/4 -> 4/4 -> 3/4), price, facts, description, named amenities, area map, agency link -> /immo/agency/:slug, tel: and wa.me links, share. Sample listings show the 'annonce exemple' notice. On the real listing IM-1A8EE3, submit gives 'Message envoyé' and the broker receives it. Unknown slug shows 'Annonce introuvable'; unknown agency shows its missing state. Broker portal: the dashboard 'Nouveaux messages' stat is correct. /immo/partner/enquiries lists enquiries with property, call/WhatsApp, visit date and email. Mark contacted/closed/new and the filters work and persist after reload; no overflow at 390. Admin /admin/immo: Hide samples drops public sample listings from 12 to 0, and Show restores them (left VISIBLE: 12). Expo app: the Message button opens the enquiry sheet, client-side validation works, submit succeeds (source=app reaches the broker), and the button is hidden on sample listings. The agency card opens /immo/agency/[slug] with listings and Call/WhatsApp; back works.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "/api/immo/agencies", "issue": "Returns every ImmoPartnerProfile, including brokers with 0 live listings and TEST_ brokers left by pytest runs (TEST_Broker xxx Pro, TEST_Iso xxx are now visible on the public /immo/agencies page). Sample agencies stay listed after 'Hide samples' (only their listings are hidden). Suggest filtering to active_listings>0 and hiding is_sample profiles when samples are hidden."},
+      {"endpoint": "POST /api/immo/properties/{slug}/enquiries", "issue": "The rate limit trusts a client-supplied X-Forwarded-For (the partner-portal pytest relies on this), so the 10/hour/IP enquiry spam limit can be bypassed by rotating XFF. preferred_date is only regex-checked: 2027-13-45 and past dates are accepted."},
+      {"endpoint": "POST /api/admin/immo/samples", "issue": "'Show' re-activates every sample listing in status archived, including any sample the admin archived individually."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "ImmoSearch Filters (budget)", "issue": "Min/Max inputs are uncontrolled (defaultValue). After 'Réinitialiser' the URL is cleared but the Max input still shows 1000000. Blurring it again re-applies the stale filter.", "selector": "[data-testid=immo-f-max]", "priority": "MEDIUM"},
+      {"component": "EnquiryForm (web)", "issue": "FIXED by T1: a 422 (for example phone '12') showed the generic 'Envoi impossible, réessayez.' because the global attachDetailNormalizer in lib/api.js turns the array detail into a string, so Array.isArray(d) was never true. It now checks status===422 and shows 'Vérifiez votre nom, téléphone et message (10 caractères min.)' (verified).", "selector": "[data-testid=immo-enq-error]", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Broker Messages", "issues": ["Dates show in en-US format ('12/8/2026, 9:16:22 AM') in the FR UI; use fr-FR / i18n locale", "WhatsApp link for a local number without country code (0700112233) builds wa.me/0700112233, which is invalid; prefix 225 when the number has no country code"]},
+      {"screen": "/immo/agencies & property contact card (desktop)", "issues": ["Long agency names are truncated mid-word ('Abidjan Prestige Immobilier (ex…') in cards and the contact card; allow 2 lines"]},
+      {"screen": "Mobile filters sheet", "issues": ["Apply button reads 'Voir 1 biens' (plural not handled)"]},
+      {"screen": "Property page", "issues": ["'Biens similaires' requires the same transaction AND category, so many listings (for example IM-S001 villa for sale) show no similar section. Consider falling back to same transaction/commune"]},
+      {"screen": "Search map", "issues": ["Nearby price pins overlap (1.2M hidden under 900k); clustering or offset would help"]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_immo_customer_enquiries.py", "/app/backend/tests/test_immo_phase1.py", "/app/backend/tests/test_immo_partner_portal.py", "/app/test_reports/pytest/immo_customer.xml"],
+  "action_items": [
+    "Make ImmoSearch budget Min/Max inputs controlled (or key them on the URL) so Reset clears them",
+    "Filter /api/immo/agencies: hide profiles with 0 live listings and hide sample agencies when samples are hidden",
+    "Broker Messages: use a French date locale; normalise the WhatsApp number to include 225",
+    "Optional: real date validation for preferred_date (valid and not in the past); don't trust raw X-Forwarded-For for rate limiting",
+    "Optional: fix the 'Voir 1 biens' plural; let long agency names wrap"
+  ],
+  "critical_code_review_comments": [
+    "lib/api.js attachDetailNormalizer changes error.response.data.detail into a string. Any code that checks Array.isArray(detail) is dead (that was the cause of the EnquiryForm bug). Audit other places for the same pattern.",
+    "samples_toggle bulk-updates status active<->archived, which mixes 'hidden sample' with a real moderation archive. A dedicated visibility flag (or a settings key checked in _public()) would be safer.",
+    "Mobile share text hardcodes https://baked.ci/immo/property/...; this should come from EXPO_PUBLIC_WEB_ORIGIN.",
+    "Load more could not be exercised in the UI (13 public listings < page size 18). The backend offset logic is covered by the code path only."
+  ],
+  "updated_files": [
+    "/app/frontend/src/apps/immobaked/EnquiryForm.jsx (422 detection fix)",
+    "/app/backend/tests/test_immo_customer_enquiries.py (new)",
+    "/app/backend/tests/test_immo_phase1.py (stale assertion: all-sample -> any-sample, since real listings now exist)",
+    "/app/mobile/dist (re-exported Expo web build from current source so /api/app-preview includes EnquirySheet + agency screen; previous build backed up at /tmp/dist_backup_t1)"
+  ],
+  "success_rate": {"backend": "100% (88 passed, 1 skipped)", "frontend": "~95% (1 medium UI bug, others cosmetic)"},
+  "test_credentials": "Super Admin depexopenai@gmail.com / baked@2026#!$@. NEW persistent broker: qa-broker-web@test.example / Broker123! (agency 'QA Agence Web', slug qa-agence-web-4765) with approved real listing IM-1A8EE3, slug qa-appartement-2-pieces-cocody-test-de57 (rent 350000, Cocody). NOTE: the qa-broker-27582 account in test_credentials.md no longer exists (DB reset), so update the credentials file.",
+  "seed_data_creation": "Created and left in place, as requested: broker qa-broker-web + listing IM-1A8EE3 (its photos are plain 4x4 solid-colour PNGs, so the cards look like blue squares; replace them with real photos for the user demo) and 4 TEST_ enquiries on it. Also created: throwaway broker test_immo_iso_<run>@test.example and the TEST_ brokers/listings from the partner-portal suite. Samples left VISIBLE (12). No seed data was modified or deleted.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "DB is PostgreSQL. Run immo suites with -n0. test_immo_customer_enquiries.py is idempotent (it reuses qa-broker-web and the listing titled 'QA Appartement 2 pièces Cocody (test)') and sends random XFF to avoid the 10/h enquiry limit. The Expo app preview is at /api/app-preview/immo/property/<slug> (served from /app/mobile/dist); after mobile changes, re-export with `EXPO_WEB_BASE_URL=/api/app-preview npx expo export -p web`."
+}

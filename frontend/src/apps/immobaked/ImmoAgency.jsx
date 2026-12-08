@@ -24,7 +24,7 @@ export function ImmoAgencies() {
           <Link key={a.slug} to={`/immo/agency/${a.slug}`} className="flex items-center gap-4 rounded-2xl border border-border bg-card p-4 transition-colors hover:border-[#A659FF]" data-testid={`immo-agency-card-${a.slug}`}>
             <Logo a={a} />
             <div className="min-w-0">
-              <div className="flex items-center gap-1 truncate font-semibold">{a.display_name}{a.is_verified ? <BadgeCheck size={15} color={IMMO} /> : null}</div>
+              <div className="flex items-center gap-1 font-semibold leading-snug"><span className="line-clamp-2">{a.display_name}</span>{a.is_verified ? <BadgeCheck size={15} color={IMMO} /> : null}</div>
               <div className="text-xs text-muted-foreground">{a.kind === "broker" ? t("Courtier", "Broker") : t("Agence", "Agency")} · {t(`${a.active_listings} annonce(s)`, `${a.active_listings} listing(s)`)}</div>
               {a.is_sample ? <SampleBadge className="mt-1 inline-block" /> : null}
             </div>

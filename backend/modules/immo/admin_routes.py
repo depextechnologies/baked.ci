@@ -396,8 +396,13 @@ async def samples_state(admin: AdminUser = Depends(get_current_admin), session: 
 
 @router.post("/samples")
 async def samples_toggle(body: SamplesIn, admin: AdminUser = Depends(get_current_admin), session: AsyncSession = Depends(get_session)):
-    await session.execute(update(ImmoProperty).where(ImmoProperty.is_sample.is_(True), ImmoProperty.status.in_(("active", "archived")))
-                          .values(status="active" if body.visible else "archived"))
+    HIDDEN = "__samples_hidden__"
+    if body.visible:
+        await session.execute(update(ImmoProperty).where(ImmoProperty.is_sample.is_(True), ImmoProperty.status == "archived",
+                                                         ImmoProperty.rejection_reason == HIDDEN).values(status="active", rejection_reason=None))
+    else:
+        await session.execute(update(ImmoProperty).where(ImmoProperty.is_sample.is_(True), ImmoProperty.status == "active")
+                              .values(status="archived", rejection_reason=HIDDEN))
     await _audit(session, admin, "immo.samples." + ("show" if body.visible else "hide"), "samples")
     await session.commit()
     return await samples_state(admin, session)

@@ -2,13 +2,14 @@ import React, { useCallback, useEffect, useState } from "react";
 import { CalendarDays, Loader2, Mail, MessageCircle, Phone } from "lucide-react";
 import { toast } from "sonner";
 
-import { PURPLE, errMsg, immoApi, img, t } from "./api";
+import { PURPLE, errMsg, immoApi, img, isFr, t } from "./api";
 import { Chip } from "./ui";
 
 const ST = { new: ["Nouveau", "New", "bg-[#A659FF]/20 text-[#CDA8FF]"], contacted: ["Contacté", "Contacted", "bg-emerald-500/15 text-emerald-300"], closed: ["Clôturé", "Closed", "bg-zinc-500/15 text-zinc-400"] };
 
 function EnquiryRow({ e, onStatus }) {
-  const wa = `https://wa.me/${e.phone.replace(/\D/g, "")}?text=${encodeURIComponent(t(`Bonjour ${e.name}, suite à votre demande sur bIMMO (${e.property.reference})…`, `Hello ${e.name}, following your bIMMO enquiry (${e.property.reference})…`))}`;
+  const digits = e.phone.replace(/\D/g, "");
+  const wa = `https://wa.me/${digits.length === 10 ? `225${digits}` : digits}?text=${encodeURIComponent(t(`Bonjour ${e.name}, suite à votre demande sur bIMMO (${e.property.reference})…`, `Hello ${e.name}, following your bIMMO enquiry (${e.property.reference})…`))}`;
   return (
     <div className="rounded-3xl border border-white/[0.08] bg-white/[0.025] p-5" data-testid={`immo-enq-${e.id}`}>
       <div className="flex flex-wrap items-start gap-4">
@@ -17,7 +18,7 @@ function EnquiryRow({ e, onStatus }) {
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-semibold">{e.name}</span>
             <span className={`rounded-full px-2.5 py-0.5 text-[11px] ${ST[e.status][2]}`} data-testid={`immo-enq-status-${e.id}`}>{t(ST[e.status][0], ST[e.status][1])}</span>
-            <span className="text-xs text-white/40">{new Date(e.created_at).toLocaleString()}</span>
+            <span className="text-xs text-white/40">{new Date(e.created_at).toLocaleString(isFr() ? "fr-FR" : "en-GB", { dateStyle: "medium", timeStyle: "short" })}</span>
           </div>
           <div className="mt-0.5 truncate text-xs text-white/50">{e.property.reference} · {e.property.title_fr}</div>
           <p className="mt-3 whitespace-pre-line text-sm text-white/80">{e.message}</p>

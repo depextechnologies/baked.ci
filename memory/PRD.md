@@ -2035,3 +2035,11 @@ All 8 slices (Foundation → Catalogue → Attributes → Seller Portal → Admi
 - Mobile sizedUri resolves relative /api/... image URLs (uploaded photos).
 - Tests: backend/tests/test_immo_partner_portal.py (26, run with -n0) + test_immo_phase1.py (50).
 - Not done: approval/rejection emails to applicants; Phase 4 enquiries/visits/favourites.
+
+## 2026-12-08 — bIMMO customer website + enquiries — COMPLETE (iteration 144 + fixes)
+- Website (desktop + mobile web, both shells in CustomerApp.jsx): /immo home, /immo/search (filters, sort, list/Google map, load more), /immo/property/:slug (gallery, facts, amenities, area map, call/WhatsApp, enquiry form, similar), /immo/agencies, /immo/agency/:slug. Files frontend/src/apps/immobaked/*. modules.js immo status → active (no more Coming Soon).
+- Enquiries: model ImmoEnquiry (migration 0079), POST /api/immo/properties/{slug}/enquiries (409 on samples, date validated, rate-limited), broker inbox /immo/partner/enquiries (+ dashboard stat), status new/contacted/closed.
+- Mobile app: Message button → EnquirySheet (hidden on samples), agency screen app/immo/agency/[slug].tsx, agency card tappable. WhatsApp numbers with 10 digits get 225 prefix.
+- Samples: seed now runs wherever IMMO_SAMPLE_DATA=true (incl. production). Super Admin dashboard "Sample properties" Hide/Show (marker rejection_reason="__samples_hidden__"). /api/immo/agencies lists only agencies with live listings.
+- Tests: backend/tests/test_immo_customer_enquiries.py (13). All immo suites: 88 passed (-n0).
+- Known: rate limiter trusts X-Forwarded-For (shared util, pre-existing). Production needs redeploy; production needs IMMO_SAMPLE_DATA=true for samples.

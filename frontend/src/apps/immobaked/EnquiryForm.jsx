@@ -30,7 +30,7 @@ export default function EnquiryForm({ p }) {
       setSent(true);
     } catch (e2) {
       const d = e2?.response?.data?.detail;
-      setErr(e2?.response?.status === 429 ? t("Trop de demandes, réessayez plus tard.", "Too many requests, try again later.") : Array.isArray(d) ? t("Vérifiez votre nom, téléphone et message (10 caractères min.).", "Check your name, phone and message (10+ characters).") : d?.message || t("Envoi impossible, réessayez.", "Could not send, please try again."));
+      setErr(e2?.response?.status === 429 ? t("Trop de demandes, réessayez plus tard.", "Too many requests, try again later.") : e2?.response?.status === 422 ? t("Vérifiez votre nom, téléphone et message (10 caractères min.).", "Check your name, phone and message (10+ characters).") : d?.message || t("Envoi impossible, réessayez.", "Could not send, please try again."));
     } finally { setBusy(false); }
   };
 

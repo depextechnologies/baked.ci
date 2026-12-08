@@ -137,7 +137,5 @@
 - Endpoints: POST /api/auth/register/start, /register/verify, /register/resend, /login/email, /email/send-verification, /email/verify, /password/forgot, /password/reset.
 
 ## bIMMO Broker Partner (portal /immo/partner)
-- Email: `qa-broker-27582@test.example`
-- Password: `Broker123!`
-- Partner: QA Broker Immo (broker, approved, not verified). Has listing IM-5E48E6 (active, rented, pending price revision 450000).
-- New brokers: register at /immo/partner/register → Super Admin approves at /admin/immo/applications → broker signs in with the password chosen at registration.
+- No permanent broker account (test runs clean up). Create one: POST /api/immo/partner/apply {kind, business_name, contact_name, email (use @test.example), phone, password, address_text, accept_terms:true} → Super Admin POST /api/admin/immo/applications/{id}/approve → POST /api/immo/partner/login.
+- Sample (seeded) agencies are labelled [EXEMPLE]; enquiries on sample listings return 409 sample_listing.

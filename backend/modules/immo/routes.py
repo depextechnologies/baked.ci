@@ -1,6 +1,7 @@
 """bIMMO public API: categories, locations, property discovery, property details, agencies."""
 from __future__ import annotations
 
+from datetime import date
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
@@ -125,7 +126,7 @@ async def agencies(session: AsyncSession = Depends(get_session)):
         select(ImmoProperty.partner_id, func.count()).where(*_public()).group_by(ImmoProperty.partner_id)
     )).all())
     rows = (await session.execute(select(ImmoPartnerProfile).order_by(ImmoPartnerProfile.is_verified.desc(), ImmoPartnerProfile.display_name))).scalars()
-    return [{**profile_out(a), "active_listings": counts.get(a.partner_id, 0)} for a in rows]
+    return [{**profile_out(a), "active_listings": counts[a.partner_id]} for a in rows if counts.get(a.partner_id)]
 
 
 @router.get("/agencies/{slug}")
@@ -163,6 +164,12 @@ async def create_enquiry(slug: str, body: EnquiryIn, request: Request, session: 
     p = (await session.execute(select(ImmoProperty).where(or_(ImmoProperty.slug == slug, ImmoProperty.id == slug), *_public()))).scalar_one_or_none()
     if not p:
         raise HTTPException(404, "Property not found")
+    if body.preferred_date:
+        try:
+            if date.fromisoformat(body.preferred_date) < date.today():
+                raise ValueError
+        except ValueError:
+            raise HTTPException(422, {"code": "invalid_date", "message": "Choose a valid date from today onwards"})
     if p.is_sample:
         raise HTTPException(409, {"code": "sample_listing", "message": "This is a sample listing; enquiries are not sent."})
     row = ImmoEnquiry(property_id=p.id, partner_id=p.partner_id, customer_id=getattr(customer, "id", None), **body.model_dump())

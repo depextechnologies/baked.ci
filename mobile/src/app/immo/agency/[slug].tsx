@@ -19,7 +19,8 @@ type AgencyDetail = ImmoAgency & { address_text?: string | null; is_sample?: boo
 
 function Header({ a, lang }: { a: AgencyDetail; lang: string }) {
   const bio = (lang === 'en' && a.bio_en) || a.bio_fr;
-  const wa = (a.whatsapp || a.phone || '').replace(/\D/g, '');
+  const waRaw = (a.whatsapp || a.phone || '').replace(/\D/g, '');
+  const wa = waRaw.length === 10 ? `225${waRaw}` : waRaw;
   return (
     <View style={styles.head}>
       <View style={styles.row}>

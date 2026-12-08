@@ -58,7 +58,7 @@ function ContactCard({ p }) {
       {p.price_negotiable ? <div className="-mt-3 text-xs text-muted-foreground">{t("Prix négociable", "Price negotiable")}</div> : null}
       <Link to={`/immo/agency/${a.slug}`} className="flex items-center gap-3 rounded-2xl bg-muted/60 p-3" data-testid="immo-detail-agency">
         <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl text-lg font-bold text-white" style={{ background: IMMO }}>{a.logo ? <img src={img(a.logo)} alt="" className="h-full w-full object-cover" /> : (a.display_name || "?")[0]}</div>
-        <div className="min-w-0"><div className="flex items-center gap-1 truncate font-semibold">{a.display_name}{a.is_verified ? <BadgeCheck size={15} color={IMMO} /> : null}</div><div className="text-xs text-muted-foreground">{a.kind === "broker" ? t("Courtier", "Broker") : t("Agence", "Agency")} · {t("Voir le profil", "View profile")}</div></div>
+        <div className="min-w-0"><div className="flex items-center gap-1 font-semibold leading-snug"><span className="line-clamp-2">{a.display_name}</span>{a.is_verified ? <BadgeCheck size={15} color={IMMO} /> : null}</div><div className="text-xs text-muted-foreground">{a.kind === "broker" ? t("Courtier", "Broker") : t("Agence", "Agency")} · {t("Voir le profil", "View profile")}</div></div>
       </Link>
       <div className="grid grid-cols-2 gap-2">
         <a href={phone ? `tel:${phone}` : undefined} className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-border text-sm font-semibold" data-testid="immo-call-btn"><Phone size={15} />{t("Appeler", "Call")}</a>
@@ -83,7 +83,12 @@ export default function ImmoProperty() {
     setP(null); setMissing(false); window.scrollTo(0, 0);
     immoApi.property(slug).then((d) => {
       setP(d);
-      immoApi.properties({ transaction: d.transaction_type, category: d.category?.slug, limit: 5 }).then((r) => setSimilar(r.items.filter((x) => x.id !== d.id).slice(0, 4))).catch(() => {});
+      const others = (r) => r.items.filter((x) => x.id !== d.id);
+      immoApi.properties({ transaction: d.transaction_type, category: d.category?.slug, limit: 5 }).then(async (r) => {
+        let list = others(r);
+        if (list.length < 2) list = others(await immoApi.properties({ transaction: d.transaction_type, limit: 5 }));
+        setSimilar(list.slice(0, 4));
+      }).catch(() => {});
     }).catch(() => setMissing(true));
   }, [slug]);
 

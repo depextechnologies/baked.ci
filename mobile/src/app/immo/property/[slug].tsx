@@ -44,7 +44,8 @@ export default function PropertyDetail() {
   const desc = (lang === 'en' && p.description_en) || p.description_fr;
   const names = new Map((am.data || []).map((a) => [a.slug, lang === 'en' ? a.name_en : a.name_fr]));
   const phone = p.agency?.phone?.replace(/\s/g, '');
-  const wa = (p.agency?.whatsapp || p.agency?.phone || '').replace(/\D/g, '');
+  const waRaw = (p.agency?.whatsapp || p.agency?.phone || '').replace(/\D/g, '');
+  const wa = waRaw.length === 10 ? `225${waRaw}` : waRaw;
   const msg = encodeURIComponent(tr(lang, `Bonjour, je suis intéressé(e) par « ${title} » (réf. ${p.reference}) vu sur BAKED.`, `Hello, I'm interested in "${title}" (ref. ${p.reference}) seen on BAKED.`));
 
   return (
@@ -61,7 +62,7 @@ export default function PropertyDetail() {
           </ScrollView>
           <SafeAreaView edges={['top']} style={styles.overlay}>
             <Touchable testID="immo-detail-back" onPress={() => router.back()} style={styles.round}><ArrowLeft size={20} color="#fff" /></Touchable>
-            <Touchable testID="immo-detail-share" onPress={() => Share.share({ message: `${title} — ${fmtPrice(p, lang)}\nhttps://baked.ci/immo/property/${p.slug}` })} style={styles.round}><Share2 size={18} color="#fff" /></Touchable>
+            <Touchable testID="immo-detail-share" onPress={() => Share.share({ message: `${title} — ${fmtPrice(p, lang)}\n${process.env.EXPO_PUBLIC_WEB_ORIGIN || "https://baked.ci"}/immo/property/${p.slug}` })} style={styles.round}><Share2 size={18} color="#fff" /></Touchable>
           </SafeAreaView>
           {p.images.length > 1 ? <View style={styles.counter}><AppText size={12} color="#fff" testID="immo-gallery-count">{idx + 1}/{p.images.length}</AppText></View> : null}
         </View>
