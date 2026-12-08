@@ -1,0 +1,38 @@
+{
+  "summary": "Tested bIMMO location/radius search on the backend, the website (1920 and 390) and the Expo app web export (390x844). Backend: the new suite test_immo_nearby_search.py passes 12/12; with all immo suites (-n0) the result is 100 passed, 1 skipped. Radius filter, distance_km, nearest-first order, total, pagination, transaction/price/category filters, sort=price_asc with lat/lng, 422 for lat without lng and for a bad radius, the fallback for a far point (lat=6.8,lng=-5.27,r=3 -> nearest_fallback true, 6 closest) and unchanged behaviour without lat/lng all work. Website: typing 'Riviera Golf' in the hero shows 5 Google suggestions; picking one goes to /immo/search?lat=5.331458&lng=-3.975088&place=...&radius_km=5 with '6 biens à moins de 5 km', the 'Plus proches' sort and distance badges (3,5 km, 4 km...). 'Près de moi' with geolocation granted (5.36,-3.99) goes to search with a reverse-geocoded label. Denied geolocation shows 'Autorisez la localisation pour utiliser « Près de moi ».' Radius chips 1/3/5/10/20 update the URL and the count (4/6/6/10/13). Sort price_asc goes into the URL and back. Clear (x) removes the place, hides the radius chips and resets the sort to newest. The fallback amber note shows for Yamoussoukro 1 km ('6 biens', 209-214 km badges). Map view centres on the place with a blue point marker. No overflow at 390 (scrollWidth 390). Expo app: the bIMMO home has the location input and the 'Près de moi' button. Google Places suggestions DO work in the export ('Cocody' -> 5 suggestions -> search screen). The deep link works: 3 km gives 6 results with 6 distance badges; radius chips give 4/10/13; the filter sheet has the 4 sort chips and 'Plus proches' is the default; price_asc is correctly ordered; clear and Near me work; the fallback note shows; no overflow. The map on Expo web is a placeholder (native-only), so the blue marker could not be checked in the app.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "GET /api/immo/properties?lat&lng", "issue": "Privacy: for listings with show_exact_location=false the shown distance_km is rounded to 0.5 km, but the radius filter and the ordering use the exact coordinates, and radius_km takes any float > 0 (e.g. 0.01). Repeated requests with small radii from a few points could find the exact location. Consider a minimum radius (e.g. 0.5 or 1) and/or filtering on rounded coordinates for hidden-location listings."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "mobile/src/app/immo/search.tsx FilterSheet sort chips", "issue": "When no place is set, 'Plus proches' still shows as active ((f.sort || 'distance')), but the backend sorts by newest without lat/lng. The default chip should depend on whether a place is set, and 'Plus proches' should be hidden when there is no place (the website already does this).", "selector": "[data-testid='immo-f-sort-distance']", "priority": "LOW"}
+    ],
+    "integration_issues": [
+      {"flow": "Expo app preview /api/app-preview", "issue": "The dist found at the start of testing (11:35) was exported WITHOUT EXPO_WEB_BASE_URL=/api/app-preview. Scripts pointed to /_expo/... and got index.html back, so the preview was a blank white page. Tester re-exported with `EXPO_WEB_BASE_URL=/api/app-preview npx expo export -p web` (old build backed up at /tmp/dist_backup_t1_145). Always export with the base URL.", "affected_selectors": []}
+    ],
+    "design_issues": [
+      {"screen": "Search at 390px (web and app)", "issues": ["The radius row ('Dans un rayon de'/'Rayon' + 5 chips) wraps, so '20 km' sits alone on a second line. A single horizontally scrollable row or smaller chips would look tidier.", "On mobile web the 'Près de moi' button is icon-only (label hidden below sm) and has no aria-label/title."]},
+      {"screen": "Web hero", "issues": ["'Près de moi' and place picks carry the hero's default transaction=rent tab, so sale listings nearby are hidden unless the user switches. This is probably intended; flagged only for product awareness."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_immo_nearby_search.py", "/app/test_reports/pytest/immo_nearby.xml"],
+  "action_items": [
+    "Mobile filter sheet: base the default sort chip on whether a place is set; hide 'Plus proches' when there is no place",
+    "Always export the Expo web preview with EXPO_WEB_BASE_URL=/api/app-preview (the 11:35 build was blank)",
+    "Optional: set a minimum radius_km / use rounded coords for listings whose exact location is hidden",
+    "Optional: make the radius chips a single row at 390px; add an aria-label to the icon-only Near me button"
+  ],
+  "critical_code_review_comments": [
+    "routes.py list_properties: when nearest_fallback is true, other filters still apply. If filters exclude every listing with coordinates, items is empty and the UI shows the empty state (fine). Listings without lat/lng never appear in location searches, even in fallback.",
+    "ImmoSearch.jsx useResults resets to {items:null,total:0} without fallback (harmless). The 'more' button is correctly hidden in fallback because total == len(items)."
+  ],
+  "updated_files": ["/app/backend/tests/test_immo_nearby_search.py", "/app/mobile/dist (re-exported with base URL /api/app-preview)"],
+  "success_rate": {"backend": "100%", "frontend": "97%"},
+  "seed_data_creation": "None. No data created or modified. Note: the listing 'QA Appartement 2 pièces Cocody (test)' IM-6657D7 (from an earlier QA run) is public at 5.36,-3.99 and appears in results with a blue no-image placeholder.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run immo suites with -n0: test_immo_nearby_search.py, test_immo_customer_enquiries.py, test_immo_phase1.py, test_immo_partner_portal.py. Public lat/lng of listings are rounded, so allow about 1 km when checking distance_km. To reach the Expo app, go to /api/app-preview/ -> onboarding-skip -> 'Passer' (location-permission) -> welcome-guest -> home-card-immo. After that, deep links like /api/app-preview/immo/search?lat=5.36&lng=-3.99&place=Cocody&radius_km=3 work in the same session. Google Places autocomplete works both on the web and in the app export."
+}

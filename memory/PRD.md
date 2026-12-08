@@ -2043,3 +2043,10 @@ All 8 slices (Foundation → Catalogue → Attributes → Seller Portal → Admi
 - Samples: seed now runs wherever IMMO_SAMPLE_DATA=true (incl. production). Super Admin dashboard "Sample properties" Hide/Show (marker rejection_reason="__samples_hidden__"). /api/immo/agencies lists only agencies with live listings.
 - Tests: backend/tests/test_immo_customer_enquiries.py (13). All immo suites: 88 passed (-n0).
 - Known: rate limiter trusts X-Forwarded-For (shared util, pre-existing). Production needs redeploy; production needs IMMO_SAMPLE_DATA=true for samples.
+- Expo web export for preview MUST use: EXPO_WEB_BASE_URL=/api/app-preview npx expo export -p web
+
+## 2026-12-08 — bIMMO location search (web + app) — COMPLETE (iteration 145)
+- GET /api/immo/properties accepts lat, lng, radius_km (1–100, default 5), sort=distance; returns distance_km (0.5 km rounding for hidden-location listings) and nearest_fallback (closest 6 when none in radius).
+- Web: LocationSearch (Google Places autocomplete + Près de moi geolocation) on /immo hero and /immo/search, radius chips 1/3/5/10/20, distance badges, fallback note, map centred on place. ImmoMapsProvider (places+geocoding) wraps immo pages.
+- App: NearbyPicker on bIMMO home + search, radius chips, distance badges, fallback note, map centre marker, 'Plus proches' sort when a place is set.
+- Tests: backend/tests/test_immo_nearby_search.py (12).

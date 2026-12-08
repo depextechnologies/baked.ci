@@ -78,7 +78,7 @@ async def list_properties(
     agency: Optional[str] = None,
     lat: Optional[float] = Query(None, ge=-90, le=90),
     lng: Optional[float] = Query(None, ge=-180, le=180),
-    radius_km: float = Query(5, gt=0, le=100),
+    radius_km: float = Query(5, ge=1, le=100),
     sort: str = Query("newest", pattern="^(newest|price_asc|price_desc|featured|distance)$"),
     limit: int = Query(20, ge=1, le=50),
     offset: int = Query(0, ge=0),

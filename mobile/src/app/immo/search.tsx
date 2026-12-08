@@ -23,7 +23,7 @@ type Params = Filters & { lat?: string; lng?: string; place?: string; radius_km?
 const SORTS = [['distance', 'Plus proches', 'Nearest'], ['newest', 'Plus récents', 'Newest'], ['price_asc', 'Prix croissant', 'Price: low to high'], ['price_desc', 'Prix décroissant', 'Price: high to low']] as const;
 const PAGE = 20;
 
-function FilterSheet({ open, value, onClose, onApply }: { open: boolean; value: Filters; onClose: () => void; onApply: (f: Filters) => void }) {
+function FilterSheet({ open, value, hasPlace, onClose, onApply }: { open: boolean; value: Filters; hasPlace: boolean; onClose: () => void; onApply: (f: Filters) => void }) {
   const { lang, country } = useApp();
   const [f, setF] = useState<Filters>(value);
   useEffect(() => { if (open) setF(value); }, [open, value]);
@@ -55,7 +55,7 @@ function FilterSheet({ open, value, onClose, onApply }: { open: boolean; value: 
           <Label>{tr(lang, 'Meublé', 'Furnished')}</Label>
           <View style={styles.wrap}>{[['true', 'Meublé', 'Furnished'], ['false', 'Non meublé', 'Unfurnished']].map(([k, fr, en]) => <Chip key={k} label={tr(lang, fr, en)} on={f.furnished === k} onPress={() => set('furnished', k)} testID={`immo-f-furn-${k}`} color={IMMO_COLOR} />)}</View>
           <Label>{tr(lang, 'Trier par', 'Sort by')}</Label>
-          <View style={styles.wrap}>{SORTS.map(([k, fr, en]) => <Chip key={k} label={tr(lang, fr, en)} on={(f.sort || 'distance') === k} onPress={() => setF({ ...f, sort: k })} testID={`immo-f-sort-${k}`} color={IMMO_COLOR} />)}</View>
+          <View style={styles.wrap}>{SORTS.filter(([k]) => hasPlace || k !== 'distance').map(([k, fr, en]) => <Chip key={k} label={tr(lang, fr, en)} on={(f.sort || (hasPlace ? 'distance' : 'newest')) === k} onPress={() => setF({ ...f, sort: k })} testID={`immo-f-sort-${k}`} color={IMMO_COLOR} />)}</View>
         </ScrollView>
         <View style={styles.sheetFoot}>
           <Button label={tr(lang, 'Effacer', 'Clear')} variant="ghost" onPress={() => setF({ transaction: f.transaction })} testID="immo-filter-clear" />
@@ -141,7 +141,7 @@ export default function ImmoSearch() {
           ListEmptyComponent={<StateView testID="immo-empty" title={tr(lang, 'Aucun bien trouvé', 'No properties found')} body={tr(lang, 'Essayez une autre commune ou élargissez votre budget.', 'Try another area or widen your budget.')} />}
           ListFooterComponent={state === 'more' ? <Skeleton h={120} r={radius.lg} /> : undefined} />
       )}
-      <FilterSheet open={sheet} value={filters} onClose={() => setSheet(false)} onApply={(f) => { setFilters(f); setSheet(false); }} />
+      <FilterSheet open={sheet} value={filters} hasPlace={!!place} onClose={() => setSheet(false)} onApply={(f) => { setFilters(f); setSheet(false); }} />
     </SafeAreaView>
   );
 }

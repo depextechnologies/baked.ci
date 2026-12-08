@@ -1,6 +1,6 @@
 import { Crosshair, MapPin, X } from 'lucide-react-native';
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
 import { AppText } from '@/components/ui/AppText';
 import { Touchable } from '@/components/ui/Button';
@@ -76,10 +76,10 @@ export function NearbyPicker({ value, lang, country, onChange }: { value: NearPl
 
 export function RadiusChips({ value, lang, onChange }: { value: number; lang: string; onChange: (r: number) => void }) {
   return (
-    <View style={styles.radius} testID="immo-radius">
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.radius} testID="immo-radius">
       <AppText size={12} color={colors.textMuted}>{tr(lang, 'Rayon', 'Within')}</AppText>
       {RADII.map((r) => <Chip key={r} label={`${r} km`} on={value === r} onPress={() => onChange(r)} color={IMMO_COLOR} testID={`immo-radius-${r}`} />)}
-    </View>
+    </ScrollView>
   );
 }
 
@@ -89,5 +89,5 @@ const styles = themed(() => StyleSheet.create({
   near: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 40, paddingHorizontal: 12, borderRadius: radius.md - 2, backgroundColor: IMMO_COLOR },
   list: { borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
-  radius: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
+  radius: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingRight: 8 },
 }));

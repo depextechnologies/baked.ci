@@ -60,7 +60,7 @@ export function LocationSearch({ value, onPick, variant = "default" }) {
           placeholder={t("Adresse, quartier, lieu…", "Address, neighbourhood, place…")} data-testid="immo-location-input"
           className={`min-w-0 flex-1 bg-transparent text-sm outline-none ${hero ? "text-neutral-900 placeholder:text-neutral-400" : ""}`} />
         {value ? <button type="button" onClick={() => { setText(""); onPick(null); }} className="p-1 text-neutral-400" data-testid="immo-location-clear"><X size={15} /></button> : null}
-        <button type="button" onClick={nearMe} disabled={locating} data-testid="immo-near-me"
+        <button type="button" onClick={nearMe} disabled={locating} data-testid="immo-near-me" aria-label={t("Près de moi", "Near me")} title={t("Près de moi", "Near me")}
           className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-70" style={{ background: IMMO }}>
           {locating ? <Loader2 size={15} className="animate-spin" /> : <Crosshair size={15} />}<span className="hidden sm:inline">{t("Près de moi", "Near me")}</span>
         </button>
@@ -85,7 +85,7 @@ export function LocationSearch({ value, onPick, variant = "default" }) {
 export function RadiusPicker({ value, onChange }) {
   const { t } = useT();
   return (
-    <div className="flex flex-wrap items-center gap-2" data-testid="immo-radius">
+    <div className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0 [&>*]:shrink-0" data-testid="immo-radius">
       <span className="text-xs text-muted-foreground">{t("Dans un rayon de", "Within")}</span>
       {RADII.map((r) => (
         <button key={r} type="button" onClick={() => onChange(r)} data-testid={`immo-radius-${r}`}
