@@ -1,10 +1,11 @@
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
-import { ArrowLeft, BadgeCheck, Bath, BedDouble, Check, MapPin, MessageCircle, Phone, Ruler, Share2, Sofa } from 'lucide-react-native';
+import { ArrowLeft, BadgeCheck, Bath, BedDouble, Check, ChevronRight, Mail, MapPin, MessageCircle, Phone, Ruler, Share2, Sofa } from 'lucide-react-native';
 import React, { useState } from 'react';
 import { Linking, ScrollView, Share, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { EnquirySheet } from '@/components/immo/EnquirySheet';
 import { ImmoMap } from '@/components/immo/ImmoMap';
 import { AppText } from '@/components/ui/AppText';
 import { Button, Touchable } from '@/components/ui/Button';
@@ -32,6 +33,7 @@ export default function PropertyDetail() {
   const { lang } = useApp();
   const { width } = useWindowDimensions();
   const [idx, setIdx] = useState(0);
+  const [enquire, setEnquire] = useState(false);
   const { data: p, error, reload } = useFetch<ImmoProperty>(`/immo/properties/${slug}`, [slug]);
   const am = useFetch<Amenity[]>('/immo/amenities', []);
 
@@ -99,22 +101,25 @@ export default function PropertyDetail() {
           <ImmoMap items={[p]} height={200} single />
 
           {p.agency ? (
-            <View style={styles.agency} testID="immo-detail-agency">
+            <Touchable style={styles.agency} testID="immo-detail-agency" onPress={() => router.push(`/immo/agency/${p.agency!.slug}`)}>
               <View style={styles.avatar}><AppText weight="black" size={18} color="#fff">{p.agency.display_name.slice(0, 1)}</AppText></View>
               <View style={{ flex: 1 }}>
                 <View style={styles.row}><AppText weight="bold" size={15} numberOfLines={1} style={{ flexShrink: 1 }}>{p.agency.display_name}</AppText>{p.agency.is_verified ? <BadgeCheck size={16} color={IMMO_COLOR} /> : null}</View>
                 <AppText size={12} color={colors.textMuted}>{p.agency.kind === 'broker' ? tr(lang, 'Agent immobilier', 'Broker') : tr(lang, 'Agence immobilière', 'Real-estate agency')}{p.agency.is_verified ? ` · ${tr(lang, 'Vérifié par BAKED', 'Verified by BAKED')}` : ''}</AppText>
               </View>
-            </View>
+              <ChevronRight size={18} color={colors.textMuted} />
+            </Touchable>
           ) : null}
           <AppText size={11} color={colors.textMuted} style={{ marginTop: 14, lineHeight: 16 }}>{tr(lang, 'BAKED met en relation clients et professionnels vérifiés. Ne versez jamais d’argent avant d’avoir visité le bien et vérifié les documents.', 'BAKED connects customers with verified professionals. Never pay before visiting the property and checking the documents.')}</AppText>
         </View>
       </ScrollView>
 
       <SafeAreaView edges={['bottom']} style={styles.cta}>
+        {!p.is_sample ? <View style={{ flex: 1 }}><Button label={tr(lang, 'Message', 'Message')} variant="secondary" icon={<Mail size={16} color={colors.text} />} onPress={() => setEnquire(true)} testID="immo-cta-message" /></View> : null}
         {phone ? <View style={{ flex: 1 }}><Button label={tr(lang, 'Appeler', 'Call')} variant="secondary" icon={<Phone size={16} color={colors.text} />} onPress={() => Linking.openURL(`tel:${phone}`)} testID="immo-cta-call" /></View> : null}
-        {wa ? <View style={{ flex: 1.4 }}><Button label="WhatsApp" color={IMMO_COLOR} textColor="#fff" icon={<MessageCircle size={16} color="#fff" />} onPress={() => Linking.openURL(`https://wa.me/${wa}?text=${msg}`)} testID="immo-cta-whatsapp" /></View> : null}
+        {wa ? <View style={{ flex: 1.2 }}><Button label="WhatsApp" color={IMMO_COLOR} textColor="#fff" icon={<MessageCircle size={16} color="#fff" />} onPress={() => Linking.openURL(`https://wa.me/${wa}?text=${msg}`)} testID="immo-cta-whatsapp" /></View> : null}
       </SafeAreaView>
+      {enquire ? <EnquirySheet p={p} lang={lang} onClose={() => setEnquire(false)} /> : null}
     </View>
   );
 }

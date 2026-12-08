@@ -18,7 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from core.providers import object_storage as storage
 from core.db import get_session
 from core.models import (
-    ImmoAmenity, ImmoCategory, ImmoLocation, ImmoPartnerProfile, ImmoProperty, ImmoPropertyRevision,
+    ImmoAmenity, ImmoCategory, ImmoEnquiry, ImmoLocation, ImmoPartnerProfile, ImmoProperty, ImmoPropertyRevision,
     Partner, PartnerApplication,
 )
 from core.models.immo import IMMO_REVIEWED_FIELDS
@@ -189,7 +189,35 @@ async def dashboard(pt: Partner = Depends(get_immo_partner), session: AsyncSessi
     views = (await session.execute(select(func.coalesce(func.sum(ImmoProperty.view_count), 0)).where(ImmoProperty.partner_id == pt.id))).scalar_one()
     revs = (await session.execute(select(func.count()).select_from(ImmoPropertyRevision).where(
         ImmoPropertyRevision.partner_id == pt.id, ImmoPropertyRevision.status == "pending"))).scalar_one()
-    return {"by_status": by_status, "by_availability": by_avail, "views": int(views), "pending_revisions": revs}
+    new_enq = (await session.execute(select(func.count()).select_from(ImmoEnquiry).where(
+        ImmoEnquiry.partner_id == pt.id, ImmoEnquiry.status == "new"))).scalar_one()
+    return {"by_status": by_status, "by_availability": by_avail, "views": int(views), "pending_revisions": revs, "new_enquiries": new_enq}
+
+
+@router.get("/enquiries")
+async def enquiries(status: Optional[str] = None, pt: Partner = Depends(get_immo_partner), session: AsyncSession = Depends(get_session)):
+    conds = [ImmoEnquiry.partner_id == pt.id]
+    if status:
+        conds.append(ImmoEnquiry.status == status)
+    rows = (await session.execute(select(ImmoEnquiry, ImmoProperty).join(ImmoProperty, ImmoProperty.id == ImmoEnquiry.property_id)
+                                  .where(*conds).order_by(ImmoEnquiry.created_at.desc()).limit(200))).all()
+    return [{"id": e.id, "name": e.name, "phone": e.phone, "email": e.email, "message": e.message, "wants_visit": e.wants_visit,
+             "preferred_date": e.preferred_date, "status": e.status, "source": e.source, "created_at": e.created_at.isoformat(),
+             "property": {"id": p.id, "reference": p.reference, "title_fr": p.title_fr, "image": (p.images or [None])[0]}} for e, p in rows]
+
+
+class EnquiryStatusIn(BaseModel):
+    status: Literal["new", "contacted", "closed"]
+
+
+@router.post("/enquiries/{eid}/status")
+async def enquiry_status(eid: str, body: EnquiryStatusIn, pt: Partner = Depends(get_immo_partner), session: AsyncSession = Depends(get_session)):
+    e = await session.get(ImmoEnquiry, eid)
+    if not e or e.partner_id != pt.id:
+        raise HTTPException(404, "Enquiry not found")
+    e.status = body.status
+    await session.commit()
+    return {"ok": True, "status": e.status}
 
 
 # ── Photos ───────────────────────────────────────────────────────────────────

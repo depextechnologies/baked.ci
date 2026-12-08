@@ -21,7 +21,7 @@ export const session = {
 
 export const img = (u) => (!u ? "" : u.startsWith("/") ? `${ORIGIN}${u}` : u);
 
-export const isFr = () => (localStorage.getItem("i18nextLng") || "fr").toLowerCase().startsWith("fr");
+export const isFr = () => (localStorage.getItem("baked_language") || "fr").toLowerCase().startsWith("fr");
 export const t = (fr, en) => (isFr() ? fr : en);
 
 const CODES = {

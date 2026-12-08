@@ -134,8 +134,8 @@ async def _sample_partners(session: AsyncSession) -> list[str]:
 
 async def seed_immo(session: AsyncSession) -> None:
     await _upsert_taxonomy(session)
-    # Sample listings only where explicitly enabled (preview), never in production.
-    samples_on = os.environ.get("IMMO_SAMPLE_DATA") == "true" and os.environ.get("APP_ENV", "").lower() != "production"
+    # Labelled sample listings wherever enabled; Super Admin can hide them (archive) without re-seeding.
+    samples_on = os.environ.get("IMMO_SAMPLE_DATA") == "true"
     if not samples_on or (await session.execute(select(ImmoProperty.id).where(ImmoProperty.is_sample.is_(True)).limit(1))).first():
         await session.commit()
         return

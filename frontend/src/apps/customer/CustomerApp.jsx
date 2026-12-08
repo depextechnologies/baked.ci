@@ -23,6 +23,10 @@ import { CartRouteDrawerRedirect } from "@/components/cart/CartRouteDrawerRedire
 import { CheckoutPage } from "@/pages/CheckoutPage";
 import { OrderDetailPage, OrdersListPage } from "@/pages/OrderPages";
 import { ComingSoonPage } from "@/pages/ComingSoonPage";
+import ImmoHome from "@/apps/immobaked/ImmoHome";
+import ImmoSearch from "@/apps/immobaked/ImmoSearch";
+import ImmoProperty from "@/apps/immobaked/ImmoProperty";
+import { ImmoAgencies, ImmoAgency } from "@/apps/immobaked/ImmoAgency";
 import { FoodHome } from "@/apps/foodbaked/pages/FoodHome";
 import { FoodDiscoveryPage } from "@/apps/foodbaked/pages/FoodDiscoveryPage";
 import { FoodSearchResultsPage } from "@/apps/foodbaked/pages/FoodSearchResultsPage";
@@ -211,7 +215,11 @@ const DesktopCustomerShell = () => (
       <Route path="/send/multi-shipments" element={<MultiShipmentsStep1 />} />
       <Route path="/send/multi-shipments/vehicle" element={<MultiShipmentsStep2 />} />
       <Route path="/auto" element={<ComingSoonPage />} />
-      <Route path="/immo" element={<ComingSoonPage />} />
+      <Route path="/immo" element={<ImmoHome />} />
+      <Route path="/immo/search" element={<ImmoSearch />} />
+      <Route path="/immo/property/:slug" element={<ImmoProperty />} />
+      <Route path="/immo/agencies" element={<ImmoAgencies />} />
+      <Route path="/immo/agency/:slug" element={<ImmoAgency />} />
       <Route path="/privacy" element={<PrivacyPolicy />} />
       <Route path="/confidentialite" element={<PrivacyPolicy />} />
       <Route path="/terms" element={<TermsOfService />} />
@@ -310,7 +318,11 @@ const MobileCustomerShell = () => (
       <Route path="/send/multi-shipments" element={<MultiShipmentsStep1 />} />
       <Route path="/send/multi-shipments/vehicle" element={<MultiShipmentsStep2 />} />
       <Route path="/auto" element={<ComingSoonPage />} />
-      <Route path="/immo" element={<ComingSoonPage />} />
+      <Route path="/immo" element={<ImmoHome />} />
+      <Route path="/immo/search" element={<ImmoSearch />} />
+      <Route path="/immo/property/:slug" element={<ImmoProperty />} />
+      <Route path="/immo/agencies" element={<ImmoAgencies />} />
+      <Route path="/immo/agency/:slug" element={<ImmoAgency />} />
       <Route path="/privacy" element={<PrivacyPolicy />} />
       <Route path="/confidentialite" element={<PrivacyPolicy />} />
       <Route path="/terms" element={<TermsOfService />} />

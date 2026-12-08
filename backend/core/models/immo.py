@@ -149,7 +149,28 @@ class ImmoPropertyRevision(Base, TimestampMixin):
     reviewed_at: Mapped[Optional[datetime]] = mapped_column(TIMESTAMP(timezone=True))
 
 
+IMMO_ENQUIRY_STATUSES = ("new", "contacted", "closed")
+
+
+class ImmoEnquiry(Base, TimestampMixin):
+    """Customer message about a listing, delivered to the broker's portal inbox."""
+    __tablename__ = "immo_enquiries"
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=lambda: new_id("ienq"))
+    property_id: Mapped[str] = mapped_column(String, ForeignKey("immo_properties.id", ondelete="CASCADE"), nullable=False, index=True)
+    partner_id: Mapped[str] = mapped_column(String, ForeignKey("partners.id"), nullable=False, index=True)
+    customer_id: Mapped[Optional[str]] = mapped_column(String)
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    phone: Mapped[str] = mapped_column(String(40), nullable=False)
+    email: Mapped[Optional[str]] = mapped_column(String(200))
+    message: Mapped[str] = mapped_column(Text, nullable=False)
+    wants_visit: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
+    preferred_date: Mapped[Optional[str]] = mapped_column(String(10))
+    status: Mapped[str] = mapped_column(String(10), nullable=False, default="new")
+    source: Mapped[str] = mapped_column(String(10), nullable=False, default="web")
+
+
 __all__ = [
+    "ImmoEnquiry", "IMMO_ENQUIRY_STATUSES",
     "ImmoCategory", "ImmoAmenity", "ImmoLocation", "ImmoPartnerProfile", "ImmoProperty", "ImmoPropertyRevision",
     "IMMO_TRANSACTIONS", "IMMO_STATUSES", "IMMO_AVAILABILITY", "IMMO_REVIEWED_FIELDS",
 ]

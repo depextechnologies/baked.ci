@@ -8,6 +8,7 @@ import { Shell } from "./Shell";
 import Dashboard from "./Dashboard";
 import ListingEditor from "./ListingEditor";
 import ProfilePage from "./ProfilePage";
+import EnquiriesPage from "./EnquiriesPage";
 
 const Ctx = createContext(null);
 export const useImmoPartner = () => useContext(Ctx);
@@ -35,7 +36,7 @@ export function ImmoPartnerApp() {
   const value = {
     me, checking, reload,
     logout: () => { session.clear(); setMe(null); },
-    toggleLang: () => { localStorage.setItem("i18nextLng", (localStorage.getItem("i18nextLng") || "fr").startsWith("fr") ? "en" : "fr"); setLang((n) => n + 1); },
+    toggleLang: () => { localStorage.setItem("baked_language", (localStorage.getItem("baked_language") || "fr").startsWith("fr") ? "en" : "fr"); setLang((n) => n + 1); },
   };
 
   return (
@@ -47,6 +48,7 @@ export function ImmoPartnerApp() {
           <Route index element={<Protected><Dashboard /></Protected>} />
           <Route path="listings/new" element={<Protected><ListingEditor /></Protected>} />
           <Route path="listings/:id" element={<Protected><ListingEditor /></Protected>} />
+          <Route path="enquiries" element={<Protected><EnquiriesPage /></Protected>} />
           <Route path="profile" element={<Protected><ProfilePage /></Protected>} />
           <Route path="*" element={<Navigate to={BASE} replace />} />
         </Routes>

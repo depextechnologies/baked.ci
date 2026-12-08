@@ -46,6 +46,19 @@ function Dashboard() {
       <Stat label="New broker applications" value={d.pending_applications} testid="immo-stat-applications" />
       <Stat label="Brokers & agencies" value={d.partners} testid="immo-stat-partners" />
       <Stat label="Verified partners" value={d.verified_partners} testid="immo-stat-verified" />
+      <SamplesToggle />
+    </div>
+  );
+}
+
+function SamplesToggle() {
+  const [s, reload] = useLoad("/admin/immo/samples");
+  if (!s || !s.total) return null;
+  const on = s.visible > 0;
+  return (
+    <div className="col-span-2 md:col-span-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border p-4" data-testid="immo-samples-toggle">
+      <div><div className="font-medium">Sample properties</div><div className="text-xs text-muted-foreground">{on ? `${s.visible} labelled sample listings are visible to customers` : `${s.total} sample listings are hidden from customers`}</div></div>
+      <button data-testid="immo-samples-toggle-btn" onClick={() => act(() => adminApi.post("/admin/immo/samples", { visible: !on }), on ? "Samples hidden" : "Samples visible", reload)} className="text-xs rounded-full px-4 py-2 text-white" style={{ background: on ? "#555" : PURPLE }}>{on ? "Hide samples" : "Show samples"}</button>
     </div>
   );
 }
@@ -57,7 +70,7 @@ function PropertyRow({ p, reload }) {
   };
   return (
     <tr className="border-t border-border" data-testid={`immo-prop-row-${p.reference}`}>
-      <td className="py-3 pr-3"><img src={p.image} alt="" className="w-16 h-12 object-cover rounded-lg bg-muted" /></td>
+      <td className="py-3 pr-3"><img src={p.image?.startsWith("/") ? `${process.env.REACT_APP_BACKEND_URL}${p.image}` : p.image} alt="" className="w-16 h-12 object-cover rounded-lg bg-muted" /></td>
       <td className="pr-3">
         <div className="font-medium">{p.title_fr}</div>
         <div className="text-xs text-muted-foreground">{p.reference} · {p.category?.name_en} · {p.location?.name} · {p.agency?.display_name}</div>

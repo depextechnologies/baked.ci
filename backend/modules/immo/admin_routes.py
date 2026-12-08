@@ -6,7 +6,7 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -381,3 +381,23 @@ async def decide_application(app_id: str, decision: str, body: DecisionIn, admin
     await _audit(session, admin, f"immo.application.{decision}", a.id)
     await session.commit()
     return {"ok": True, "status": a.status}
+
+
+
+class SamplesIn(BaseModel):
+    visible: bool
+
+
+@router.get("/samples")
+async def samples_state(admin: AdminUser = Depends(get_current_admin), session: AsyncSession = Depends(get_session)):
+    rows = dict((await session.execute(select(ImmoProperty.status, func.count()).where(ImmoProperty.is_sample.is_(True)).group_by(ImmoProperty.status))).all())
+    return {"total": sum(rows.values()), "visible": rows.get("active", 0)}
+
+
+@router.post("/samples")
+async def samples_toggle(body: SamplesIn, admin: AdminUser = Depends(get_current_admin), session: AsyncSession = Depends(get_session)):
+    await session.execute(update(ImmoProperty).where(ImmoProperty.is_sample.is_(True), ImmoProperty.status.in_(("active", "archived")))
+                          .values(status="active" if body.visible else "archived"))
+    await _audit(session, admin, "immo.samples." + ("show" if body.visible else "hide"), "samples")
+    await session.commit()
+    return await samples_state(admin, session)

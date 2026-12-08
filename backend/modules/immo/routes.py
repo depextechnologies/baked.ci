@@ -3,12 +3,15 @@ from __future__ import annotations
 
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from pydantic import BaseModel, EmailStr, Field, field_validator
 from sqlalchemy import func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from core.db import get_session
-from core.models import ImmoAmenity, ImmoCategory, ImmoLocation, ImmoPartnerProfile, ImmoProperty
+from core.deps import get_optional_customer
+from core.models import ImmoAmenity, ImmoCategory, ImmoEnquiry, ImmoLocation, ImmoPartnerProfile, ImmoProperty
+from core.utils.rate_limit import check_rate_limit
 
 from .common import PUBLIC_AVAILABILITY, PUBLIC_STATUSES, category_out, hydrate, location_out, profile_out
 
@@ -134,3 +137,35 @@ async def agency_detail(slug: str, session: AsyncSession = Depends(get_session))
         select(ImmoProperty).where(ImmoProperty.partner_id == a.partner_id, *_public()).order_by(ImmoProperty.published_at.desc().nullslast()).limit(30)
     )).scalars())
     return {**profile_out(a), "properties": await hydrate(session, rows)}
+
+
+class EnquiryIn(BaseModel):
+    name: str = Field(..., min_length=2, max_length=120)
+    phone: str = Field(..., min_length=8, max_length=40)
+    email: Optional[EmailStr] = None
+    message: str = Field(..., min_length=10, max_length=2000)
+    wants_visit: bool = False
+    preferred_date: Optional[str] = Field(None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    source: str = Field("web", pattern="^(web|app)$")
+
+    @field_validator("phone")
+    @classmethod
+    def _phone(cls, v):
+        if len("".join(ch for ch in v if ch.isdigit())) < 8:
+            raise ValueError("Enter a valid phone number")
+        return v.strip()
+
+
+@router.post("/properties/{slug}/enquiries", status_code=201)
+async def create_enquiry(slug: str, body: EnquiryIn, request: Request, session: AsyncSession = Depends(get_session),
+                         customer=Depends(get_optional_customer)):
+    check_rate_limit(request, bucket="immo_enquiry", limit=10, per_seconds=3600)
+    p = (await session.execute(select(ImmoProperty).where(or_(ImmoProperty.slug == slug, ImmoProperty.id == slug), *_public()))).scalar_one_or_none()
+    if not p:
+        raise HTTPException(404, "Property not found")
+    if p.is_sample:
+        raise HTTPException(409, {"code": "sample_listing", "message": "This is a sample listing; enquiries are not sent."})
+    row = ImmoEnquiry(property_id=p.id, partner_id=p.partner_id, customer_id=getattr(customer, "id", None), **body.model_dump())
+    session.add(row)
+    await session.commit()
+    return {"id": row.id, "ok": True}
