@@ -14,7 +14,10 @@ function NoMap({ height }) {
   return <div className="flex items-center justify-center rounded-2xl border border-border bg-muted text-sm text-muted-foreground" style={{ height }} data-testid="immo-map-unavailable"><MapPin size={16} className="mr-2" />{t("Carte indisponible", "Map unavailable")}</div>;
 }
 
-export function ImmoResultsMap({ items, height = 560 }) {
+const LIBS = ["places", "geocoding"];
+export const ImmoMapsProvider = ({ children }) => (KEY ? <APIProvider apiKey={KEY} libraries={LIBS}>{children}</APIProvider> : children);
+
+export function ImmoResultsMap({ items, center, height = 560 }) {
   const { fr } = useT();
   const [open, setOpen] = useState(null);
   const pins = items.filter((p) => p.lat != null && p.lng != null);
@@ -22,8 +25,12 @@ export function ImmoResultsMap({ items, height = 560 }) {
   const sel = pins.find((p) => p.id === open);
   return (
     <div className="overflow-hidden rounded-2xl border border-border" style={{ height }} data-testid="immo-results-map">
-      <APIProvider apiKey={KEY}>
-        <Map mapId="baked-immo-results" defaultCenter={pins[0] ? { lat: pins[0].lat, lng: pins[0].lng } : ABIDJAN} defaultZoom={12} gestureHandling="greedy" disableDefaultUI zoomControl>
+        <Map key={center ? `${center.lat},${center.lng}` : "all"} mapId="baked-immo-results" defaultCenter={center || (pins[0] ? { lat: pins[0].lat, lng: pins[0].lng } : ABIDJAN)} defaultZoom={center ? 13 : 12} gestureHandling="greedy" disableDefaultUI zoomControl>
+          {center ? (
+            <AdvancedMarker position={{ lat: center.lat, lng: center.lng }} zIndex={1000}>
+              <div className="flex flex-col items-center" data-testid="immo-map-center"><div className="h-5 w-5 rounded-full border-[3px] border-white bg-[#1D9BF0] shadow-lg" /></div>
+            </AdvancedMarker>
+          ) : null}
           {pins.map((p) => (
             <AdvancedMarker key={p.id} position={{ lat: p.lat, lng: p.lng }} onClick={() => setOpen(p.id)}>
               <div data-testid={`immo-pin-${p.reference}`} className="rounded-full px-2.5 py-1 text-xs font-bold text-white shadow-lg ring-2 ring-white" style={{ background: open === p.id ? "#111" : IMMO }}>{short(p.price)}</div>
@@ -39,7 +46,6 @@ export function ImmoResultsMap({ items, height = 560 }) {
             </InfoWindow>
           ) : null}
         </Map>
-      </APIProvider>
     </div>
   );
 }
@@ -49,13 +55,11 @@ export function ImmoAreaMap({ p, height = 260 }) {
   const pos = { lat: p.lat, lng: p.lng };
   return (
     <div className="overflow-hidden rounded-2xl border border-border" style={{ height }} data-testid="immo-area-map">
-      <APIProvider apiKey={KEY}>
         <Map mapId="baked-immo-area" defaultCenter={pos} defaultZoom={p.exact_location ? 15 : 14} gestureHandling="cooperative" disableDefaultUI zoomControl>
           <AdvancedMarker position={pos}>
             {p.exact_location ? <MapPin size={34} color={IMMO} fill={IMMO} fillOpacity={0.25} /> : <div className="h-24 w-24 rounded-full border-2" style={{ borderColor: IMMO, background: `${IMMO}33` }} />}
           </AdvancedMarker>
         </Map>
-      </APIProvider>
     </div>
   );
 }

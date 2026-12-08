@@ -7,9 +7,10 @@ export type ImmoProperty = {
   bedrooms?: number | null; bathrooms?: number | null; area_m2?: number | null; land_area_m2?: number | null; furnished?: boolean | null;
   image?: string | null; images: string[]; availability: string; is_featured: boolean; is_sample: boolean;
   category?: ImmoCategory | null; location?: ImmoLocation | null; lat?: number | null; lng?: number | null; exact_location: boolean;
-  agency?: ImmoAgency | null; description_fr?: string; description_en?: string; amenities?: string[]; address_text?: string | null;
+  agency?: ImmoAgency | null; distance_km?: number | null; description_fr?: string; description_en?: string; amenities?: string[]; address_text?: string | null;
 };
-export type ImmoPage = { items: ImmoProperty[]; total: number; limit: number; offset: number };
+export type ImmoPage = { items: ImmoProperty[]; total: number; limit: number; offset: number; nearest_fallback?: boolean };
+export const fmtDistance = (km: number) => (km < 1 ? `${Math.round(km * 1000)} m` : `${String(km).replace('.', ',')} km`);
 
 export const IMMO_COLOR = '#A659FF';
 

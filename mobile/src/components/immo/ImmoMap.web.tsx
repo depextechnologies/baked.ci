@@ -8,7 +8,7 @@ import { colors } from '@/theme';
 import { AppText } from '../ui/AppText';
 
 // Native maps are not available in the web preview build.
-export function ImmoMap({ items, height = 420, single = false }: { items: ImmoProperty[]; height?: number; single?: boolean }) {
+export function ImmoMap({ items, height = 420, single = false }: { items: ImmoProperty[]; height?: number; single?: boolean; center?: { lat: number; lng: number } }) {
   const { lang } = useApp();
   return (
     <View style={[styles.wrap, { height: single ? 140 : height }]} testID={single ? 'immo-detail-map' : 'immo-results-map'}>

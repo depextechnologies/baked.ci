@@ -4,7 +4,8 @@ import { List, Loader2, Map as MapIcon, Search, SlidersHorizontal, X } from "luc
 
 import { IMMO, immoApi, pick, useT } from "./immo";
 import { CardSkeleton, PropertyCard } from "./PropertyCard";
-import { ImmoResultsMap } from "./ImmoMap";
+import { ImmoMapsProvider, ImmoResultsMap } from "./ImmoMap";
+import { LocationSearch, RadiusPicker } from "./LocationSearch";
 
 const PAGE = 18;
 const FILTER_KEYS = ["transaction", "category", "location", "min_price", "max_price", "bedrooms", "furnished"];
@@ -57,22 +58,47 @@ const Group = ({ label, children }) => (
 );
 
 function useResults(params) {
-  const [state, setState] = useState({ items: null, total: 0 });
+  const [state, setState] = useState({ items: null, total: 0, fallback: false });
   const [loadingMore, setLoadingMore] = useState(false);
-  const query = useMemo(() => Object.fromEntries(Object.entries(params).filter(([, v]) => v !== "" && v != null)), [params]);
+  const query = useMemo(() => {
+    const out = Object.fromEntries(Object.entries(params).filter(([k, v]) => v !== "" && v != null && k !== "place"));
+    if (out.lat && !out.sort) out.sort = "distance";
+    return out;
+  }, [params]);
   useEffect(() => {
     setState({ items: null, total: 0 });
-    immoApi.properties({ ...query, limit: PAGE }).then((d) => setState({ items: d.items, total: d.total })).catch(() => setState({ items: [], total: 0 }));
+    immoApi.properties({ ...query, limit: PAGE }).then((d) => setState({ items: d.items, total: d.total, fallback: !!d.nearest_fallback })).catch(() => setState({ items: [], total: 0, fallback: false }));
   }, [query]);
   const more = () => {
     setLoadingMore(true);
     immoApi.properties({ ...query, limit: PAGE, offset: state.items.length })
-      .then((d) => setState((s) => ({ items: [...s.items, ...d.items], total: d.total }))).finally(() => setLoadingMore(false));
+      .then((d) => setState((s) => ({ ...s, items: [...s.items, ...d.items], total: d.total }))).finally(() => setLoadingMore(false));
   };
   return { ...state, more, loadingMore };
 }
 
 export default function ImmoSearch() {
+  return <ImmoMapsProvider><SearchPage /></ImmoMapsProvider>;
+}
+
+function NearbyBar({ params, set, total, fallback, loaded }) {
+  const { t } = useT();
+  const place = params.lat ? { lat: Number(params.lat), lng: Number(params.lng), label: params.place || t("Lieu choisi", "Chosen place") } : null;
+  const radius = Number(params.radius_km || 5);
+  return (
+    <div className="mt-3 space-y-3">
+      <LocationSearch value={place} onPick={(v) => set(v ? { lat: v.lat.toFixed(6), lng: v.lng.toFixed(6), place: v.label, radius_km: params.radius_km || "5", location: "", sort: "" } : { lat: "", lng: "", place: "", radius_km: "" })} />
+      {place ? <RadiusPicker value={radius} onChange={(r) => set({ radius_km: String(r) })} /> : null}
+      {place && loaded && fallback && total ? (
+        <div className="rounded-2xl border border-amber-400/40 bg-amber-400/10 px-4 py-3 text-sm" data-testid="immo-nearest-fallback">
+          {t(`Aucun bien à moins de ${radius} km de ${place.label} — voici les plus proches.`, `Nothing within ${radius} km of ${place.label} — showing the closest properties.`)}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function SearchPage() {
   const { t } = useT();
   const [sp, setSp] = useSearchParams();
   const params = useMemo(() => Object.fromEntries(sp.entries()), [sp]);
@@ -80,7 +106,7 @@ export default function ImmoSearch() {
   const [view, setView] = useState("list");
   const [sheet, setSheet] = useState(false);
   const [q, setQ] = useState(params.q || "");
-  const { items, total, more, loadingMore } = useResults(params);
+  const { items, total, fallback, more, loadingMore } = useResults(params);
   useEffect(() => { immoApi.taxonomy().then(setTax).catch(() => {}); }, []);
 
   const set = (patch) => {
@@ -99,11 +125,14 @@ export default function ImmoSearch() {
         <button type="submit" className="rounded-full px-4 py-2 text-sm font-semibold text-white" style={{ background: IMMO }} data-testid="immo-search-submit">{t("Rechercher", "Search")}</button>
       </form>
 
+      <NearbyBar params={params} set={set} total={total} fallback={fallback} loaded={!!items} />
+
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-        <div className="whitespace-nowrap text-sm text-muted-foreground" data-testid="immo-results-count">{items ? t(`${total} bien${total > 1 ? "s" : ""}`, `${total} propert${total === 1 ? "y" : "ies"}`) : "…"}</div>
+        <div className="whitespace-nowrap text-sm text-muted-foreground" data-testid="immo-results-count">{!items ? "…" : params.lat && !fallback ? t(`${total} bien${total > 1 ? "s" : ""} à moins de ${params.radius_km || 5} km`, `${total} propert${total === 1 ? "y" : "ies"} within ${params.radius_km || 5} km`) : t(`${total} bien${total > 1 ? "s" : ""}`, `${total} propert${total === 1 ? "y" : "ies"}`)}</div>
         <div className="ml-auto flex min-w-0 items-center gap-2">
           <button onClick={() => setSheet(true)} className="relative inline-flex items-center gap-1.5 rounded-full border border-border px-3.5 py-1.5 text-sm lg:hidden" data-testid="immo-filters-open"><SlidersHorizontal size={14} />{t("Filtres", "Filters")}{active ? <span className="ml-1 rounded-full px-1.5 text-[11px] font-bold text-white" style={{ background: IMMO }} data-testid="immo-filters-count">{active}</span> : null}</button>
-          <select value={params.sort || "newest"} onChange={(e) => set({ sort: e.target.value === "newest" ? "" : e.target.value })} className="h-9 w-[130px] min-w-0 rounded-full border border-border bg-background px-3 text-sm sm:w-auto" data-testid="immo-sort">
+          <select value={params.sort || (params.lat ? "distance" : "newest")} onChange={(e) => set({ sort: e.target.value === (params.lat ? "distance" : "newest") ? "" : e.target.value })} className="h-9 w-[130px] min-w-0 rounded-full border border-border bg-background px-3 text-sm sm:w-auto" data-testid="immo-sort">
+            {params.lat ? <option value="distance">{t("Plus proches", "Nearest")}</option> : null}
             <option value="newest">{t("Plus récents", "Newest")}</option>
             <option value="price_asc">{t("Prix croissant", "Price: low to high")}</option>
             <option value="price_desc">{t("Prix décroissant", "Price: high to low")}</option>
@@ -118,7 +147,7 @@ export default function ImmoSearch() {
       <div className="mt-5 grid gap-8 lg:grid-cols-[260px_1fr]">
         <aside className="hidden lg:block"><Filters params={params} set={set} tax={tax} />{active ? <button onClick={() => setSp({}, { replace: true })} className="mt-6 text-sm font-semibold" style={{ color: IMMO }} data-testid="immo-filters-reset">{t("Réinitialiser", "Reset filters")}</button> : null}</aside>
         <div className="min-w-0">
-          {view === "map" && items ? <ImmoResultsMap items={items} /> : (
+          {view === "map" && items ? <ImmoResultsMap items={items} center={params.lat ? { lat: Number(params.lat), lng: Number(params.lng) } : null} /> : (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {!items ? [0, 1, 2, 3, 4, 5].map((i) => <CardSkeleton key={i} />) : items.map((p) => <PropertyCard key={p.id} p={p} />)}
             </div>

@@ -5,7 +5,7 @@ import { toast } from "sonner";
 
 import { IMMO, immoApi, img, pick, priceLabel, useT, waLink } from "./immo";
 import { PropertyCard, SampleBadge } from "./PropertyCard";
-import { ImmoAreaMap } from "./ImmoMap";
+import { ImmoAreaMap, ImmoMapsProvider } from "./ImmoMap";
 import EnquiryForm from "./EnquiryForm";
 
 function Gallery({ images, title }) {
@@ -71,6 +71,10 @@ function ContactCard({ p }) {
 }
 
 export default function ImmoProperty() {
+  return <ImmoMapsProvider><PropertyPage /></ImmoMapsProvider>;
+}
+
+function PropertyPage() {
   const { slug } = useParams();
   const { fr, t } = useT();
   const [p, setP] = useState(null);

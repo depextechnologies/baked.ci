@@ -10,14 +10,14 @@ import { AppText } from '../ui/AppText';
 const ABIDJAN = { latitude: 5.345, longitude: -4.01, latitudeDelta: 0.22, longitudeDelta: 0.22 };
 
 // Price-pin map of results; approximate listings show a soft circle instead of an exact pin.
-export function ImmoMap({ items, height = 420, single = false }: { items: ImmoProperty[]; height?: number; single?: boolean }) {
+export function ImmoMap({ items, height = 420, single = false, center }: { items: ImmoProperty[]; height?: number; single?: boolean; center?: { lat: number; lng: number } }) {
   const { lang } = useApp();
   const pts = items.filter((p) => p.lat != null && p.lng != null);
   const first = pts[0];
-  const region = single && first ? { latitude: first.lat!, longitude: first.lng!, latitudeDelta: 0.03, longitudeDelta: 0.03 } : ABIDJAN;
+  const region = single && first ? { latitude: first.lat!, longitude: first.lng!, latitudeDelta: 0.03, longitudeDelta: 0.03 } : center ? { latitude: center.lat, longitude: center.lng, latitudeDelta: 0.08, longitudeDelta: 0.08 } : ABIDJAN;
   return (
     <View style={[styles.wrap, { height }]} testID={single ? 'immo-detail-map' : 'immo-results-map'}>
-      <MapView style={StyleSheet.absoluteFill} initialRegion={region} toolbarEnabled={false} scrollEnabled={!single} zoomEnabled={!single}>
+      <MapView key={center ? `${center.lat},${center.lng}` : 'all'} style={StyleSheet.absoluteFill} initialRegion={region} toolbarEnabled={false} scrollEnabled={!single} zoomEnabled={!single}>
         {pts.map((p) => (single && !p.exact_location ? (
           <Circle key={p.id} center={{ latitude: p.lat!, longitude: p.lng! }} radius={700} strokeColor={IMMO_COLOR} fillColor="rgba(166,89,255,0.18)" />
         ) : (
@@ -25,6 +25,7 @@ export function ImmoMap({ items, height = 420, single = false }: { items: ImmoPr
             <View style={styles.pin}><AppText weight="bold" size={11} color="#fff">{single ? '●' : fmtPrice(p, lang).replace(' F CFA', '').split(' / ')[0]}</AppText></View>
           </Marker>
         )))}
+        {center ? <Marker coordinate={{ latitude: center.lat, longitude: center.lng }} pinColor="#1D9BF0" testID="immo-map-center" /> : null}
       </MapView>
     </View>
   );

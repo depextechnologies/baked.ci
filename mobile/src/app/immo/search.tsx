@@ -5,6 +5,7 @@ import { FlatList, Modal, ScrollView, StyleSheet, TextInput, View } from 'react-
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ImmoMap } from '@/components/immo/ImmoMap';
+import { NearbyPicker, RadiusChips, type NearPlace } from '@/components/immo/NearbyPicker';
 import { PropertyCard } from '@/components/immo/PropertyCard';
 import { AppText } from '@/components/ui/AppText';
 import { Button, Touchable } from '@/components/ui/Button';
@@ -18,7 +19,8 @@ import { useApp } from '@/state/AppContext';
 import { colors, fonts, radius, themed } from '@/theme';
 
 type Filters = { transaction?: string; category?: string; location?: string; min_price?: string; max_price?: string; bedrooms?: string; furnished?: string; sort?: string; featured?: string };
-const SORTS = [['newest', 'Plus récents', 'Newest'], ['price_asc', 'Prix croissant', 'Price: low to high'], ['price_desc', 'Prix décroissant', 'Price: high to low']] as const;
+type Params = Filters & { lat?: string; lng?: string; place?: string; radius_km?: string };
+const SORTS = [['distance', 'Plus proches', 'Nearest'], ['newest', 'Plus récents', 'Newest'], ['price_asc', 'Prix croissant', 'Price: low to high'], ['price_desc', 'Prix décroissant', 'Price: high to low']] as const;
 const PAGE = 20;
 
 function FilterSheet({ open, value, onClose, onApply }: { open: boolean; value: Filters; onClose: () => void; onApply: (f: Filters) => void }) {
@@ -53,7 +55,7 @@ function FilterSheet({ open, value, onClose, onApply }: { open: boolean; value: 
           <Label>{tr(lang, 'Meublé', 'Furnished')}</Label>
           <View style={styles.wrap}>{[['true', 'Meublé', 'Furnished'], ['false', 'Non meublé', 'Unfurnished']].map(([k, fr, en]) => <Chip key={k} label={tr(lang, fr, en)} on={f.furnished === k} onPress={() => set('furnished', k)} testID={`immo-f-furn-${k}`} color={IMMO_COLOR} />)}</View>
           <Label>{tr(lang, 'Trier par', 'Sort by')}</Label>
-          <View style={styles.wrap}>{SORTS.map(([k, fr, en]) => <Chip key={k} label={tr(lang, fr, en)} on={(f.sort || 'newest') === k} onPress={() => setF({ ...f, sort: k })} testID={`immo-f-sort-${k}`} color={IMMO_COLOR} />)}</View>
+          <View style={styles.wrap}>{SORTS.map(([k, fr, en]) => <Chip key={k} label={tr(lang, fr, en)} on={(f.sort || 'distance') === k} onPress={() => setF({ ...f, sort: k })} testID={`immo-f-sort-${k}`} color={IMMO_COLOR} />)}</View>
         </ScrollView>
         <View style={styles.sheetFoot}>
           <Button label={tr(lang, 'Effacer', 'Clear')} variant="ghost" onPress={() => setF({ transaction: f.transaction })} testID="immo-filter-clear" />
@@ -66,8 +68,11 @@ function FilterSheet({ open, value, onClose, onApply }: { open: boolean; value: 
 
 export default function ImmoSearch() {
   const { lang, country } = useApp();
-  const params = useLocalSearchParams<Filters>();
-  const [filters, setFilters] = useState<Filters>(params);
+  const { lat, lng, place: placeLabel, radius_km, ...initial } = useLocalSearchParams<Params>();
+  const [filters, setFilters] = useState<Filters>(initial);
+  const [place, setPlace] = useState<NearPlace | null>(lat && lng ? { lat: Number(lat), lng: Number(lng), label: placeLabel || tr(lang, 'Lieu choisi', 'Chosen place') } : null);
+  const [km, setKm] = useState(Number(radius_km) || 5);
+  const [fallback, setFallback] = useState(false);
   const [q, setQ] = useState('');
   const [items, setItems] = useState<ImmoProperty[]>([]);
   const [total, setTotal] = useState(0);
@@ -75,7 +80,8 @@ export default function ImmoSearch() {
   const [mode, setMode] = useState<'list' | 'map'>('list');
   const [sheet, setSheet] = useState(false);
   const reqId = useRef(0);
-  const qs = immoQuery({ country: country?.code || 'CI', q: q.trim() || undefined, ...filters });
+  const near = place ? { lat: place.lat.toFixed(6), lng: place.lng.toFixed(6), radius_km: km, sort: filters.sort || 'distance' } : {};
+  const qs = immoQuery({ country: country?.code || 'CI', q: q.trim() || undefined, ...filters, ...near });
 
   const load = useCallback(async (offset: number) => {
     const id = ++reqId.current;
@@ -85,6 +91,7 @@ export default function ImmoSearch() {
       if (id !== reqId.current) return;
       setItems((old) => (offset ? [...old, ...page.items] : page.items));
       setTotal(page.total);
+      setFallback(!!page.nearest_fallback);
       setState('ready');
     } catch {
       if (id === reqId.current) setState('error');
@@ -107,8 +114,15 @@ export default function ImmoSearch() {
           {active ? <View style={styles.dot}><AppText size={10} weight="bold" color="#fff">{active}</AppText></View> : null}
         </Touchable>
       </View>
+      <View style={{ paddingHorizontal: 14, paddingTop: 10, gap: 8 }}>
+        <NearbyPicker value={place} lang={lang} country={country?.code || 'CI'} onChange={(p) => { setPlace(p); if (p) setFilters((f) => ({ ...f, location: undefined })); }} />
+        {place ? <RadiusChips value={km} lang={lang} onChange={setKm} /> : null}
+        {place && fallback && state === 'ready' && items.length ? (
+          <View style={styles.fallback} testID="immo-nearest-fallback"><AppText size={13}>{tr(lang, `Aucun bien à moins de ${km} km de ${place.label} — voici les plus proches.`, `Nothing within ${km} km of ${place.label} — showing the closest properties.`)}</AppText></View>
+        ) : null}
+      </View>
       <View style={styles.bar}>
-        <AppText size={13} color={colors.textMuted} testID="immo-result-count">{state === 'loading' ? tr(lang, 'Recherche…', 'Searching…') : `${total} ${tr(lang, total === 1 ? 'bien' : 'biens', total === 1 ? 'property' : 'properties')}`}</AppText>
+        <AppText size={13} color={colors.textMuted} testID="immo-result-count">{state === 'loading' ? tr(lang, 'Recherche…', 'Searching…') : `${total} ${tr(lang, total === 1 ? 'bien' : 'biens', total === 1 ? 'property' : 'properties')}${place && !fallback ? tr(lang, ` à moins de ${km} km`, ` within ${km} km`) : ''}`}</AppText>
         <Touchable testID="immo-mode-toggle" onPress={() => setMode(mode === 'list' ? 'map' : 'list')} style={styles.modeBtn}>
           {mode === 'list' ? <MapIcon size={15} color={IMMO_COLOR} /> : <List size={15} color={IMMO_COLOR} />}
           <AppText size={13} weight="semibold" color={IMMO_COLOR}>{mode === 'list' ? tr(lang, 'Carte', 'Map') : tr(lang, 'Liste', 'List')}</AppText>
@@ -117,7 +131,7 @@ export default function ImmoSearch() {
       {state === 'error' && !items.length ? <ErrorView onRetry={() => load(0)} /> : state === 'loading' && !items.length ? (
         <View style={{ padding: 16, gap: 12 }}><Skeleton h={250} r={radius.lg} /><Skeleton h={250} r={radius.lg} /></View>
       ) : mode === 'map' ? (
-        <View style={{ padding: 16 }}><ImmoMap items={items} height={520} /></View>
+        <View style={{ padding: 16 }}><ImmoMap items={items} height={520} center={place ? { lat: place.lat, lng: place.lng } : undefined} /></View>
       ) : (
         <FlatList data={items} keyExtractor={(p) => p.id} {...LIST_PERF} testID="immo-results-list"
           contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 40 }}
@@ -140,6 +154,7 @@ const styles = themed(() => StyleSheet.create({
   iconBtn: { width: 46, height: 46, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   dot: { position: 'absolute', top: 4, right: 4, minWidth: 16, height: 16, borderRadius: 8, backgroundColor: IMMO_COLOR, alignItems: 'center', justifyContent: 'center' },
   bar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingTop: 12 },
+  fallback: { padding: 12, borderRadius: radius.md, backgroundColor: 'rgba(251,191,36,0.14)', borderWidth: 1, borderColor: 'rgba(251,191,36,0.4)' },
   modeBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, borderWidth: 1, borderColor: IMMO_COLOR },
   sheet: { flex: 1, backgroundColor: colors.bg },
   sheetHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 18, paddingVertical: 12 },

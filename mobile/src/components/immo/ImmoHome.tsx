@@ -17,6 +17,7 @@ import { AppText } from '../ui/AppText';
 import { Touchable } from '../ui/Button';
 import { Chip } from '../ui/Chip';
 import { ErrorView, Skeleton } from '../ui/StateView';
+import { NearbyPicker } from './NearbyPicker';
 import { PropertyCard } from './PropertyCard';
 
 const HOOD_IMG = 'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=400&q=60&auto=format&fit=crop';
@@ -69,9 +70,12 @@ export function ImmoHome() {
             </Touchable>
           ))}
         </View>
+        <View style={{ marginTop: 12 }}>
+          <NearbyPicker value={null} lang={lang} country={cc} onChange={(p) => p && search({ lat: p.lat.toFixed(6), lng: p.lng.toFixed(6), place: p.label, radius_km: '5' })} />
+        </View>
         <Touchable testID="immo-search-entry" onPress={() => search()} style={styles.searchBox}>
           <Search size={18} color={colors.textMuted} />
-          <AppText size={14} color={colors.textMuted}>{tr(lang, 'Quartier, type de bien, référence…', 'Neighbourhood, property type, reference…')}</AppText>
+          <AppText size={14} color={colors.textMuted}>{tr(lang, 'Type de bien, référence…', 'Property type, reference…')}</AppText>
         </Touchable>
       </View>
 
@@ -115,7 +119,7 @@ const styles = themed(() => StyleSheet.create({
   secHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16 },
   switch: { flexDirection: 'row', marginTop: 18, padding: 4, borderRadius: 999, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   switchBtn: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 999 },
-  searchBox: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 12, paddingHorizontal: 16, height: 52, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: hexA(IMMO_COLOR, 0.35) },
+  searchBox: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 10, paddingHorizontal: 16, height: 48, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: hexA(IMMO_COLOR, 0.35) },
   hood: { width: 130, height: 90, borderRadius: radius.md, overflow: 'hidden', justifyContent: 'flex-end', padding: 10, backgroundColor: colors.surface2 },
   hoodShade: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.35)' },
 }));

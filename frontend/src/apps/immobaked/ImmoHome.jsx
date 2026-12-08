@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowRight, BadgeCheck, Building2, Search, ShieldCheck, MessageCircle } from "lucide-react";
+import { ArrowRight, BadgeCheck, Building2, ShieldCheck, MessageCircle } from "lucide-react";
 
 import { IMMO, immoApi, img, pick, useT } from "./immo";
 import { CardSkeleton, PropertyCard } from "./PropertyCard";
+import { ImmoMapsProvider } from "./ImmoMap";
+import { LocationSearch } from "./LocationSearch";
 
 const HERO = "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=1800&q=70&auto=format";
 
@@ -11,8 +13,7 @@ function Hero({ categories }) {
   const { fr, t } = useT();
   const nav = useNavigate();
   const [tx, setTx] = useState("rent");
-  const [q, setQ] = useState("");
-  const go = (extra = {}) => nav(`/immo/search?${new URLSearchParams({ transaction: tx, ...(q ? { q } : {}), ...extra })}`);
+  const go = (extra = {}) => nav(`/immo/search?${new URLSearchParams({ transaction: tx, ...extra })}`);
   return (
     <section className="relative overflow-hidden rounded-[28px]" data-testid="immo-hero">
       <img src={HERO} alt="" className="absolute inset-0 h-full w-full object-cover" />
@@ -26,11 +27,7 @@ function Hero({ categories }) {
             <button key={k} onClick={() => setTx(k)} data-testid={`immo-hero-tx-${k}`} className="rounded-full px-5 py-2 text-sm font-semibold transition-colors" style={tx === k ? { background: IMMO } : undefined}>{l}</button>
           ))}
         </div>
-        <form onSubmit={(e) => { e.preventDefault(); go(); }} className="mt-4 flex items-center gap-2 rounded-full bg-white p-1.5 pl-5 shadow-2xl">
-          <Search size={18} className="shrink-0 text-neutral-400" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Quartier, type de bien, référence…", "Neighbourhood, property type, reference…")} className="min-w-0 flex-1 bg-transparent text-sm text-neutral-900 outline-none placeholder:text-neutral-400" data-testid="immo-hero-search" />
-          <button type="submit" className="rounded-full px-5 py-2.5 text-sm font-semibold text-white" style={{ background: IMMO }} data-testid="immo-hero-submit">{t("Rechercher", "Search")}</button>
-        </form>
+        <div className="mt-4"><LocationSearch variant="hero" onPick={(v) => v && go({ lat: v.lat.toFixed(6), lng: v.lng.toFixed(6), place: v.label, radius_km: "5" })} /></div>
         <div className="mt-5 flex flex-wrap gap-2">{categories.slice(0, 6).map((c) => (
           <button key={c.slug} onClick={() => go({ category: c.slug })} className="rounded-full border border-white/25 px-3.5 py-1.5 text-xs font-medium text-white/90 transition-colors hover:bg-white/15" data-testid={`immo-hero-cat-${c.slug}`}>{pick(fr, c, "name")}</button>
         ))}</div>
@@ -96,6 +93,10 @@ function PartnerCta() {
 }
 
 export default function ImmoHome() {
+  return <ImmoMapsProvider><HomePage /></ImmoMapsProvider>;
+}
+
+function HomePage() {
   const { t } = useT();
   const [tax, setTax] = useState({ categories: [], locations: [] });
   const [featured, setFeatured] = useState(null);

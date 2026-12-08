@@ -1,6 +1,7 @@
 """bIMMO public API: categories, locations, property discovery, property details, agencies."""
 from __future__ import annotations
 
+import math
 from datetime import date
 from typing import Optional
 
@@ -75,7 +76,10 @@ async def list_properties(
     furnished: Optional[bool] = None,
     featured: Optional[bool] = None,
     agency: Optional[str] = None,
-    sort: str = Query("newest", pattern="^(newest|price_asc|price_desc|featured)$"),
+    lat: Optional[float] = Query(None, ge=-90, le=90),
+    lng: Optional[float] = Query(None, ge=-180, le=180),
+    radius_km: float = Query(5, gt=0, le=100),
+    sort: str = Query("newest", pattern="^(newest|price_asc|price_desc|featured|distance)$"),
     limit: int = Query(20, ge=1, le=50),
     offset: int = Query(0, ge=0),
     session: AsyncSession = Depends(get_session),
@@ -103,11 +107,38 @@ async def list_properties(
         conds.append(ImmoProperty.is_featured.is_(True))
     if agency:
         conds.append(ImmoProperty.partner_id.in_(select(ImmoPartnerProfile.partner_id).where(ImmoPartnerProfile.slug == agency)))
-    total = (await session.execute(select(func.count()).select_from(ImmoProperty).where(*conds))).scalar_one()
-    rows = list((await session.execute(
-        select(ImmoProperty).where(*conds).order_by(SORTS[sort], ImmoProperty.id).limit(limit).offset(offset)
-    )).scalars())
-    return {"items": await hydrate(session, rows), "total": total, "limit": limit, "offset": offset}
+    if (lat is None) != (lng is None):
+        raise HTTPException(422, "lat and lng must be sent together")
+    if lat is None:
+        if sort == "distance":
+            sort = "newest"
+        total = (await session.execute(select(func.count()).select_from(ImmoProperty).where(*conds))).scalar_one()
+        rows = list((await session.execute(
+            select(ImmoProperty).where(*conds).order_by(SORTS[sort], ImmoProperty.id).limit(limit).offset(offset)
+        )).scalars())
+        return {"items": await hydrate(session, rows), "total": total, "limit": limit, "offset": offset}
+
+    dist = _distance_km(lat, lng)
+    conds.append(ImmoProperty.lat.is_not(None))
+    order = (dist, ImmoProperty.id) if sort == "distance" else (SORTS[sort], ImmoProperty.id)
+    near = [*conds, dist <= radius_km]
+    total = (await session.execute(select(func.count()).select_from(ImmoProperty).where(*near))).scalar_one()
+    fallback = total == 0
+    if fallback:  # nothing inside the radius: show the closest listings instead
+        near, order, limit, offset = conds, (dist, ImmoProperty.id), min(limit, 6), 0
+    res = (await session.execute(select(ImmoProperty, dist).where(*near).order_by(*order).limit(limit).offset(offset))).all()
+    items = await hydrate(session, [r[0] for r in res])
+    for it, (p, d) in zip(items, res):
+        it["distance_km"] = round(float(d), 1) if p.show_exact_location else max(0.5, round(float(d) * 2) / 2)
+    return {"items": items, "total": len(items) if fallback else total, "limit": limit, "offset": offset,
+            "nearest_fallback": fallback, "radius_km": radius_km}
+
+
+def _distance_km(lat: float, lng: float):
+    plat, plng = func.radians(ImmoProperty.lat), func.radians(ImmoProperty.lng)
+    rlat, rlng = math.radians(lat), math.radians(lng)
+    a = func.power(func.sin((plat - rlat) / 2), 2) + math.cos(rlat) * func.cos(plat) * func.power(func.sin((plng - rlng) / 2), 2)
+    return 6371.0 * 2 * func.asin(func.sqrt(func.least(1.0, a)))
 
 
 @router.get("/properties/{slug}")

@@ -22,6 +22,7 @@ export const PropertyCard = ({ p, compact }) => {
           {p.availability === "under_offer" ? <span className="rounded-full bg-black/70 px-2.5 py-1 text-[11px] font-semibold text-white">{t("Sous offre", "Under offer")}</span> : null}
         </div>
         {p.is_sample ? <SampleBadge className="absolute right-3 top-3" /> : null}
+        {p.distance_km != null ? <span className="absolute bottom-3 left-3 inline-flex items-center gap-1 rounded-full bg-black/70 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur" data-testid={`immo-card-distance-${p.reference}`}><MapPin size={11} />{p.distance_km < 1 ? `${Math.round(p.distance_km * 1000)} m` : `${String(p.distance_km).replace(".", ",")} km`}</span> : null}
       </div>
       <div className="space-y-1.5 p-4">
         <div className="text-[17px] font-bold" style={{ color: IMMO }} data-testid={`immo-card-price-${p.reference}`}>{priceLabel(p, fr)}</div>
