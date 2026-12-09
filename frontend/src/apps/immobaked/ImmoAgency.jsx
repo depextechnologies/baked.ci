@@ -118,8 +118,8 @@ export function ImmoAgencies() {
   );
 }
 
-function Reviews({ a }) {
-  const { t } = useT();
+function Reviews({ a, onChanged }) {
+  const { fr, t } = useT();
   const { customer, openLogin } = useAuth() || {};
   const [rows, setRows] = useState([]);
   const [rating, setRating] = useState(0);
@@ -129,14 +129,14 @@ function Reviews({ a }) {
   useEffect(() => { load(); }, [a.slug]); // eslint-disable-line react-hooks/exhaustive-deps
   const submit = async () => {
     setMsg("");
-    try { await api.post(`/immo/agencies/${a.slug}/reviews`, { rating, comment }); setMsg(t("Merci pour votre avis !", "Thanks for your review!")); setComment(""); load(); }
+    try { await api.post(`/immo/agencies/${a.slug}/reviews`, { rating, comment }); setMsg(t("Merci pour votre avis !", "Thanks for your review!")); setComment(""); load(); onChanged(); }
     catch (e) { setMsg(e?.response?.data?.detail?.code === "sample_listing" ? t("Les agences d'exemple ne peuvent pas être notées.", "Sample agencies can't be reviewed.") : t("Envoi impossible, réessayez.", "Could not send, try again.")); }
   };
   return (
     <section className="mt-12" data-testid="immo-reviews">
       <div className="mb-4 flex items-center gap-3"><h2 className="text-xl font-bold">{t("Avis clients", "Customer reviews")}</h2><Stars value={a.rating} count={a.review_count} size={15} /></div>
       <div className="rounded-3xl border border-border p-5">
-        {customer ? (
+        {a.is_sample ? <p className="text-sm text-muted-foreground" data-testid="immo-review-sample">{t("Agence d'exemple : les avis sont désactivés.", "Sample agency: reviews are disabled.")}</p> : customer ? (
           <div className="space-y-3" data-testid="immo-review-form">
             <div className="flex gap-1">{[1, 2, 3, 4, 5].map((n) => <button key={n} onClick={() => setRating(n)} data-testid={`immo-review-star-${n}`}><Star size={24} fill={n <= rating ? "#FBBF24" : "none"} color="#FBBF24" /></button>)}</div>
             <textarea rows={2} maxLength={1500} className={`${inp} h-auto py-3`} placeholder={t("Votre expérience (facultatif)", "Your experience (optional)")} value={comment} onChange={(e) => setComment(e.target.value)} data-testid="immo-review-comment" />
@@ -147,7 +147,7 @@ function Reviews({ a }) {
       </div>
       <div className="mt-4 space-y-3">{rows.map((r) => (
         <div key={r.id} className="rounded-2xl border border-border p-4" data-testid={`immo-review-${r.id}`}>
-          <div className="flex items-center gap-2 text-sm"><b>{r.customer_name}</b><span className="flex">{Array.from({ length: r.rating }).map((_, i) => <Star key={i} size={12} fill="#FBBF24" color="#FBBF24" />)}</span><span className="text-xs text-muted-foreground">{new Date(r.created_at).toLocaleDateString()}</span></div>
+          <div className="flex items-center gap-2 text-sm"><b>{r.customer_name}</b><span className="flex">{Array.from({ length: r.rating }).map((_, i) => <Star key={i} size={12} fill="#FBBF24" color="#FBBF24" />)}</span><span className="text-xs text-muted-foreground">{new Date(r.created_at).toLocaleDateString(fr ? "fr-FR" : "en-GB")}</span></div>
           {r.comment ? <p className="mt-1.5 text-sm text-muted-foreground">{r.comment}</p> : null}
         </div>
       ))}</div>
@@ -181,7 +181,7 @@ export function ImmoAgency() {
       <h2 className="mb-4 mt-10 text-xl font-bold">{t(`Annonces (${a.properties.length})`, `Listings (${a.properties.length})`)}</h2>
       {a.properties.length ? <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3" data-testid="immo-agency-listings">{a.properties.map((p) => <PropertyCard key={p.id} p={p} />)}</div>
         : <div className="rounded-2xl border border-dashed border-border p-10 text-center text-muted-foreground" data-testid="immo-agency-empty">{t("Aucune annonce en ligne pour le moment.", "No live listings yet.")}</div>}
-      <Reviews a={a} />
+      <Reviews a={a} onChanged={() => immoApi.agency(slug).then(setA).catch(() => {})} />
       {contact.modal}
     </div>
   );

@@ -51,7 +51,7 @@ export default function OwnerLeadForm() {
   const [err, setErr] = useState("");
   const [done, setDone] = useState(null);
   useEffect(() => { immoApi.taxonomy().then(setTax).catch(() => setTax({ categories: [], locations: [] })); }, []);
-  useEffect(() => { if (customer) setF((c) => ({ ...c, name: c.name || customer.name || "", email: c.email || customer.email || "", phone: c.phone !== "+225" ? c.phone : customer.phone || c.phone })); }, [customer]);
+  useEffect(() => { if (customer) setF((c) => ({ ...c, name: c.name || customer.name || customer.full_name || "", email: c.email || customer.email || "", phone: c.phone !== "+225" ? c.phone : customer.phone || c.phone })); }, [customer]);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
 
   const submit = async (e) => {

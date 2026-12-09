@@ -32,14 +32,14 @@ export function EnquirySheet({ p, agency, visitFirst, lang, onClose }: { p?: Imm
       setErr(tr(lang, 'Indiquez votre nom, un téléphone valide et un message (10 caractères min.).', 'Enter your name, a valid phone and a message (10+ characters).'));
       return;
     }
-    if (visit && date && !DATE_RE.test(date)) { setErr(tr(lang, 'Date au format AAAA-MM-JJ', 'Date must be YYYY-MM-DD')); return; }
+    if (visit && date && (!DATE_RE.test(date) || date < new Date().toISOString().slice(0, 10))) { setErr(tr(lang, 'Date au format AAAA-MM-JJ', 'Date must be YYYY-MM-DD')); return; }
     setBusy(true);
     try {
       await api(p ? `/immo/properties/${p.slug}/enquiries` : `/immo/agencies/${agency!.slug}/enquiries`, { method: 'POST', body: { name: name.trim(), phone: phone.trim(), email: email.trim() || null, message: message.trim(), wants_visit: visit, preferred_date: visit && date ? date : null, source: 'app' } });
       setSent(true);
     } catch (e) {
       const s = e instanceof ApiError ? e.status : 0;
-      setErr(s === 429 ? tr(lang, 'Trop de demandes, réessayez plus tard.', 'Too many requests, try again later.') : tr(lang, 'Envoi impossible, réessayez.', 'Could not send, please try again.'));
+      setErr(s === 422 && visit ? tr(lang, "Choisissez une date valide à partir d'aujourd'hui (AAAA-MM-JJ).", 'Choose a valid date from today (YYYY-MM-DD).') : s === 429 ? tr(lang, 'Trop de demandes, réessayez plus tard.', 'Too many requests, try again later.') : tr(lang, 'Envoi impossible, réessayez.', 'Could not send, please try again.'));
     } finally { setBusy(false); }
   };
 

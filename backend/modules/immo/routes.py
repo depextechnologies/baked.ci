@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from core.db import get_session
 from core.deps import get_optional_customer
-from core.models import ImmoAmenity, ImmoCategory, ImmoEnquiry, ImmoLocation, ImmoPartnerProfile, ImmoProperty
+from core.models import ImmoAmenity, ImmoCategory, ImmoEnquiry, ImmoLocation, ImmoPartnerProfile, ImmoProperty, Partner
 from core.utils.rate_limit import check_rate_limit
 
 from .common import PUBLIC_AVAILABILITY, PUBLIC_STATUSES, category_out, hydrate, location_out, profile_out
@@ -167,7 +167,8 @@ async def agencies(location: Optional[str] = None, category: Optional[str] = Non
     counts = dict((await session.execute(
         select(ImmoProperty.partner_id, func.count()).where(*_public()).group_by(ImmoProperty.partner_id)
     )).all())
-    rows = [a for a in (await session.execute(select(ImmoPartnerProfile).order_by(ImmoPartnerProfile.is_verified.desc(), ImmoPartnerProfile.display_name))).scalars()
+    rows = [a for a in (await session.execute(select(ImmoPartnerProfile).join(Partner, Partner.id == ImmoPartnerProfile.partner_id)
+                                              .where(Partner.is_active.is_(True)).order_by(ImmoPartnerProfile.is_verified.desc(), ImmoPartnerProfile.display_name))).scalars()
             if counts.get(a.partner_id) or (a.is_verified and not a.is_sample)]
     if q:
         rows = [a for a in rows if q.lower() in a.display_name.lower()]

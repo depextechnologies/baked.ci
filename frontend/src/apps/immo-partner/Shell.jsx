@@ -11,14 +11,14 @@ export function Shell({ children }) {
   return (
     <div className="min-h-screen">
       <header className="sticky top-0 z-30 border-b border-white/[0.06] bg-[#0B0910]/80 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-6xl items-center gap-4 px-5 h-16">
+        <div className="mx-auto flex max-w-7xl items-center gap-4 px-5 h-16">
           <img src="/logos/v2/bimmo-dark.png" alt="bIMMO" className="h-8 w-auto" />
           <span className="hidden sm:inline text-xs uppercase tracking-[0.18em] text-white/40">{t("Partenaire", "Partner")}</span>
           <nav className="ml-auto hidden md:flex items-center gap-1">{links.map(([to, I, label, id]) => (
-            <NavLink key={to} end to={to} data-testid={`immo-${id}`} className={({ isActive }) => `inline-flex items-center gap-2 rounded-full px-4 h-9 text-sm transition-colors ${isActive ? "bg-white/[0.08] text-white" : "text-white/60 hover:text-white"}`}><I size={15} />{label}</NavLink>
+            <NavLink key={to} end to={to} data-testid={`immo-${id}`} className={({ isActive }) => `inline-flex items-center gap-2 whitespace-nowrap rounded-full px-3 h-9 text-sm transition-colors ${isActive ? "bg-white/[0.08] text-white" : "text-white/60 hover:text-white"}`}><I size={15} />{label}</NavLink>
           ))}</nav>
           <div className="ml-auto md:ml-2 flex items-center gap-2">
-            <span className="hidden lg:flex items-center gap-1.5 text-sm text-white/70" data-testid="immo-shell-name">{me?.profile?.display_name}{me?.profile?.is_verified ? <BadgeCheck size={15} color={PURPLE} /> : null}</span>
+            <span className="hidden xl:flex max-w-[180px] items-center gap-1.5 truncate whitespace-nowrap text-sm text-white/70" data-testid="immo-shell-name">{me?.profile?.display_name}{me?.profile?.is_verified ? <BadgeCheck size={15} color={PURPLE} /> : null}</span>
             <button onClick={toggleLang} className="text-xs rounded-full border border-white/15 px-3 h-8 text-white/70" data-testid="immo-shell-lang">{t("EN", "FR")}</button>
             <button onClick={logout} className="h-8 w-8 rounded-full border border-white/15 flex items-center justify-center text-white/70 hover:text-white" title={t("Déconnexion", "Sign out")} data-testid="immo-logout"><LogOut size={14} /></button>
           </div>

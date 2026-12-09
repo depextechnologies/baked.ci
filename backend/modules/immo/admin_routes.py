@@ -1,6 +1,9 @@
 """bIMMO Super Admin API (/api/admin/immo): moderation, revisions, taxonomy, locations, partners."""
 from __future__ import annotations
 
+import logging
+import os
+
 from datetime import datetime, timezone
 from typing import Optional
 
@@ -442,12 +445,13 @@ async def assign_owner_lead(lid: str, body: AssignIn, admin: AdminUser = Depends
     if to:
         try:
             from core.mailer import send_email_async
+            portal = os.environ.get("PUBLIC_WEB_ORIGIN") or "https://baked.ci"
             await send_email_async(to=to, subject=f"bIMMO — nouveau propriétaire à contacter ({x.reference})",
                                    html_body=f"<p>Bonjour {prof.display_name},</p><p>BAKED vous a confié une demande de propriétaire "
                                              f"(<b>{x.reference}</b>). Retrouvez ses coordonnées dans votre espace partenaire : "
-                                             f"<a href='https://baked.ci/immo/partner/owner-leads'>baked.ci/immo/partner</a>.</p>")
-        except Exception:  # noqa: BLE001
-            pass
+                                             f"<a href='{portal}/immo/partner/owner-leads'>BAKED partner portal</a>.</p>")
+        except Exception as e:  # noqa: BLE001
+            logging.getLogger(__name__).warning("immo lead assign email failed for %s: %s", x.id, e)
     return {"ok": True}
 
 

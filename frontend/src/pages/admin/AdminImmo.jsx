@@ -128,7 +128,7 @@ function OwnerLeads() {
   const [partners] = useLoad("/admin/immo/partners");
   const [pick, setPick] = useState({});
   const eligible = (partners || []).filter((p) => p.profile?.is_verified && !p.profile?.is_sample && p.is_active !== false);
-  const setStatusFor = (x, st) => { const note = st === "rejected" ? window.prompt("Reason (internal)") : null; act(() => adminApi.post(`/admin/immo/owner-leads/${x.id}/status`, { status: st, note }), "Updated", reload); };
+  const setStatusFor = (x, st) => { const note = st === "rejected" ? window.prompt("Reason (internal)") : null; if (st === "rejected" && note === null) return; act(() => adminApi.post(`/admin/immo/owner-leads/${x.id}/status`, { status: st, note }), "Updated", reload); };
   return (
     <div>
       <div className="flex flex-wrap gap-2 mb-4">{LEAD_FILTERS.map(([k, l]) => <button key={k} data-testid={`immo-lead-filter-${k}`} onClick={() => setStatus(k)} className={`text-xs rounded-full px-3 py-1.5 border ${status === k ? "text-white border-transparent" : "border-border"}`} style={status === k ? { background: PURPLE } : undefined}>{l}</button>)}</div>

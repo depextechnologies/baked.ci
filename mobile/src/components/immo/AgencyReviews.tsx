@@ -29,7 +29,7 @@ export function AgencyReviews({ a, lang, onChanged }: { a: ImmoAgency; lang: str
   return (
     <View style={{ gap: 10, paddingHorizontal: 16, paddingTop: 8 }} testID="immo-reviews">
       <AppText weight="bold" size={17}>{tr(lang, 'Avis clients', 'Customer reviews')}</AppText>
-      {isAuthed ? (
+      {a.is_sample ? <AppText size={13} color={colors.textMuted} testID="immo-review-sample">{tr(lang, "Agence d'exemple : les avis sont désactivés.", 'Sample agency: reviews are disabled.')}</AppText> : isAuthed ? (
         <View style={styles.box} testID="immo-review-form">
           <View style={{ flexDirection: 'row', gap: 6 }}>{[1, 2, 3, 4, 5].map((n) => <Touchable key={n} onPress={() => setRating(n)} testID={`immo-review-star-${n}`} hitSlop={4}><Star size={26} color="#FBBF24" fill={n <= rating ? '#FBBF24' : 'transparent'} /></Touchable>)}</View>
           <TextInput value={comment} onChangeText={setComment} placeholder={tr(lang, 'Votre expérience (facultatif)', 'Your experience (optional)')} placeholderTextColor={colors.textMuted} multiline style={styles.input} testID="immo-review-comment" />

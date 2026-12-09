@@ -14,7 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from core.db import get_session
 from core.deps import get_current_customer, get_optional_customer
 from core.models import (
-    ImmoAgencyReview, ImmoCategory, ImmoContactEvent, ImmoEnquiry, ImmoLocation, ImmoOwnerLead, ImmoPartnerProfile, ImmoProperty,
+    ImmoAgencyReview, ImmoCategory, ImmoContactEvent, ImmoEnquiry, ImmoLocation, ImmoOwnerLead, ImmoPartnerProfile, ImmoProperty, Partner,
 )
 from core.providers import object_storage as storage
 from core.utils.rate_limit import check_rate_limit
@@ -115,7 +115,7 @@ async def create_owner_lead(body: OwnerLeadIn, request: Request, session: AsyncS
     loc = await session.get(ImmoLocation, body.location_id)
     if not cat or not cat.is_active:
         raise HTTPException(422, {"code": "invalid_category", "message": "Choose a property type"})
-    if not loc or not loc.is_active:
+    if not loc or not loc.is_active or loc.level not in ("commune", "neighbourhood"):
         raise HTTPException(422, {"code": "invalid_location", "message": "Choose a commune or neighbourhood"})
     if any(not u.startswith(MEDIA_PREFIX + _owner_dir()) for u in body.images):
         raise HTTPException(422, {"code": "invalid_image", "message": "Photos must be uploaded with the form"})
@@ -135,7 +135,8 @@ async def my_owner_leads(customer=Depends(get_current_customer), session: AsyncS
 
 # ── Agency reviews, enquiries, contact taps ──────────────────────────────────
 async def _agency(session: AsyncSession, slug: str) -> ImmoPartnerProfile:
-    a = (await session.execute(select(ImmoPartnerProfile).where(ImmoPartnerProfile.slug == slug))).scalar_one_or_none()
+    a = (await session.execute(select(ImmoPartnerProfile).join(Partner, Partner.id == ImmoPartnerProfile.partner_id)
+                               .where(ImmoPartnerProfile.slug == slug, Partner.is_active.is_(True)))).scalar_one_or_none()
     if not a:
         raise HTTPException(404, "Agency not found")
     return a
@@ -146,8 +147,7 @@ async def agency_reviews(slug: str, session: AsyncSession = Depends(get_session)
     a = await _agency(session, slug)
     rows = (await session.execute(select(ImmoAgencyReview).where(ImmoAgencyReview.partner_id == a.partner_id, ImmoAgencyReview.status == "published")
                                   .order_by(ImmoAgencyReview.created_at.desc()).limit(50))).scalars()
-    return [{"id": r.id, "customer_name": r.customer_name, "rating": r.rating, "comment": r.comment, "created_at": r.created_at.isoformat(),
-             "customer_id": r.customer_id} for r in rows]
+    return [{"id": r.id, "customer_name": r.customer_name, "rating": r.rating, "comment": r.comment, "created_at": r.created_at.isoformat()} for r in rows]
 
 
 class ReviewIn(BaseModel):

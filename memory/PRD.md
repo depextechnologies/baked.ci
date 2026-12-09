@@ -2050,3 +2050,14 @@ All 8 slices (Foundation → Catalogue → Attributes → Seller Portal → Admi
 - Web: LocationSearch (Google Places autocomplete + Près de moi geolocation) on /immo hero and /immo/search, radius chips 1/3/5/10/20, distance badges, fallback note, map centred on place. ImmoMapsProvider (places+geocoding) wraps immo pages.
 - App: NearbyPicker on bIMMO home + search, radius chips, distance badges, fallback note, map centre marker, 'Plus proches' sort when a place is set.
 - Tests: backend/tests/test_immo_nearby_search.py (12).
+
+## 2026-12-09 — bIMMO "List your property" + owner journey + agency directory — COMPLETE (iteration 146 + fixes)
+- Web hero now max-w-7xl (same as other modules) with "Publier mon bien" button top-right → /immo/list-property (Owner / Broker / Agency; broker & agency → /immo/partner/register?kind=…).
+- Owner: /immo/owner → (1) /immo/owner/submit form (ImmoOwnerLead, photos via /api/immo/owner-leads/uploads, ref PRO-XXXXXX, never public) (2) /immo/agencies directory.
+- Tracking: /profile/property-requests (web) & app /immo/my-requests (profile tab row). GET /api/immo/owner-leads/mine.
+- Super Admin: Owner requests tab (assign to verified non-sample partner → status assigned + best-effort email, decline/close), Reviews tab (hide/publish), dashboard stat.
+- Partner portal: Propriétaires page (status in_progress/listed/closed + note), dashboard owners/taps/rating, profile service areas & specialities; enquiries inbox handles agency-level messages/appointments.
+- Directory: filters location/category/q, rating & reviews (1 per customer, upsert; no samples), service areas, Call/WhatsApp tap tracking (ImmoContactEvent), Message & Appointment (POST /api/immo/agencies/{slug}/enquiries). Suspended partners hidden.
+- App: list-property, owner, owner-submit (image picker), agencies, agency screen w/ reviews+actions, my-requests.
+- Migration 0080. Tests: backend/tests/test_immo_owner_leads.py; all immo suites 125 passed (-n0).
+- Optional env PUBLIC_WEB_ORIGIN for assignment email link (defaults to https://baked.ci).
