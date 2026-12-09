@@ -4,7 +4,7 @@ import { toast } from "sonner";
 
 import { PURPLE, errMsg, immoApi, img, t } from "./api";
 import { useImmoPartner } from "./ImmoPartnerApp";
-import { Btn, Card, Field, inputCls } from "./ui";
+import { Btn, Card, Chip, Field, inputCls } from "./ui";
 
 const KEYS = ["display_name", "phone", "whatsapp", "email", "address_text", "licence_number", "bio_fr", "bio_en", "logo"];
 
@@ -14,7 +14,10 @@ export default function ProfilePage() {
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
   const file = useRef(null);
-  useEffect(() => { if (me) setF(Object.fromEntries(KEYS.map((k) => [k, me.profile[k] || ""]))); }, [me]);
+  useEffect(() => { if (me) setF({ ...Object.fromEntries(KEYS.map((k) => [k, me.profile[k] || ""])), service_areas: me.profile.service_areas || [], specializations: me.profile.specializations || [] }); }, [me]);
+  const [tax, setTax] = useState(null);
+  useEffect(() => { Promise.all([immoApi.get("/immo/locations"), immoApi.get("/immo/categories")]).then(([l, c]) => setTax({ communes: l.data.filter((x) => x.level === "commune"), categories: c.data })).catch(() => {}); }, []);
+  const toggle = (k, v) => setF((c) => ({ ...c, [k]: c[k].includes(v) ? c[k].filter((x) => x !== v) : [...c[k], v] }));
   if (!f) return <Loader2 className="animate-spin" />;
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
 
@@ -29,7 +32,7 @@ export default function ProfilePage() {
   const save = async (e) => {
     e.preventDefault(); setBusy(true);
     try {
-      await immoApi.put("/immo/partner/profile", Object.fromEntries(KEYS.map((k) => [k, f[k] || null])));
+      await immoApi.put("/immo/partner/profile", { ...Object.fromEntries(KEYS.map((k) => [k, f[k] || null])), service_areas: f.service_areas, specializations: f.specializations });
       await reload(); toast.success(t("Profil enregistré", "Profile saved"));
     } catch (e2) { toast.error(errMsg(e2)); } finally { setBusy(false); }
   };
@@ -61,6 +64,13 @@ export default function ProfilePage() {
         <Field label={t("Présentation (FR)", "About (FR)")} className="sm:col-span-2"><textarea rows={4} maxLength={2000} className={`${inputCls} h-auto py-3`} value={f.bio_fr} onChange={set("bio_fr")} data-testid="immo-profile-bio-fr" /></Field>
         <Field label={t("Présentation (EN)", "About (EN)")} className="sm:col-span-2"><textarea rows={3} maxLength={2000} className={`${inputCls} h-auto py-3`} value={f.bio_en} onChange={set("bio_en")} data-testid="immo-profile-bio-en" /></Field>
       </Card>
+      {tax ? <Card className="space-y-5" data-testid="immo-profile-areas">
+        <div><div className="mb-2 text-[11px] font-medium uppercase tracking-[0.14em] text-white/50">{t("Zones couvertes", "Service areas")}</div>
+          <div className="flex flex-wrap gap-2">{tax.communes.map((c) => <Chip key={c.slug} active={f.service_areas.includes(c.slug)} onClick={() => toggle("service_areas", c.slug)} data-testid={`immo-profile-area-${c.slug}`}>{c.name}</Chip>)}</div></div>
+        <div><div className="mb-2 text-[11px] font-medium uppercase tracking-[0.14em] text-white/50">{t("Spécialités", "Specialities")}</div>
+          <div className="flex flex-wrap gap-2">{tax.categories.map((c) => <Chip key={c.slug} active={f.specializations.includes(c.slug)} onClick={() => toggle("specializations", c.slug)} data-testid={`immo-profile-spec-${c.slug}`}>{t(c.name_fr, c.name_en)}</Chip>)}</div></div>
+        <p className="text-xs text-white/40">{t("Aide les propriétaires à vous trouver dans l'annuaire des agences.", "Helps owners find you in the agency directory.")}</p>
+      </Card> : null}
       <div className="flex justify-end"><Btn type="submit" busy={busy} data-testid="immo-profile-save">{t("Enregistrer", "Save")}</Btn></div>
     </form>
   );

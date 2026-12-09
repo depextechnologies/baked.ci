@@ -14,12 +14,13 @@ function Field(props: React.ComponentProps<typeof TextInput> & { testID: string 
   return <TextInput placeholderTextColor={colors.textMuted} {...props} style={[styles.input, props.multiline && { height: 110, textAlignVertical: 'top', paddingTop: 12 }]} />;
 }
 
-export function EnquirySheet({ p, lang, onClose }: { p: ImmoProperty; lang: string; onClose: () => void }) {
+export function EnquirySheet({ p, agency, visitFirst, lang, onClose }: { p?: ImmoProperty; agency?: { slug: string; display_name: string }; visitFirst?: boolean; lang: string; onClose: () => void }) {
+  const name0 = agency?.display_name || p?.agency?.display_name;
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('+225');
   const [email, setEmail] = useState('');
-  const [message, setMessage] = useState(tr(lang, `Bonjour, je suis intéressé(e) par votre annonce ${p.reference}. Est-elle toujours disponible ?`, `Hello, I'm interested in your listing ${p.reference}. Is it still available?`));
-  const [visit, setVisit] = useState(false);
+  const [message, setMessage] = useState(p ? tr(lang, `Bonjour, je suis intéressé(e) par votre annonce ${p.reference}. Est-elle toujours disponible ?`, `Hello, I'm interested in your listing ${p.reference}. Is it still available?`) : visitFirst ? tr(lang, 'Bonjour, je souhaite prendre rendez-vous pour parler de mon bien.', "Hello, I'd like to book an appointment to discuss my property.") : tr(lang, 'Bonjour, je souhaite des informations.', "Hello, I'd like some information."));
+  const [visit, setVisit] = useState(!!visitFirst);
   const [date, setDate] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
@@ -34,7 +35,7 @@ export function EnquirySheet({ p, lang, onClose }: { p: ImmoProperty; lang: stri
     if (visit && date && !DATE_RE.test(date)) { setErr(tr(lang, 'Date au format AAAA-MM-JJ', 'Date must be YYYY-MM-DD')); return; }
     setBusy(true);
     try {
-      await api(`/immo/properties/${p.slug}/enquiries`, { method: 'POST', body: { name: name.trim(), phone: phone.trim(), email: email.trim() || null, message: message.trim(), wants_visit: visit, preferred_date: visit && date ? date : null, source: 'app' } });
+      await api(p ? `/immo/properties/${p.slug}/enquiries` : `/immo/agencies/${agency!.slug}/enquiries`, { method: 'POST', body: { name: name.trim(), phone: phone.trim(), email: email.trim() || null, message: message.trim(), wants_visit: visit, preferred_date: visit && date ? date : null, source: 'app' } });
       setSent(true);
     } catch (e) {
       const s = e instanceof ApiError ? e.status : 0;
@@ -47,14 +48,14 @@ export function EnquirySheet({ p, lang, onClose }: { p: ImmoProperty; lang: stri
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.backdrop}>
         <View style={styles.sheet} testID="immo-enquiry-sheet">
           <View style={styles.head}>
-            <AppText weight="bold" size={18}>{tr(lang, 'Envoyer un message', 'Send a message')}</AppText>
+            <AppText weight="bold" size={18}>{visitFirst ? tr(lang, 'Prendre rendez-vous', 'Book an appointment') : tr(lang, 'Envoyer un message', 'Send a message')}</AppText>
             <Touchable onPress={onClose} testID="immo-enquiry-close" style={styles.close}><X size={18} color={colors.text} /></Touchable>
           </View>
           {sent ? (
             <View style={styles.done} testID="immo-enquiry-success">
               <CheckCircle2 size={44} color={IMMO_COLOR} />
               <AppText weight="bold" size={17}>{tr(lang, 'Message envoyé', 'Message sent')}</AppText>
-              <AppText size={13} color={colors.textMuted} style={{ textAlign: 'center' }}>{tr(lang, `${p.agency?.display_name || "L'agence"} vous recontactera rapidement.`, `${p.agency?.display_name || 'The agency'} will get back to you soon.`)}</AppText>
+              <AppText size={13} color={colors.textMuted} style={{ textAlign: 'center' }}>{tr(lang, `${name0 || "L'agence"} vous recontactera rapidement.`, `${name0 || 'The agency'} will get back to you soon.`)}</AppText>
               <View style={{ alignSelf: 'stretch', marginTop: 12 }}><Button label={tr(lang, 'Fermer', 'Close')} onPress={onClose} testID="immo-enquiry-done" /></View>
             </View>
           ) : (

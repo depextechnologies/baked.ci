@@ -3,7 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, BadgeCheck, Bath, BedDouble, Check, ChevronLeft, ChevronRight, Hash, Loader2, MapPin, MessageCircle, Phone, Ruler, Share2, ShieldAlert, Sofa } from "lucide-react";
 import { toast } from "sonner";
 
-import { IMMO, immoApi, img, pick, priceLabel, useT, waLink } from "./immo";
+import { IMMO, immoApi, img, pick, priceLabel, track, useT, waLink } from "./immo";
 import { PropertyCard, SampleBadge } from "./PropertyCard";
 import { ImmoAreaMap, ImmoMapsProvider } from "./ImmoMap";
 import EnquiryForm from "./EnquiryForm";
@@ -61,8 +61,8 @@ function ContactCard({ p }) {
         <div className="min-w-0"><div className="flex items-center gap-1 font-semibold leading-snug"><span className="line-clamp-2">{a.display_name}</span>{a.is_verified ? <BadgeCheck size={15} color={IMMO} /> : null}</div><div className="text-xs text-muted-foreground">{a.kind === "broker" ? t("Courtier", "Broker") : t("Agence", "Agency")} · {t("Voir le profil", "View profile")}</div></div>
       </Link>
       <div className="grid grid-cols-2 gap-2">
-        <a href={phone ? `tel:${phone}` : undefined} className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-border text-sm font-semibold" data-testid="immo-call-btn"><Phone size={15} />{t("Appeler", "Call")}</a>
-        <a href={waLink(a.whatsapp || phone, msg)} target="_blank" rel="noreferrer" className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-[#25D366] text-sm font-semibold text-white" data-testid="immo-whatsapp-btn"><MessageCircle size={15} />WhatsApp</a>
+        <a href={phone ? `tel:${phone}` : undefined} onClick={() => track("call", { property: p.slug })} className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-border text-sm font-semibold" data-testid="immo-call-btn"><Phone size={15} />{t("Appeler", "Call")}</a>
+        <a href={waLink(a.whatsapp || phone, msg)} onClick={() => track("whatsapp", { property: p.slug })} target="_blank" rel="noreferrer" className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-[#25D366] text-sm font-semibold text-white" data-testid="immo-whatsapp-btn"><MessageCircle size={15} />WhatsApp</a>
       </div>
       <div className="border-t border-border pt-4"><EnquiryForm p={p} /></div>
       <div className="flex gap-2 rounded-2xl bg-muted/60 p-3 text-xs text-muted-foreground"><ShieldAlert size={15} className="shrink-0" />{t("Ne versez jamais d'argent avant d'avoir visité le bien et vérifié les documents.", "Never pay any money before visiting the property and checking the documents.")}</div>
@@ -96,7 +96,7 @@ function PropertyPage() {
     }).catch(() => setMissing(true));
   }, [slug]);
 
-  if (missing) return <div className="mx-auto max-w-[1100px] px-4 py-24 text-center" data-testid="immo-property-missing"><div className="text-2xl font-bold">{t("Annonce introuvable", "Listing not found")}</div><Link to="/immo/search" className="mt-4 inline-block font-semibold" style={{ color: IMMO }}>{t("Voir les autres biens", "Browse other properties")}</Link></div>;
+  if (missing) return <div className="mx-auto max-w-7xl px-4 py-24 text-center" data-testid="immo-property-missing"><div className="text-2xl font-bold">{t("Annonce introuvable", "Listing not found")}</div><Link to="/immo/search" className="mt-4 inline-block font-semibold" style={{ color: IMMO }}>{t("Voir les autres biens", "Browse other properties")}</Link></div>;
   if (!p) return <div className="flex justify-center py-32"><Loader2 className="animate-spin" /></div>;
 
   const share = async () => {
@@ -105,7 +105,7 @@ function PropertyPage() {
   const desc = fr ? p.description_fr : p.description_en || p.description_fr;
 
   return (
-    <div className="mx-auto max-w-[1100px] px-4 pb-24 pt-4 sm:px-6 sm:pt-6" data-testid="immo-property">
+    <div className="mx-auto max-w-7xl px-4 pb-24 pt-4 sm:px-6 sm:pt-6" data-testid="immo-property">
       <div className="mb-4 flex items-center justify-between">
         <Link to="/immo/search" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground" data-testid="immo-property-back"><ArrowLeft size={15} />{t("Résultats", "Results")}</Link>
         <button onClick={share} className="inline-flex items-center gap-1.5 rounded-full border border-border px-3.5 py-1.5 text-sm" data-testid="immo-share-btn"><Share2 size={14} />{t("Partager", "Share")}</button>

@@ -7,7 +7,8 @@ import { Chip } from "./ui";
 
 const ST = { new: ["Nouveau", "New", "bg-[#A659FF]/20 text-[#CDA8FF]"], contacted: ["Contacté", "Contacted", "bg-emerald-500/15 text-emerald-300"], closed: ["Clôturé", "Closed", "bg-zinc-500/15 text-zinc-400"] };
 
-function EnquiryRow({ e, onStatus }) {
+function EnquiryRow({ e: raw, onStatus }) {
+  const e = { ...raw, property: raw.property || { reference: t("Agence", "Agency"), title_fr: raw.wants_visit ? t("Demande de rendez-vous", "Appointment request") : t("Message direct", "Direct message"), image: null } };
   const digits = e.phone.replace(/\D/g, "");
   const wa = `https://wa.me/${digits.length === 10 ? `225${digits}` : digits}?text=${encodeURIComponent(t(`Bonjour ${e.name}, suite à votre demande sur bIMMO (${e.property.reference})…`, `Hello ${e.name}, following your bIMMO enquiry (${e.property.reference})…`))}`;
   return (

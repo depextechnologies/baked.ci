@@ -27,6 +27,9 @@ import ImmoHome from "@/apps/immobaked/ImmoHome";
 import ImmoSearch from "@/apps/immobaked/ImmoSearch";
 import ImmoProperty from "@/apps/immobaked/ImmoProperty";
 import { ImmoAgencies, ImmoAgency } from "@/apps/immobaked/ImmoAgency";
+import { ListPropertyChooser, OwnerOptions } from "@/apps/immobaked/ListProperty";
+import OwnerLeadForm from "@/apps/immobaked/OwnerLeadForm";
+import MyPropertyRequests from "@/apps/immobaked/MyPropertyRequests";
 import { FoodHome } from "@/apps/foodbaked/pages/FoodHome";
 import { FoodDiscoveryPage } from "@/apps/foodbaked/pages/FoodDiscoveryPage";
 import { FoodSearchResultsPage } from "@/apps/foodbaked/pages/FoodSearchResultsPage";
@@ -171,6 +174,7 @@ const DesktopCustomerShell = () => (
       <Route path="/profile/help" element={<DesktopProfileShell><MobileHelpSupport /></DesktopProfileShell>} />
       <Route path="/profile/activities" element={<DesktopProfileShell><MobileActivities /></DesktopProfileShell>} />
       <Route path="/profile/returns" element={<DesktopProfileShell><MyReturnsPage /></DesktopProfileShell>} />
+      <Route path="/profile/property-requests" element={<DesktopProfileShell><MyPropertyRequests /></DesktopProfileShell>} />
       <Route path="/profile/rewards" element={<DesktopProfileShell><MobileRewards /></DesktopProfileShell>} />
       <Route path="/profile/refer" element={<DesktopProfileShell><MobileRefer /></DesktopProfileShell>} />
       <Route path="/food" element={<FoodHome />} />
@@ -220,6 +224,9 @@ const DesktopCustomerShell = () => (
       <Route path="/immo/property/:slug" element={<ImmoProperty />} />
       <Route path="/immo/agencies" element={<ImmoAgencies />} />
       <Route path="/immo/agency/:slug" element={<ImmoAgency />} />
+      <Route path="/immo/list-property" element={<ListPropertyChooser />} />
+      <Route path="/immo/owner" element={<OwnerOptions />} />
+      <Route path="/immo/owner/submit" element={<OwnerLeadForm />} />
       <Route path="/privacy" element={<PrivacyPolicy />} />
       <Route path="/confidentialite" element={<PrivacyPolicy />} />
       <Route path="/terms" element={<TermsOfService />} />
@@ -274,6 +281,7 @@ const MobileCustomerShell = () => (
       <Route path="/profile/help" element={<MobileHelpSupport />} />
       <Route path="/profile/activities" element={<MobileActivities />} />
       <Route path="/profile/returns" element={<MyReturnsPage />} />
+      <Route path="/profile/property-requests" element={<MyPropertyRequests />} />
       <Route path="/profile/rewards" element={<MobileRewards />} />
       <Route path="/profile/refer" element={<MobileRefer />} />
       <Route path="/food" element={<FoodHome />} />
@@ -323,6 +331,9 @@ const MobileCustomerShell = () => (
       <Route path="/immo/property/:slug" element={<ImmoProperty />} />
       <Route path="/immo/agencies" element={<ImmoAgencies />} />
       <Route path="/immo/agency/:slug" element={<ImmoAgency />} />
+      <Route path="/immo/list-property" element={<ListPropertyChooser />} />
+      <Route path="/immo/owner" element={<OwnerOptions />} />
+      <Route path="/immo/owner/submit" element={<OwnerLeadForm />} />
       <Route path="/privacy" element={<PrivacyPolicy />} />
       <Route path="/confidentialite" element={<PrivacyPolicy />} />
       <Route path="/terms" element={<TermsOfService />} />

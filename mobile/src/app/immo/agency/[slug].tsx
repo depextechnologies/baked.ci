@@ -5,6 +5,8 @@ import { FlatList, Linking, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 
+import { AgencyActions, Rating } from '@/components/immo/AgencyBits';
+import { AgencyReviews } from '@/components/immo/AgencyReviews';
 import { PropertyCard } from '@/components/immo/PropertyCard';
 import { AppText } from '@/components/ui/AppText';
 import { Button, Touchable } from '@/components/ui/Button';
@@ -19,8 +21,6 @@ type AgencyDetail = ImmoAgency & { address_text?: string | null; is_sample?: boo
 
 function Header({ a, lang }: { a: AgencyDetail; lang: string }) {
   const bio = (lang === 'en' && a.bio_en) || a.bio_fr;
-  const waRaw = (a.whatsapp || a.phone || '').replace(/\D/g, '');
-  const wa = waRaw.length === 10 ? `225${waRaw}` : waRaw;
   return (
     <View style={styles.head}>
       <View style={styles.row}>
@@ -32,10 +32,9 @@ function Header({ a, lang }: { a: AgencyDetail; lang: string }) {
         </View>
       </View>
       {bio ? <AppText size={13} color={colors.textSoft} style={{ lineHeight: 19 }}>{bio}</AppText> : null}
-      <View style={styles.row}>
-        {a.phone ? <View style={{ flex: 1 }}><Button label={tr(lang, 'Appeler', 'Call')} variant="secondary" icon={<Phone size={16} color={colors.text} />} onPress={() => Linking.openURL(`tel:${a.phone?.replace(/\s/g, '')}`)} testID="immo-agency-call" /></View> : null}
-        {wa ? <View style={{ flex: 1 }}><Button label="WhatsApp" color="#25D366" textColor="#fff" icon={<MessageCircle size={16} color="#fff" />} onPress={() => Linking.openURL(`https://wa.me/${wa}`)} testID="immo-agency-whatsapp" /></View> : null}
-      </View>
+      {a.service_areas?.length ? <AppText size={12} color={colors.textMuted} testID="immo-agency-areas">{tr(lang, 'Zones : ', 'Areas: ')}{a.service_areas.map((x) => x.name).join(', ')}</AppText> : null}
+      <Rating a={a} lang={lang} />
+      <AgencyActions a={a} lang={lang} />
       <AppText weight="bold" size={17} style={{ marginTop: 8 }}>{tr(lang, `Annonces (${a.properties.length})`, `Listings (${a.properties.length})`)}</AppText>
     </View>
   );
@@ -58,6 +57,7 @@ export default function AgencyScreen() {
           ListHeaderComponent={<Header a={data} lang={lang} />}
           renderItem={({ item }) => <View style={{ paddingHorizontal: 16, marginBottom: 14 }}><PropertyCard p={item} testID={`immo-agency-prop-${item.reference}`} /></View>}
           ListEmptyComponent={<AppText color={colors.textMuted} style={{ textAlign: 'center', padding: 24 }} testID="immo-agency-empty">{tr(lang, 'Aucune annonce en ligne pour le moment.', 'No live listings yet.')}</AppText>}
+          ListFooterComponent={<AgencyReviews a={data} lang={lang} onChanged={reload} />}
           contentContainerStyle={{ paddingBottom: 40 }}
           initialNumToRender={4}
           windowSize={5}

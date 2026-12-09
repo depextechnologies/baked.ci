@@ -37,5 +37,7 @@ export const immoApi = {
   enquire: (slug, body) => api.post(`/immo/properties/${slug}/enquiries`, body).then((r) => r.data),
 };
 
+export const track = (kind, target) => { api.post("/immo/track", { kind, ...target, source: "web" }).catch(() => {}); };
+
 export const waNumber = (phone) => { const d = String(phone || "").replace(/\D/g, ""); return d.length === 10 ? `225${d}` : d; };
 export const waLink = (phone, text) => `https://wa.me/${waNumber(phone)}?text=${encodeURIComponent(text)}`;

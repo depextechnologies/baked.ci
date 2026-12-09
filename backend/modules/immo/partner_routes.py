@@ -7,7 +7,7 @@ import uuid
 
 import jwt
 from PIL import Image
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, File, Header, HTTPException, Request, Response, UploadFile
@@ -18,7 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from core.providers import object_storage as storage
 from core.db import get_session
 from core.models import (
-    ImmoAmenity, ImmoCategory, ImmoEnquiry, ImmoLocation, ImmoPartnerProfile, ImmoProperty, ImmoPropertyRevision,
+    ImmoAgencyReview, ImmoAmenity, ImmoCategory, ImmoContactEvent, ImmoEnquiry, ImmoOwnerLead, ImmoLocation, ImmoPartnerProfile, ImmoProperty, ImmoPropertyRevision,
     Partner, PartnerApplication,
 )
 from core.models.immo import IMMO_REVIEWED_FIELDS
@@ -155,7 +155,7 @@ async def _profile(session: AsyncSession, pt: Partner) -> ImmoPartnerProfile:
 async def me(pt: Partner = Depends(get_immo_partner), session: AsyncSession = Depends(get_session)):
     prof = await _profile(session, pt)
     return {"partner": {"id": pt.id, "business_name": pt.business_name, "owner_name": pt.owner_name, "owner_email": pt.owner_email,
-                        "owner_phone": pt.owner_phone}, "profile": {**profile_out(prof), "licence_number": prof.licence_number}}
+                        "owner_phone": pt.owner_phone}, "profile": {**profile_out(prof), "licence_number": prof.licence_number, "service_areas": prof.service_areas or [], "specializations": prof.specializations or []}}
 
 
 class ProfileIn(BaseModel):
@@ -168,6 +168,8 @@ class ProfileIn(BaseModel):
     address_text: Optional[str] = Field(None, max_length=300)
     licence_number: Optional[str] = Field(None, max_length=80)
     logo: Optional[str] = Field(None, max_length=500)
+    service_areas: list[str] = Field(default_factory=list, max_length=30)
+    specializations: list[str] = Field(default_factory=list, max_length=20)
 
 
 @router.put("/profile")
@@ -175,6 +177,10 @@ async def update_profile(body: ProfileIn, pt: Partner = Depends(get_immo_partner
     prof = await _profile(session, pt)
     if body.logo and not body.logo.startswith(MEDIA_PREFIX + _media_dir(pt.id)):
         raise HTTPException(422, "Logo must be uploaded through the portal")
+    locs = {s for (s,) in (await session.execute(select(ImmoLocation.slug).where(ImmoLocation.is_active.is_(True)))).all()}
+    cats = {s for (s,) in (await session.execute(select(ImmoCategory.slug).where(ImmoCategory.is_active.is_(True)))).all()}
+    if set(body.service_areas) - locs or set(body.specializations) - cats:
+        raise HTTPException(422, {"code": "invalid_area", "message": "Unknown service area or speciality"})
     for k, v in body.model_dump().items():
         setattr(prof, k, v)
     await session.commit()
@@ -191,7 +197,43 @@ async def dashboard(pt: Partner = Depends(get_immo_partner), session: AsyncSessi
         ImmoPropertyRevision.partner_id == pt.id, ImmoPropertyRevision.status == "pending"))).scalar_one()
     new_enq = (await session.execute(select(func.count()).select_from(ImmoEnquiry).where(
         ImmoEnquiry.partner_id == pt.id, ImmoEnquiry.status == "new"))).scalar_one()
-    return {"by_status": by_status, "by_availability": by_avail, "views": int(views), "pending_revisions": revs, "new_enquiries": new_enq}
+    leads = (await session.execute(select(func.count()).select_from(ImmoOwnerLead).where(
+        ImmoOwnerLead.assigned_partner_id == pt.id, ImmoOwnerLead.status == "assigned"))).scalar_one()
+    taps = dict((await session.execute(select(ImmoContactEvent.kind, func.count()).where(
+        ImmoContactEvent.partner_id == pt.id, ImmoContactEvent.created_at >= now() - timedelta(days=30)).group_by(ImmoContactEvent.kind))).all())
+    rating = (await session.execute(select(func.avg(ImmoAgencyReview.rating), func.count()).where(
+        ImmoAgencyReview.partner_id == pt.id, ImmoAgencyReview.status == "published"))).one()
+    return {"by_status": by_status, "by_availability": by_avail, "views": int(views), "pending_revisions": revs, "new_enquiries": new_enq,
+            "new_owner_leads": leads, "contact_taps_30d": taps, "rating": round(float(rating[0]), 1) if rating[0] else None, "review_count": rating[1]}
+
+
+@router.get("/owner-leads")
+async def partner_owner_leads(pt: Partner = Depends(get_immo_partner), session: AsyncSession = Depends(get_session)):
+    from .owner_routes import hydrate_leads
+    rows = list((await session.execute(select(ImmoOwnerLead).where(ImmoOwnerLead.assigned_partner_id == pt.id)
+                                       .order_by(ImmoOwnerLead.assigned_at.desc()))).scalars())
+    out = await hydrate_leads(session, rows)
+    for o in out:
+        o.pop("admin_note", None)
+        o.pop("customer_id", None)
+    return out
+
+
+class LeadStatusIn(BaseModel):
+    status: Literal["in_progress", "listed", "closed"]
+    note: Optional[str] = Field(None, max_length=1000)
+
+
+@router.post("/owner-leads/{lid}/status")
+async def partner_lead_status(lid: str, body: LeadStatusIn, pt: Partner = Depends(get_immo_partner), session: AsyncSession = Depends(get_session)):
+    x = await session.get(ImmoOwnerLead, lid)
+    if not x or x.assigned_partner_id != pt.id:
+        raise HTTPException(404, "Lead not found")
+    x.status = body.status
+    if body.note is not None:
+        x.partner_note = body.note.strip() or None
+    await session.commit()
+    return {"ok": True, "status": x.status}
 
 
 @router.get("/enquiries")
@@ -199,11 +241,11 @@ async def enquiries(status: Optional[str] = None, pt: Partner = Depends(get_immo
     conds = [ImmoEnquiry.partner_id == pt.id]
     if status:
         conds.append(ImmoEnquiry.status == status)
-    rows = (await session.execute(select(ImmoEnquiry, ImmoProperty).join(ImmoProperty, ImmoProperty.id == ImmoEnquiry.property_id)
+    rows = (await session.execute(select(ImmoEnquiry, ImmoProperty).outerjoin(ImmoProperty, ImmoProperty.id == ImmoEnquiry.property_id)
                                   .where(*conds).order_by(ImmoEnquiry.created_at.desc()).limit(200))).all()
     return [{"id": e.id, "name": e.name, "phone": e.phone, "email": e.email, "message": e.message, "wants_visit": e.wants_visit,
              "preferred_date": e.preferred_date, "status": e.status, "source": e.source, "created_at": e.created_at.isoformat(),
-             "property": {"id": p.id, "reference": p.reference, "title_fr": p.title_fr, "image": (p.images or [None])[0]}} for e, p in rows]
+             "property": {"id": p.id, "reference": p.reference, "title_fr": p.title_fr, "image": (p.images or [None])[0]} if p else None} for e, p in rows]
 
 
 class EnquiryStatusIn(BaseModel):

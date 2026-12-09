@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { Search } from 'lucide-react-native';
+import { PlusCircle, Search } from 'lucide-react-native';
 import React, { useState } from 'react';
 import { FlatList, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
@@ -57,6 +57,9 @@ export function ImmoHome() {
           <ModuleLogo module="immo" size={32} testID="module-header-logo" />
         </Touchable>
         <View style={{ flex: 1 }} />
+        <Touchable testID="immo-list-property-btn" onPress={() => router.push('/immo/list-property')} style={styles.listBtn}>
+          <PlusCircle size={15} color={IMMO_COLOR} /><AppText size={12} weight="bold">{tr(lang, 'Publier mon bien', 'List your property')}</AppText>
+        </Touchable>
         <BellButton unread={unread} />
       </View>
 
@@ -114,6 +117,7 @@ export function ImmoHome() {
 }
 
 const styles = themed(() => StyleSheet.create({
+  listBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 12, marginRight: 8, borderRadius: 999, borderWidth: 1, borderColor: hexA(IMMO_COLOR, 0.5), backgroundColor: hexA(IMMO_COLOR, 0.1) },
   header: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 18, paddingTop: 6 },
   pad: { paddingHorizontal: 16 },
   secHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16 },

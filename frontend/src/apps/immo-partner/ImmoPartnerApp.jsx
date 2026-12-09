@@ -9,6 +9,7 @@ import Dashboard from "./Dashboard";
 import ListingEditor from "./ListingEditor";
 import ProfilePage from "./ProfilePage";
 import EnquiriesPage from "./EnquiriesPage";
+import OwnerLeadsPage from "./OwnerLeadsPage";
 
 const Ctx = createContext(null);
 export const useImmoPartner = () => useContext(Ctx);
@@ -49,6 +50,7 @@ export function ImmoPartnerApp() {
           <Route path="listings/new" element={<Protected><ListingEditor /></Protected>} />
           <Route path="listings/:id" element={<Protected><ListingEditor /></Protected>} />
           <Route path="enquiries" element={<Protected><EnquiriesPage /></Protected>} />
+          <Route path="owner-leads" element={<Protected><OwnerLeadsPage /></Protected>} />
           <Route path="profile" element={<Protected><ProfilePage /></Protected>} />
           <Route path="*" element={<Navigate to={BASE} replace />} />
         </Routes>

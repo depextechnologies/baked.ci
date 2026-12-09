@@ -12,7 +12,7 @@ import { Button, Touchable } from '@/components/ui/Button';
 import { ErrorView, Skeleton } from '@/components/ui/StateView';
 import { useFetch } from '@/hooks/useFetch';
 import { sizedUri } from '@/lib/img';
-import { IMMO_COLOR, catName, fmtPrice, pickTitle, tr, type ImmoProperty } from '@/lib/immo';
+import { IMMO_COLOR, trackTap, catName, fmtPrice, pickTitle, tr, type ImmoProperty } from '@/lib/immo';
 import { useApp } from '@/state/AppContext';
 import { colors, hexA, radius, themed } from '@/theme';
 
@@ -117,8 +117,8 @@ export default function PropertyDetail() {
 
       <SafeAreaView edges={['bottom']} style={styles.cta}>
         {!p.is_sample ? <View style={{ flex: 1 }}><Button label={tr(lang, 'Message', 'Message')} variant="secondary" icon={<Mail size={16} color={colors.text} />} onPress={() => setEnquire(true)} testID="immo-cta-message" /></View> : null}
-        {phone ? <View style={{ flex: 1 }}><Button label={tr(lang, 'Appeler', 'Call')} variant="secondary" icon={<Phone size={16} color={colors.text} />} onPress={() => Linking.openURL(`tel:${phone}`)} testID="immo-cta-call" /></View> : null}
-        {wa ? <View style={{ flex: 1.2 }}><Button label="WhatsApp" color={IMMO_COLOR} textColor="#fff" icon={<MessageCircle size={16} color="#fff" />} onPress={() => Linking.openURL(`https://wa.me/${wa}?text=${msg}`)} testID="immo-cta-whatsapp" /></View> : null}
+        {phone ? <View style={{ flex: 1 }}><Button label={tr(lang, 'Appeler', 'Call')} variant="secondary" icon={<Phone size={16} color={colors.text} />} onPress={() => { trackTap('call', { property: p.slug }); Linking.openURL(`tel:${phone}`); }} testID="immo-cta-call" /></View> : null}
+        {wa ? <View style={{ flex: 1.2 }}><Button label="WhatsApp" color={IMMO_COLOR} textColor="#fff" icon={<MessageCircle size={16} color="#fff" />} onPress={() => { trackTap('whatsapp', { property: p.slug }); Linking.openURL(`https://wa.me/${wa}?text=${msg}`); }} testID="immo-cta-whatsapp" /></View> : null}
       </SafeAreaView>
       {enquire ? <EnquirySheet p={p} lang={lang} onClose={() => setEnquire(false)} /> : null}
     </View>

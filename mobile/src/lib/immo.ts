@@ -1,6 +1,7 @@
+import { api } from './api';
 export type ImmoCategory = { id: string; slug: string; name_fr: string; name_en: string; icon?: string; group: string };
 export type ImmoLocation = { id: string; slug: string; name: string; level: string; parent_id?: string | null; is_popular: boolean; lat?: number; lng?: number; image?: string | null };
-export type ImmoAgency = { partner_id: string; slug: string; kind: string; display_name: string; logo?: string | null; phone?: string | null; whatsapp?: string | null; is_verified: boolean; bio_fr?: string; bio_en?: string };
+export type ImmoAgency = { partner_id: string; slug: string; kind: string; display_name: string; logo?: string | null; phone?: string | null; whatsapp?: string | null; is_verified: boolean; bio_fr?: string; bio_en?: string; is_sample?: boolean; rating?: number | null; review_count?: number; active_listings?: number; service_areas?: { slug: string; name: string }[]; specializations?: string[] };
 export type ImmoProperty = {
   id: string; reference: string; slug: string; transaction_type: 'sale' | 'rent'; title_fr: string; title_en?: string | null;
   price: number; currency: string; rent_period?: string | null; price_negotiable: boolean;
@@ -10,6 +11,7 @@ export type ImmoProperty = {
   agency?: ImmoAgency | null; distance_km?: number | null; description_fr?: string; description_en?: string; amenities?: string[]; address_text?: string | null;
 };
 export type ImmoPage = { items: ImmoProperty[]; total: number; limit: number; offset: number; nearest_fallback?: boolean };
+export const trackTap = (kind: 'call' | 'whatsapp', target: { agency?: string; property?: string }) => { api('/immo/track', { method: 'POST', body: { kind, ...target, source: 'app' } }).catch(() => {}); };
 export const fmtDistance = (km: number) => (km < 1 ? `${Math.round(km * 1000)} m` : `${String(km).replace('.', ',')} km`);
 
 export const IMMO_COLOR = '#A659FF';

@@ -86,6 +86,8 @@ class ImmoPartnerProfile(Base, TimestampMixin):
     is_verified: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
     verified_at: Mapped[Optional[datetime]] = mapped_column(TIMESTAMP(timezone=True))
     is_sample: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
+    service_areas: Mapped[list] = mapped_column(JSONB, nullable=False, default=list, server_default="[]")  # location slugs
+    specializations: Mapped[list] = mapped_column(JSONB, nullable=False, default=list, server_default="[]")  # category slugs
 
 
 class ImmoProperty(Base, TimestampMixin):
@@ -156,7 +158,7 @@ class ImmoEnquiry(Base, TimestampMixin):
     """Customer message about a listing, delivered to the broker's portal inbox."""
     __tablename__ = "immo_enquiries"
     id: Mapped[str] = mapped_column(String, primary_key=True, default=lambda: new_id("ienq"))
-    property_id: Mapped[str] = mapped_column(String, ForeignKey("immo_properties.id", ondelete="CASCADE"), nullable=False, index=True)
+    property_id: Mapped[Optional[str]] = mapped_column(String, ForeignKey("immo_properties.id", ondelete="CASCADE"), index=True)
     partner_id: Mapped[str] = mapped_column(String, ForeignKey("partners.id"), nullable=False, index=True)
     customer_id: Mapped[Optional[str]] = mapped_column(String)
     name: Mapped[str] = mapped_column(String(120), nullable=False)
@@ -169,7 +171,60 @@ class ImmoEnquiry(Base, TimestampMixin):
     source: Mapped[str] = mapped_column(String(10), nullable=False, default="web")
 
 
+IMMO_LEAD_STATUSES = ("new", "assigned", "in_progress", "listed", "closed", "rejected")
+
+
+class ImmoOwnerLead(Base, TimestampMixin):
+    """Owner's request to sell/rent through BAKED. Never public; Super Admin assigns it to a partner."""
+    __tablename__ = "immo_owner_leads"
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=lambda: new_id("ilead"))
+    reference: Mapped[str] = mapped_column(String(20), unique=True, nullable=False)
+    customer_id: Mapped[Optional[str]] = mapped_column(String, index=True)
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    phone: Mapped[str] = mapped_column(String(40), nullable=False)
+    whatsapp: Mapped[Optional[str]] = mapped_column(String(40))
+    email: Mapped[Optional[str]] = mapped_column(String(200))
+    category_id: Mapped[str] = mapped_column(String, ForeignKey("immo_categories.id"), nullable=False)
+    transaction_type: Mapped[str] = mapped_column(String(8), nullable=False)
+    location_id: Mapped[str] = mapped_column(String, ForeignKey("immo_locations.id"), nullable=False)
+    address_text: Mapped[str] = mapped_column(String(300), nullable=False)
+    price: Mapped[Optional[float]] = mapped_column(Numeric(16, 2))
+    description: Mapped[str] = mapped_column(Text, nullable=False)
+    images: Mapped[list] = mapped_column(JSONB, nullable=False, default=list, server_default="[]")
+    contact_method: Mapped[str] = mapped_column(String(10), nullable=False, default="phone")
+    status: Mapped[str] = mapped_column(String(12), nullable=False, default="new", index=True)
+    assigned_partner_id: Mapped[Optional[str]] = mapped_column(String, ForeignKey("partners.id"), index=True)
+    assigned_at: Mapped[Optional[datetime]] = mapped_column(TIMESTAMP(timezone=True))
+    admin_note: Mapped[Optional[str]] = mapped_column(Text)
+    partner_note: Mapped[Optional[str]] = mapped_column(Text)
+    source: Mapped[str] = mapped_column(String(10), nullable=False, default="web")
+
+
+class ImmoAgencyReview(Base, TimestampMixin):
+    __tablename__ = "immo_agency_reviews"
+    __table_args__ = (Index("uq_immo_review_customer", "partner_id", "customer_id", unique=True),)
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=lambda: new_id("irev"))
+    partner_id: Mapped[str] = mapped_column(String, ForeignKey("partners.id", ondelete="CASCADE"), nullable=False, index=True)
+    customer_id: Mapped[str] = mapped_column(String, nullable=False)
+    customer_name: Mapped[str] = mapped_column(String(120), nullable=False)
+    rating: Mapped[int] = mapped_column(Integer, nullable=False)
+    comment: Mapped[Optional[str]] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(10), nullable=False, default="published")
+
+
+class ImmoContactEvent(Base, TimestampMixin):
+    """Contact-button taps (call / WhatsApp) — we only record the tap, never the conversation."""
+    __tablename__ = "immo_contact_events"
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=lambda: new_id("icev"))
+    partner_id: Mapped[str] = mapped_column(String, ForeignKey("partners.id", ondelete="CASCADE"), nullable=False, index=True)
+    property_id: Mapped[Optional[str]] = mapped_column(String, ForeignKey("immo_properties.id", ondelete="SET NULL"))
+    kind: Mapped[str] = mapped_column(String(10), nullable=False)
+    customer_id: Mapped[Optional[str]] = mapped_column(String)
+    source: Mapped[str] = mapped_column(String(10), nullable=False, default="web")
+
+
 __all__ = [
+    "ImmoOwnerLead", "ImmoAgencyReview", "ImmoContactEvent", "IMMO_LEAD_STATUSES",
     "ImmoEnquiry", "IMMO_ENQUIRY_STATUSES",
     "ImmoCategory", "ImmoAmenity", "ImmoLocation", "ImmoPartnerProfile", "ImmoProperty", "ImmoPropertyRevision",
     "IMMO_TRANSACTIONS", "IMMO_STATUSES", "IMMO_AVAILABILITY", "IMMO_REVIEWED_FIELDS",

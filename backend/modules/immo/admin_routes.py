@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from core.db import get_session
 from core.models import (
-    AdminUser, ImmoAmenity, ImmoCategory, ImmoLocation, ImmoPartnerProfile, ImmoProperty, ImmoPropertyRevision, Partner, PartnerApplication,
+    AdminUser, ImmoAmenity, ImmoCategory, ImmoLocation, ImmoPartnerProfile, ImmoProperty, ImmoPropertyRevision, Partner, PartnerApplication, ImmoOwnerLead, ImmoAgencyReview,
 )
 from shared.admin.routes import _audit, get_current_admin
 
@@ -41,7 +41,8 @@ async def dashboard(admin: AdminUser = Depends(get_current_admin), session: Asyn
     verified = (await session.execute(select(func.count()).select_from(ImmoPartnerProfile).where(ImmoPartnerProfile.is_verified.is_(True)))).scalar_one()
     applications = (await session.execute(select(func.count()).select_from(PartnerApplication).where(
         PartnerApplication.module == "immo", PartnerApplication.status == "submitted"))).scalar_one()
-    return {"properties": by_status, "active_availability": by_avail, "pending_revisions": revisions, "pending_applications": applications,
+    new_leads = (await session.execute(select(func.count()).select_from(ImmoOwnerLead).where(ImmoOwnerLead.status == "new"))).scalar_one()
+    return {"properties": by_status, "active_availability": by_avail, "pending_revisions": revisions, "pending_applications": applications, "new_owner_leads": new_leads,
             "partners": partners, "verified_partners": verified}
 
 
@@ -406,3 +407,84 @@ async def samples_toggle(body: SamplesIn, admin: AdminUser = Depends(get_current
     await _audit(session, admin, "immo.samples." + ("show" if body.visible else "hide"), "samples")
     await session.commit()
     return await samples_state(admin, session)
+
+
+
+# ── Owner leads (owners who want BAKED to find them an agency) ──────────────
+@router.get("/owner-leads")
+async def admin_owner_leads(status: Optional[str] = None, admin: AdminUser = Depends(get_current_admin), session: AsyncSession = Depends(get_session)):
+    from .owner_routes import hydrate_leads
+    conds = [ImmoOwnerLead.status == status] if status else []
+    rows = list((await session.execute(select(ImmoOwnerLead).where(*conds).order_by(ImmoOwnerLead.created_at.desc()).limit(300))).scalars())
+    return await hydrate_leads(session, rows)
+
+
+class AssignIn(BaseModel):
+    partner_id: str
+    note: Optional[str] = Field(None, max_length=1000)
+
+
+@router.post("/owner-leads/{lid}/assign")
+async def assign_owner_lead(lid: str, body: AssignIn, admin: AdminUser = Depends(get_current_admin), session: AsyncSession = Depends(get_session)):
+    x = await session.get(ImmoOwnerLead, lid)
+    if not x:
+        raise HTTPException(404, "Lead not found")
+    prof = await session.get(ImmoPartnerProfile, body.partner_id)
+    pt = await session.get(Partner, body.partner_id)
+    if not prof or not pt or not pt.is_active or not prof.is_verified or prof.is_sample:
+        raise HTTPException(422, "Choose an active, verified (non-sample) agency or broker")
+    x.assigned_partner_id, x.assigned_at, x.status = pt.id, now(), "assigned"
+    if body.note is not None:
+        x.admin_note = body.note.strip() or None
+    await _audit(session, admin, "immo.owner_lead.assign", x.id)
+    await session.commit()
+    to = prof.email or pt.owner_email
+    if to:
+        try:
+            from core.mailer import send_email_async
+            await send_email_async(to=to, subject=f"bIMMO — nouveau propriétaire à contacter ({x.reference})",
+                                   html_body=f"<p>Bonjour {prof.display_name},</p><p>BAKED vous a confié une demande de propriétaire "
+                                             f"(<b>{x.reference}</b>). Retrouvez ses coordonnées dans votre espace partenaire : "
+                                             f"<a href='https://baked.ci/immo/partner/owner-leads'>baked.ci/immo/partner</a>.</p>")
+        except Exception:  # noqa: BLE001
+            pass
+    return {"ok": True}
+
+
+class LeadAdminStatusIn(BaseModel):
+    status: str = Field(..., pattern="^(new|in_progress|listed|closed|rejected)$")
+    note: Optional[str] = Field(None, max_length=1000)
+
+
+@router.post("/owner-leads/{lid}/status")
+async def admin_lead_status(lid: str, body: LeadAdminStatusIn, admin: AdminUser = Depends(get_current_admin), session: AsyncSession = Depends(get_session)):
+    x = await session.get(ImmoOwnerLead, lid)
+    if not x:
+        raise HTTPException(404, "Lead not found")
+    x.status = body.status
+    if body.status == "new":
+        x.assigned_partner_id, x.assigned_at = None, None
+    if body.note is not None:
+        x.admin_note = body.note.strip() or None
+    await _audit(session, admin, "immo.owner_lead.status", x.id)
+    await session.commit()
+    return {"ok": True}
+
+
+@router.get("/reviews")
+async def admin_reviews(admin: AdminUser = Depends(get_current_admin), session: AsyncSession = Depends(get_session)):
+    rows = (await session.execute(select(ImmoAgencyReview, ImmoPartnerProfile.display_name).join(
+        ImmoPartnerProfile, ImmoPartnerProfile.partner_id == ImmoAgencyReview.partner_id).order_by(ImmoAgencyReview.created_at.desc()).limit(200))).all()
+    return [{"id": r.id, "agency": name, "customer_name": r.customer_name, "rating": r.rating, "comment": r.comment, "status": r.status,
+             "created_at": r.created_at.isoformat()} for r, name in rows]
+
+
+@router.post("/reviews/{rid}/{action}")
+async def moderate_review(rid: str, action: str, admin: AdminUser = Depends(get_current_admin), session: AsyncSession = Depends(get_session)):
+    r = await session.get(ImmoAgencyReview, rid)
+    if not r or action not in ("hide", "publish"):
+        raise HTTPException(404, "Not found")
+    r.status = "hidden" if action == "hide" else "published"
+    await _audit(session, admin, f"immo.review.{action}", r.id)
+    await session.commit()
+    return {"ok": True}

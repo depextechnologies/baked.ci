@@ -151,13 +151,43 @@ async def property_detail(slug: str, session: AsyncSession = Depends(get_session
     return (await hydrate(session, [p], full=True))[0]
 
 
+async def _agency_extras(session: AsyncSession, profs: list[ImmoPartnerProfile]) -> dict[str, dict]:
+    from .owner_routes import rating_map
+    ratings = await rating_map(session)
+    slugs = {s for p in profs for s in (p.service_areas or [])}
+    locs = {l.slug: l.name for l in (await session.execute(select(ImmoLocation).where(ImmoLocation.slug.in_(slugs or {""})))).scalars()}
+    return {p.partner_id: {"rating": ratings.get(p.partner_id, (None, 0))[0], "review_count": ratings.get(p.partner_id, (None, 0))[1],
+                           "service_areas": [{"slug": s, "name": locs[s]} for s in (p.service_areas or []) if s in locs],
+                           "specializations": p.specializations or []} for p in profs}
+
+
 @router.get("/agencies")
-async def agencies(session: AsyncSession = Depends(get_session)):
+async def agencies(location: Optional[str] = None, category: Optional[str] = None, q: Optional[str] = Query(None, max_length=100),
+                   session: AsyncSession = Depends(get_session)):
     counts = dict((await session.execute(
         select(ImmoProperty.partner_id, func.count()).where(*_public()).group_by(ImmoProperty.partner_id)
     )).all())
-    rows = (await session.execute(select(ImmoPartnerProfile).order_by(ImmoPartnerProfile.is_verified.desc(), ImmoPartnerProfile.display_name))).scalars()
-    return [{**profile_out(a), "active_listings": counts[a.partner_id]} for a in rows if counts.get(a.partner_id)]
+    rows = [a for a in (await session.execute(select(ImmoPartnerProfile).order_by(ImmoPartnerProfile.is_verified.desc(), ImmoPartnerProfile.display_name))).scalars()
+            if counts.get(a.partner_id) or (a.is_verified and not a.is_sample)]
+    if q:
+        rows = [a for a in rows if q.lower() in a.display_name.lower()]
+    if location:
+        loc = (await session.execute(select(ImmoLocation).where(ImmoLocation.slug == location))).scalar_one_or_none()
+        if not loc:
+            return []
+        ids = [loc.id] + [i for (i,) in (await session.execute(select(ImmoLocation.id).where(ImmoLocation.parent_id == loc.id))).all()]
+        slugs = {location} | {s for (s,) in (await session.execute(select(ImmoLocation.slug).where(ImmoLocation.id.in_(ids)))).all()}
+        if loc.parent_id:
+            parent = await session.get(ImmoLocation, loc.parent_id)
+            slugs.add(parent.slug)
+        active = {pid for (pid,) in (await session.execute(select(ImmoProperty.partner_id).where(*_public(), ImmoProperty.location_id.in_(ids)).distinct())).all()}
+        rows = [a for a in rows if a.partner_id in active or slugs & set(a.service_areas or [])]
+    if category:
+        active = {pid for (pid,) in (await session.execute(select(ImmoProperty.partner_id).join(ImmoCategory, ImmoCategory.id == ImmoProperty.category_id)
+                                                          .where(*_public(), ImmoCategory.slug == category).distinct())).all()}
+        rows = [a for a in rows if a.partner_id in active or category in (a.specializations or [])]
+    extra = await _agency_extras(session, rows)
+    return [{**profile_out(a), **extra[a.partner_id], "active_listings": counts.get(a.partner_id, 0)} for a in rows]
 
 
 @router.get("/agencies/{slug}")
@@ -168,7 +198,8 @@ async def agency_detail(slug: str, session: AsyncSession = Depends(get_session))
     rows = list((await session.execute(
         select(ImmoProperty).where(ImmoProperty.partner_id == a.partner_id, *_public()).order_by(ImmoProperty.published_at.desc().nullslast()).limit(30)
     )).scalars())
-    return {**profile_out(a), "properties": await hydrate(session, rows)}
+    extra = (await _agency_extras(session, [a]))[a.partner_id]
+    return {**profile_out(a), **extra, "properties": await hydrate(session, rows)}
 
 
 class EnquiryIn(BaseModel):

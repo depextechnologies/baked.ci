@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowRight, BadgeCheck, Building2, ShieldCheck, MessageCircle } from "lucide-react";
+import { ArrowRight, BadgeCheck, Building2, PlusCircle, ShieldCheck, MessageCircle } from "lucide-react";
 
 import { IMMO, immoApi, img, pick, useT } from "./immo";
 import { CardSkeleton, PropertyCard } from "./PropertyCard";
@@ -15,10 +15,13 @@ function Hero({ categories }) {
   const [tx, setTx] = useState("rent");
   const go = (extra = {}) => nav(`/immo/search?${new URLSearchParams({ transaction: tx, ...extra })}`);
   return (
-    <section className="relative overflow-hidden rounded-[28px]" data-testid="immo-hero">
+    <section className="relative overflow-hidden rounded-2xl lg:min-h-[520px]" data-testid="immo-hero">
       <img src={HERO} alt="" className="absolute inset-0 h-full w-full object-cover" />
       <div className="absolute inset-0 bg-gradient-to-r from-black/85 via-black/55 to-black/10" />
-      <div className="relative max-w-2xl px-6 py-14 sm:px-12 sm:py-20 text-white">
+      <Link to="/immo/list-property" data-testid="immo-hero-list-property" className="absolute right-4 top-4 z-10 inline-flex items-center gap-2 rounded-full bg-white px-4 py-2.5 text-sm font-semibold text-black shadow-xl transition-transform hover:scale-[1.03] sm:right-6 sm:top-6">
+        <PlusCircle size={16} color={IMMO} />{t("Publier mon bien", "List your property")}
+      </Link>
+      <div className="relative max-w-2xl px-6 pb-14 pt-20 sm:px-12 sm:pb-20 sm:pt-24 lg:px-14 text-white">
         <p className="text-xs font-semibold uppercase tracking-[0.22em]" style={{ color: "#CDA8FF" }}>bIMMO · Abidjan</p>
         <h1 className="mt-4 text-4xl font-extrabold leading-[1.05] sm:text-5xl lg:text-6xl">{t("Trouvez le bien qui vous ressemble.", "Find the place that fits you.")}</h1>
         <p className="mt-4 text-sm text-white/75 sm:text-base">{t("Locations et ventes publiées par des agences et courtiers vérifiés par BAKED.", "Rentals and sales listed by agencies and brokers verified by BAKED.")}</p>
@@ -86,8 +89,8 @@ function PartnerCta() {
   const { t } = useT();
   return (
     <section className="flex flex-col items-start justify-between gap-5 rounded-[28px] p-8 text-white sm:flex-row sm:items-center sm:p-10" style={{ background: "linear-gradient(120deg,#2A1247,#5B2A9E)" }} data-testid="immo-partner-cta">
-      <div className="flex items-center gap-4"><Building2 size={36} /><div><div className="text-xl font-bold">{t("Vous êtes une agence ou un courtier ?", "Are you an agency or a broker?")}</div><div className="text-sm text-white/75">{t("Publiez vos biens gratuitement sur bIMMO.", "List your properties on bIMMO for free.")}</div></div></div>
-      <Link to="/immo/partner/register" className="rounded-full bg-white px-6 py-3 text-sm font-semibold text-black transition-transform hover:scale-[1.03]" data-testid="immo-partner-cta-btn">{t("Devenir partenaire", "Become a partner")}</Link>
+      <div className="flex items-center gap-4"><Building2 size={36} /><div><div className="text-xl font-bold">{t("Propriétaire, agence ou courtier ?", "Owner, agency or broker?")}</div><div className="text-sm text-white/75">{t("Confiez votre bien à BAKED ou publiez vos annonces sur bIMMO.", "Hand your property to BAKED or publish your listings on bIMMO.")}</div></div></div>
+      <Link to="/immo/list-property" className="rounded-full bg-white px-6 py-3 text-sm font-semibold text-black transition-transform hover:scale-[1.03]" data-testid="immo-partner-cta-btn">{t("Publier mon bien", "List your property")}</Link>
     </section>
   );
 }
@@ -110,7 +113,7 @@ function HomePage() {
   }, []);
   const empty = featured && rent && sale && !featured.length && !rent.length && !sale.length;
   return (
-    <div className="mx-auto max-w-[1100px] space-y-12 px-4 pb-24 pt-4 sm:px-6 sm:pt-6" data-testid="immo-home">
+    <div className="mx-auto max-w-7xl space-y-12 px-4 pb-24 pt-4 sm:px-6 sm:pt-6" data-testid="immo-home">
       <Hero categories={tax.categories} />
       <Trust />
       {empty ? <div className="rounded-2xl border border-dashed border-border p-10 text-center text-muted-foreground" data-testid="immo-home-empty">{t("Les premières annonces arrivent bientôt.", "The first listings are arriving soon.")}</div> : null}

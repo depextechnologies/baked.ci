@@ -1,13 +1,13 @@
 import React from "react";
 import { NavLink } from "react-router-dom";
-import { BadgeCheck, Inbox, LayoutGrid, LogOut, Plus, UserRound } from "lucide-react";
+import { BadgeCheck, Home, Inbox, LayoutGrid, LogOut, Plus, UserRound } from "lucide-react";
 
 import { BASE, PURPLE, t } from "./api";
 import { useImmoPartner } from "./ImmoPartnerApp";
 
 export function Shell({ children }) {
   const { me, logout, toggleLang } = useImmoPartner();
-  const links = [[BASE, LayoutGrid, t("Mes annonces", "My listings"), "nav-listings"], [`${BASE}/listings/new`, Plus, t("Nouvelle annonce", "New listing"), "nav-new"], [`${BASE}/enquiries`, Inbox, t("Messages", "Enquiries"), "nav-enquiries"], [`${BASE}/profile`, UserRound, t("Profil", "Profile"), "nav-profile"]];
+  const links = [[BASE, LayoutGrid, t("Mes annonces", "My listings"), "nav-listings"], [`${BASE}/listings/new`, Plus, t("Nouvelle annonce", "New listing"), "nav-new"], [`${BASE}/enquiries`, Inbox, t("Messages", "Enquiries"), "nav-enquiries"], [`${BASE}/owner-leads`, Home, t("Propriétaires", "Owners"), "nav-owner-leads"], [`${BASE}/profile`, UserRound, t("Profil", "Profile"), "nav-profile"]];
   return (
     <div className="min-h-screen">
       <header className="sticky top-0 z-30 border-b border-white/[0.06] bg-[#0B0910]/80 backdrop-blur-xl">

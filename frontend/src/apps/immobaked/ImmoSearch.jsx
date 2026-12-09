@@ -117,7 +117,7 @@ function SearchPage() {
   const active = FILTER_KEYS.filter((k) => params[k]).length;
 
   return (
-    <div className="mx-auto max-w-[1100px] px-4 pb-24 pt-4 sm:px-6 sm:pt-6" data-testid="immo-search">
+    <div className="mx-auto max-w-7xl px-4 pb-24 pt-4 sm:px-6 sm:pt-6" data-testid="immo-search">
       <form onSubmit={(e) => { e.preventDefault(); set({ q }); }} className="flex items-center gap-2 rounded-full border border-border bg-card p-1.5 pl-4">
         <Search size={17} className="shrink-0 text-muted-foreground" />
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Rechercher un bien…", "Search properties…")} className="min-w-0 flex-1 bg-transparent text-sm outline-none" data-testid="immo-search-input" />

@@ -91,7 +91,8 @@ const BLANK = { kind: "agency", business_name: "", contact_name: "", email: "", 
 
 export function RegisterPage() {
   const { me } = useImmoPartner();
-  const [form, setForm] = useState(BLANK);
+  const loc = useLocation();
+  const [form, setForm] = useState(() => ({ ...BLANK, kind: new URLSearchParams(loc.search).get("kind") === "broker" ? "broker" : "agency" }));
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [done, setDone] = useState(null);

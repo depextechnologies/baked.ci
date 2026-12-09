@@ -61,11 +61,14 @@ export default function Dashboard() {
         </div>
         <Link to={`${BASE}/listings/new`} className="inline-flex items-center gap-2 rounded-full px-5 h-11 text-sm font-semibold text-white transition-transform active:scale-[0.97]" style={{ background: PURPLE }} data-testid="immo-new-listing"><Plus size={16} />{t("Nouvelle annonce", "New listing")}</Link>
       </div>
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <Stat label={t("En ligne", "Live")} value={s.active} testid="immo-pstat-active" accent />
         <Stat label={t("En vérification", "In review")} value={(s.pending_review || 0) + (stats?.pending_revisions || 0)} testid="immo-pstat-review" />
         <Link to={`${BASE}/enquiries`}><Stat label={t("Nouveaux messages", "New enquiries")} value={stats?.new_enquiries} testid="immo-pstat-enquiries" accent={!!stats?.new_enquiries} /></Link>
         <Stat label={t("Brouillons", "Drafts")} value={s.draft} testid="immo-pstat-draft" />
+        <Link to={`${BASE}/owner-leads`}><Stat label={t("Propriétaires confiés", "Owners assigned")} value={stats?.new_owner_leads} testid="immo-pstat-owner-leads" accent={!!stats?.new_owner_leads} /></Link>
+        <Stat label={t("Appels / WhatsApp (30 j)", "Calls / WhatsApp (30d)")} value={`${stats?.contact_taps_30d?.call || 0} / ${stats?.contact_taps_30d?.whatsapp || 0}`} testid="immo-pstat-taps" />
+        <Stat label={t("Note clients", "Customer rating")} value={stats?.rating ? `${stats.rating} ★ (${stats.review_count})` : "—"} testid="immo-pstat-rating" />
         <Stat label={t("Vues totales", "Total views")} value={stats?.views} testid="immo-pstat-views" />
       </div>
       <div>

@@ -9,7 +9,7 @@ const PURPLE = "#A659FF";
 const fmt = (n) => (n == null ? "—" : `${Number(n).toLocaleString("fr-FR")} F CFA`);
 const TABS = [
   ["", "Dashboard"], ["approvals", "Pending approvals"], ["properties", "Properties"], ["revisions", "Pending revisions"],
-  ["applications", "Broker applications"], ["partners", "Brokers & agencies"], ["categories", "Categories"], ["amenities", "Amenities"], ["locations", "Locations"],
+  ["owner-leads", "Owner requests"], ["applications", "Broker applications"], ["reviews", "Reviews"], ["partners", "Brokers & agencies"], ["categories", "Categories"], ["amenities", "Amenities"], ["locations", "Locations"],
 ];
 
 function useLoad(path, params) {
@@ -44,6 +44,7 @@ function Dashboard() {
       <Stat label="Rejected" value={d.properties.rejected} testid="immo-stat-rejected" />
       <Stat label="Sold / rented" value={(d.active_availability.sold || 0) + (d.active_availability.rented || 0)} testid="immo-stat-closed" />
       <Stat label="New broker applications" value={d.pending_applications} testid="immo-stat-applications" />
+      <Stat label="New owner requests" value={d.new_owner_leads} testid="immo-stat-owner-leads" />
       <Stat label="Brokers & agencies" value={d.partners} testid="immo-stat-partners" />
       <Stat label="Verified partners" value={d.verified_partners} testid="immo-stat-verified" />
       <SamplesToggle />
@@ -114,6 +115,58 @@ function Revisions() {
         <button data-testid={`immo-rev-approve-${r.id}`} className="text-xs rounded-full px-3 py-1.5 bg-emerald-600 text-white" onClick={() => act(() => adminApi.post(`/admin/immo/revisions/${r.id}/approve`, {}), "Revision applied", reload)}>Approve changes</button>
         <button data-testid={`immo-rev-reject-${r.id}`} className="text-xs rounded-full px-3 py-1.5 border border-border" onClick={() => { const reason = window.prompt("Reason"); if (reason) act(() => adminApi.post(`/admin/immo/revisions/${r.id}/reject`, { reason }), "Revision rejected", reload); }}>Reject</button>
       </div>
+    </div>
+  ));
+}
+
+const LEAD_FILTERS = [["new", "New"], ["assigned", "Assigned"], ["in_progress", "In progress"], ["listed", "Listed"], ["closed", "Closed"], ["rejected", "Rejected"]];
+const abs = (u) => (u?.startsWith("/") ? `${process.env.REACT_APP_BACKEND_URL}${u}` : u);
+
+function OwnerLeads() {
+  const [status, setStatus] = useState("new");
+  const [rows, reload] = useLoad("/admin/immo/owner-leads", { status });
+  const [partners] = useLoad("/admin/immo/partners");
+  const [pick, setPick] = useState({});
+  const eligible = (partners || []).filter((p) => p.profile?.is_verified && !p.profile?.is_sample && p.is_active !== false);
+  const setStatusFor = (x, st) => { const note = st === "rejected" ? window.prompt("Reason (internal)") : null; act(() => adminApi.post(`/admin/immo/owner-leads/${x.id}/status`, { status: st, note }), "Updated", reload); };
+  return (
+    <div>
+      <div className="flex flex-wrap gap-2 mb-4">{LEAD_FILTERS.map(([k, l]) => <button key={k} data-testid={`immo-lead-filter-${k}`} onClick={() => setStatus(k)} className={`text-xs rounded-full px-3 py-1.5 border ${status === k ? "text-white border-transparent" : "border-border"}`} style={status === k ? { background: PURPLE } : undefined}>{l}</button>)}</div>
+      {!rows ? <Loader2 className="animate-spin" /> : rows.length === 0 ? <p className="text-muted-foreground" data-testid="immo-leads-empty">No owner requests.</p> : rows.map((x) => (
+        <div key={x.id} className="rounded-2xl border border-border p-4 mb-3" data-testid={`immo-admin-lead-${x.reference}`}>
+          <div className="flex flex-wrap gap-4">
+            <div className="flex gap-1">{x.images.slice(0, 3).map((u) => <img key={u} src={abs(u)} alt="" className="h-16 w-16 rounded-lg object-cover" />)}</div>
+            <div className="min-w-0 flex-1">
+              <div className="font-medium">{x.reference} · {x.transaction_type === "rent" ? "Rent" : "Sell"} · {x.category?.name_en} · {x.location?.name} <span className="text-xs text-muted-foreground">({x.source})</span></div>
+              <div className="text-xs text-muted-foreground mt-1">{x.name} · {x.phone}{x.whatsapp ? ` · WA ${x.whatsapp}` : ""}{x.email ? ` · ${x.email}` : ""} · prefers {x.contact_method} · {x.address_text}{x.price ? ` · ${Number(x.price).toLocaleString("fr-FR")} F CFA` : ""}</div>
+              <p className="text-sm mt-2 whitespace-pre-line">{x.description}</p>
+              {x.agency ? <div className="text-xs mt-2" style={{ color: PURPLE }}>Assigned to {x.agency.display_name}{x.partner_note ? ` — partner note: ${x.partner_note}` : ""}</div> : null}
+              {x.admin_note ? <div className="text-xs text-muted-foreground mt-1">Note: {x.admin_note}</div> : null}
+            </div>
+          </div>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <select value={pick[x.id] || ""} onChange={(e) => setPick({ ...pick, [x.id]: e.target.value })} className="h-8 rounded-full border border-border bg-background px-3 text-xs" data-testid={`immo-lead-assign-select-${x.reference}`}>
+              <option value="">Choose a verified partner…</option>{eligible.map((p) => <option key={p.id} value={p.id}>{p.profile?.display_name || p.business_name}</option>)}
+            </select>
+            <button disabled={!pick[x.id]} data-testid={`immo-lead-assign-${x.reference}`} onClick={() => act(() => adminApi.post(`/admin/immo/owner-leads/${x.id}/assign`, { partner_id: pick[x.id] }), "Assigned — partner notified", reload)} className="text-xs rounded-full px-3 py-1.5 text-white disabled:opacity-40" style={{ background: PURPLE }}>{x.agency ? "Re-assign" : "Assign"}</button>
+            {x.status !== "rejected" ? <button data-testid={`immo-lead-reject-${x.reference}`} onClick={() => setStatusFor(x, "rejected")} className="text-xs rounded-full px-3 py-1.5 border border-border">Decline</button> : null}
+            {x.status !== "closed" ? <button data-testid={`immo-lead-close-${x.reference}`} onClick={() => setStatusFor(x, "closed")} className="text-xs rounded-full px-3 py-1.5 border border-border">Close</button> : null}
+          </div>
+          {eligible.length === 0 ? <div className="text-xs text-amber-500 mt-2">No verified (non-sample) partners yet — verify one under "Brokers & agencies".</div> : null}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Reviews() {
+  const [rows, reload] = useLoad("/admin/immo/reviews");
+  if (!rows) return <Loader2 className="animate-spin" />;
+  if (!rows.length) return <p className="text-muted-foreground" data-testid="immo-reviews-empty">No reviews yet.</p>;
+  return rows.map((r) => (
+    <div key={r.id} className="flex flex-wrap items-center justify-between gap-3 border-t border-border py-3" data-testid={`immo-admin-review-${r.id}`}>
+      <div><div className="text-sm font-medium">{r.agency} · {"★".repeat(r.rating)} <span className="text-xs text-muted-foreground">by {r.customer_name}</span></div>{r.comment ? <div className="text-xs text-muted-foreground mt-1">{r.comment}</div> : null}</div>
+      <button data-testid={`immo-review-toggle-${r.id}`} onClick={() => act(() => adminApi.post(`/admin/immo/reviews/${r.id}/${r.status === "published" ? "hide" : "publish"}`), "Updated", reload)} className="text-xs rounded-full px-3 py-1.5 border border-border">{r.status === "published" ? "Hide" : "Publish"}</button>
     </div>
   ));
 }
@@ -223,6 +276,8 @@ export default function AdminImmo() {
         <Route path="approvals" element={<Properties status="pending_review" />} />
         <Route path="properties" element={<Properties />} />
         <Route path="revisions" element={<Revisions />} />
+        <Route path="owner-leads" element={<OwnerLeads />} />
+        <Route path="reviews" element={<Reviews />} />
         <Route path="applications" element={<Applications />} />
         <Route path="partners" element={<Partners />} />
         <Route path="categories" element={<SimpleList path="/admin/immo/categories" testid="immo-cat" blank={{ name_fr: "", name_en: "", group: "residential" }} fields={[["name_fr", "Name (FR)"], ["name_en", "Name (EN)"]]} render={(c) => <><span>{c.name_fr} / {c.name_en}</span><span className="text-muted-foreground">{c.group} · {(c.attribute_keys || []).join(", ")}</span></>} />} />
