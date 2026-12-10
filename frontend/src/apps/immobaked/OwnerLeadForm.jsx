@@ -73,6 +73,7 @@ export default function OwnerLeadForm() {
       <h1 className="mt-5 text-3xl font-extrabold">{t("Demande envoyée", "Request sent")}</h1>
       <p className="mt-3 text-muted-foreground">{t("L'équipe BAKED étudie votre bien et le confie à une agence ou un courtier vérifié, qui vous contactera.", "The BAKED team reviews your property and passes it to a verified agency or broker, who will contact you.")}</p>
       <div className="mx-auto mt-6 w-fit rounded-2xl border border-border px-6 py-4"><div className="text-xs uppercase tracking-widest text-muted-foreground">{t("Référence", "Reference")}</div><div className="mt-1 text-2xl font-bold" data-testid="immo-owner-reference">{done.reference}</div></div>
+      <p className="mt-4 text-sm text-muted-foreground" data-testid="immo-owner-sms-note">{t("Vous recevrez un SMS dès que votre bien est confié à un partenaire, puis quand il est en ligne.", "You'll get an SMS as soon as your property is assigned to a partner, and again when it goes live.")}</p>
       <div className="mt-8 flex flex-wrap justify-center gap-3">
         {done.tracked ? <Link to="/profile/property-requests" className="rounded-full px-6 py-3 text-sm font-semibold text-white" style={{ background: IMMO }} data-testid="immo-owner-track">{t("Suivre ma demande", "Track my request")}</Link>
           : <p className="text-sm text-muted-foreground">{t("Conservez cette référence : connectez-vous la prochaine fois pour suivre vos demandes dans votre profil.", "Keep this reference: sign in next time to track your requests from your profile.")}</p>}

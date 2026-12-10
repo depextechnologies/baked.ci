@@ -15,8 +15,9 @@ def _ts():
 
 
 def upgrade() -> None:
-    op.add_column("immo_partner_profiles", sa.Column("service_areas", JSONB(), nullable=False, server_default="[]"))
-    op.add_column("immo_partner_profiles", sa.Column("specializations", JSONB(), nullable=False, server_default="[]"))
+    # 0077 builds this table from the live model, so on a fresh DB these columns already exist.
+    for col in ("service_areas", "specializations"):
+        op.execute(f"ALTER TABLE immo_partner_profiles ADD COLUMN IF NOT EXISTS {col} JSONB NOT NULL DEFAULT '[]'")
     op.alter_column("immo_enquiries", "property_id", nullable=True)
     op.create_table(
         "immo_owner_leads",

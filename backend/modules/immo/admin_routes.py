@@ -19,6 +19,7 @@ from core.models import (
 )
 from shared.admin.routes import _audit, get_current_admin
 
+from .owner_alerts import alert_owner
 from .common import category_out, hydrate, location_out, profile_out, slugify
 
 router = APIRouter(prefix="/admin/immo", tags=["admin-immo"])
@@ -436,11 +437,14 @@ async def assign_owner_lead(lid: str, body: AssignIn, admin: AdminUser = Depends
     pt = await session.get(Partner, body.partner_id)
     if not prof or not pt or not pt.is_active or not prof.is_verified or prof.is_sample:
         raise HTTPException(422, "Choose an active, verified (non-sample) agency or broker")
+    changed = x.assigned_partner_id != pt.id or x.status != "assigned"
     x.assigned_partner_id, x.assigned_at, x.status = pt.id, now(), "assigned"
     if body.note is not None:
         x.admin_note = body.note.strip() or None
     await _audit(session, admin, "immo.owner_lead.assign", x.id)
     await session.commit()
+    if changed:
+        alert_owner(x, "assigned", prof.display_name)
     to = prof.email or pt.owner_email
     if to:
         try:
@@ -465,6 +469,7 @@ async def admin_lead_status(lid: str, body: LeadAdminStatusIn, admin: AdminUser 
     x = await session.get(ImmoOwnerLead, lid)
     if not x:
         raise HTTPException(404, "Lead not found")
+    became_listed = body.status == "listed" and x.status != "listed"
     x.status = body.status
     if body.status == "new":
         x.assigned_partner_id, x.assigned_at = None, None
@@ -472,6 +477,8 @@ async def admin_lead_status(lid: str, body: LeadAdminStatusIn, admin: AdminUser 
         x.admin_note = body.note.strip() or None
     await _audit(session, admin, "immo.owner_lead.status", x.id)
     await session.commit()
+    if became_listed:
+        alert_owner(x, "listed")
     return {"ok": True}
 
 

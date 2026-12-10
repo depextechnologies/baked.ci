@@ -2061,3 +2061,11 @@ All 8 slices (Foundation → Catalogue → Attributes → Seller Portal → Admi
 - App: list-property, owner, owner-submit (image picker), agencies, agency screen w/ reviews+actions, my-requests.
 - Migration 0080. Tests: backend/tests/test_immo_owner_leads.py; all immo suites 125 passed (-n0).
 - Optional env PUBLIC_WEB_ORIGIN for assignment email link (defaults to https://baked.ci).
+
+## 2026-12 — bIMMO Owner Status Alerts
+- SMS to owner when Super Admin assigns their request (names the agency) and when it becomes "listed" (admin or partner); fires once per transition, never on repeats.
+- Module: backend/modules/immo/owner_alerts.py (uses core/providers/sms_provider; Ivorian numbers keep leading 0 → +225 07…).
+- SMS_PROVIDER/OTP_PROVIDER=dev → messages only logged (MOCKED) until Twilio keys (TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_MESSAGING_SERVICE_SID or TWILIO_FROM_PHONE) + SMS_PROVIDER=twilio are set.
+- Push not built: app has no native push setup; Expo Go cannot receive remote push on Android.
+- Fixed migration 0080 to be idempotent (fresh DB failed: 0077 create_all already adds service_areas/specializations).
+- Tests: tests/test_immo_owner_alerts.py (3) + owner leads suite 25 + partner portal 25/1 skipped + other immo 78 — all pass.

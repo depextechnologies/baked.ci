@@ -22,6 +22,7 @@ from core.models import (
     Partner, PartnerApplication,
 )
 from core.models.immo import IMMO_REVIEWED_FIELDS
+from .owner_alerts import alert_owner
 from core.security import create_access_token, hash_password, verify_password
 from core.utils.rate_limit import check_rate_limit
 from modules.mart_partner.routes import _next_reference
@@ -229,10 +230,13 @@ async def partner_lead_status(lid: str, body: LeadStatusIn, pt: Partner = Depend
     x = await session.get(ImmoOwnerLead, lid)
     if not x or x.assigned_partner_id != pt.id:
         raise HTTPException(404, "Lead not found")
+    became_listed = body.status == "listed" and x.status != "listed"
     x.status = body.status
     if body.note is not None:
         x.partner_note = body.note.strip() or None
     await session.commit()
+    if became_listed:
+        alert_owner(x, "listed")
     return {"ok": True, "status": x.status}
 
 

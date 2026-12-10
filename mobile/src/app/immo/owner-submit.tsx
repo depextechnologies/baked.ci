@@ -74,6 +74,7 @@ export default function OwnerSubmit() {
         <AppText weight="black" size={22}>{tr(lang, 'Merci !', 'Thank you!')}</AppText>
         <AppText size={14} color={colors.textMuted} style={{ textAlign: 'center' }}>{tr(lang, 'BAKED confie votre bien à un partenaire vérifié qui vous contactera.', 'BAKED will pass your property to a verified partner who will contact you.')}</AppText>
         <View style={styles.ref}><AppText size={11} color={colors.textMuted}>{tr(lang, 'RÉFÉRENCE', 'REFERENCE')}</AppText><AppText weight="black" size={22} testID="immo-owner-reference">{done.reference}</AppText></View>
+        <AppText size={12} color={colors.textMuted} style={{ textAlign: 'center' }} testID="immo-owner-sms-note">{tr(lang, 'Vous recevrez un SMS dès que votre bien est confié à un partenaire, puis quand il est en ligne.', "You'll get an SMS when your property is assigned to a partner, and again when it goes live.")}</AppText>
         {done.tracked ? <Button label={tr(lang, 'Suivre ma demande', 'Track my request')} color={IMMO_COLOR} textColor="#fff" onPress={() => router.replace('/immo/my-requests')} testID="immo-owner-track" />
           : <AppText size={12} color={colors.textMuted} style={{ textAlign: 'center' }}>{tr(lang, 'Connectez-vous la prochaine fois pour suivre vos demandes.', 'Sign in next time to track your requests.')}</AppText>}
       </View>
