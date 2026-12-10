@@ -420,8 +420,9 @@ const OPPORTUNITIES = [
   {
     code: "IMMO", label: "bIMMO", color: "#A659FF", icon: HomeIcon,
     key: "immo",
-    cardHref: "https://immo.partner.baked.ci",
-    applyHref: "https://immo.partner.baked.ci",
+    cardHref: "/immo/list-property",
+    applyHref: "/immo/list-property",
+    internal: true,
     imageGradient: "radial-gradient(600px 400px at 30% 30%, #A659FF55, transparent 60%), radial-gradient(500px 300px at 80% 70%, #A659FF33, transparent 60%)",
   },
 ];
