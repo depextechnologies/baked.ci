@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import os
 import uuid
+from urllib.parse import quote
 from datetime import datetime, timedelta, timezone
 from typing import Literal, Optional
 
@@ -75,6 +76,11 @@ def docs_out(a: PartnerApplication) -> dict:
     return {"documents": docs, "requested_docs": x.get("requested_docs") or [], "missing_required": missing_required(x.get("kind") or "agency", docs)}
 
 
+def _disposition(name: str) -> str:
+    ascii_name = "".join(c if 32 <= ord(c) < 127 and c not in '"\\' else "_" for c in name) or "document"
+    return f"inline; filename=\"{ascii_name}\"; filename*=UTF-8''{quote(name)}"
+
+
 def serve_doc(a: PartnerApplication, doc_id: str) -> Response:
     d = next((d for d in (a.extra or {}).get("documents") or [] if d["id"] == doc_id), None)
     if not d:
@@ -84,7 +90,7 @@ def serve_doc(a: PartnerApplication, doc_id: str) -> Response:
     except Exception:  # noqa: BLE001
         raise HTTPException(404, "Document not found")
     return Response(content=content, media_type=d.get("content_type") or ct,
-                    headers={"Cache-Control": "private, no-store", "Content-Disposition": f'inline; filename="{d["name"]}"'})
+                    headers={"Cache-Control": "private, no-store", "Content-Disposition": _disposition(d["name"])})
 
 
 @router.post("/apply/documents")
@@ -144,7 +150,8 @@ async def add_document(request: Request, doc_type: DocType = Form(...), file: Up
 
 @router.delete("/application/documents/{doc_id}")
 async def remove_document(doc_id: str, a: PartnerApplication = Depends(get_applicant), session: AsyncSession = Depends(get_session)):
-    _editable(a)
+    if a.status != "additional_info_required":
+        raise HTTPException(409, {"code": "doc_locked", "message": "Documents can only be removed while BAKED is asking for changes"})
     x = dict(a.extra or {})
     x["documents"] = [d for d in x.get("documents") or [] if d["id"] != doc_id]
     a.extra = x

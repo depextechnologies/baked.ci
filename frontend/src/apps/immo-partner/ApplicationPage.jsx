@@ -5,6 +5,7 @@ import { AlertTriangle, CheckCircle2, Clock3, Eye, FileText, Loader2, LogOut, Pa
 import { BASE, PURPLE, applicantApi, applicantSession, errMsg, t } from "./api";
 import { ACCEPT, DOC_LABELS, docLabel } from "./docs";
 import { Btn } from "./ui";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../components/ui/select";
 
 const STATUS = {
   submitted: [Clock3, "text-amber-300", ["Demande en cours d'examen", "Application under review"], ["L'équipe BAKED vérifie votre dossier.", "The BAKED team is checking your file."]],
@@ -36,9 +37,12 @@ function UploadRow({ onUploaded, requested }) {
   };
   return (
     <div className="flex flex-wrap gap-2">
-      <select value={type} onChange={(e) => setType(e.target.value)} className="h-10 flex-1 rounded-xl border border-white/10 bg-[#141019] px-3 text-sm" data-testid="immo-applicant-doc-type">
-        {Object.keys(DOC_LABELS).map((k) => <option key={k} value={k}>{docLabel(k)}</option>)}
-      </select>
+      <Select value={type} onValueChange={setType}>
+        <SelectTrigger className="h-10 flex-1 min-w-[220px] rounded-xl border-white/10 bg-white/[0.04] text-white" data-testid="immo-applicant-doc-type"><SelectValue /></SelectTrigger>
+        <SelectContent className="border-white/10 bg-[#141019] text-white">
+          {Object.keys(DOC_LABELS).map((k) => <SelectItem key={k} value={k} data-testid={`immo-applicant-doc-type-${k}`}>{docLabel(k)}</SelectItem>)}
+        </SelectContent>
+      </Select>
       <button type="button" disabled={busy} onClick={() => ref.current?.click()} className="inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-semibold text-white" style={{ background: PURPLE }} data-testid="immo-applicant-doc-upload">
         {busy ? <Loader2 size={15} className="animate-spin" /> : <Paperclip size={15} />}{t("Ajouter un document", "Add a document")}
       </button>
@@ -64,7 +68,10 @@ export default function ApplicationPage() {
   const remove = async (id) => { try { setApp((await applicantApi.delete(`/immo/partner/application/documents/${id}`)).data); } catch (e) { setErr(errMsg(e)); } };
   const resubmit = async () => {
     setBusy(true); setErr("");
-    try { setApp((await applicantApi.post("/immo/partner/application/resubmit", {})).data); } catch (e) { setErr(errMsg(e)); } finally { setBusy(false); }
+    try { setApp((await applicantApi.post("/immo/partner/application/resubmit", {})).data); } catch (e) {
+      const miss = e?.response?.data?.detail?.missing;
+      setErr(miss?.length ? `${t("Documents manquants", "Missing documents")} : ${miss.map(docLabel).join(", ")}` : errMsg(e));
+    } finally { setBusy(false); }
   };
   const logout = () => { applicantSession.clear(); nav(`${BASE}/login`, { replace: true }); };
 
@@ -103,7 +110,7 @@ export default function ApplicationPage() {
               <div className="flex min-w-0 items-center gap-3"><FileText size={18} className="shrink-0 text-white/50" /><div className="min-w-0"><div className="text-sm font-medium">{docLabel(d.type)}</div><div className="truncate text-xs text-white/50">{d.name}</div></div></div>
               <div className="flex shrink-0 gap-1">
                 <button onClick={() => openDoc(d.id)} className="rounded-full p-2 text-white/60 hover:text-white" data-testid={`immo-applicant-doc-view-${d.id}`}><Eye size={16} /></button>
-                {editable ? <button onClick={() => remove(d.id)} className="rounded-full p-2 text-white/60 hover:text-red-300" data-testid={`immo-applicant-doc-delete-${d.id}`}><Trash2 size={16} /></button> : null}
+                {app.status === "additional_info_required" ? <button onClick={() => remove(d.id)} className="rounded-full p-2 text-white/60 hover:text-red-300" data-testid={`immo-applicant-doc-delete-${d.id}`}><Trash2 size={16} /></button> : null}
               </div>
             </div>))}
         </div>

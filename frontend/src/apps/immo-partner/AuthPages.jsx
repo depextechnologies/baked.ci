@@ -139,7 +139,7 @@ export function RegisterPage() {
       <div data-testid="immo-register-success">
         <CheckCircle2 size={48} color={PURPLE} />
         <h1 className="mt-5 text-4xl font-bold">{t("Demande envoyée", "Application sent")}</h1>
-        <p className="mt-3 text-white/70">{t("L'équipe BAKED vérifie votre profil. Vous pourrez vous connecter avec votre email et mot de passe dès l'approbation.", "The BAKED team is reviewing your profile. You can sign in with your email and password as soon as it is approved.")}</p>
+        <p className="mt-3 text-white/70">{t("L'équipe BAKED vérifie votre profil. Connectez-vous à tout moment avec votre email et mot de passe pour suivre votre demande ou ajouter des documents ; vous pourrez publier dès l'approbation.", "The BAKED team is reviewing your profile. Sign in any time with your email and password to track your application or add documents; you can start listing once approved.")}</p>
         <div className="mt-6 rounded-2xl border border-white/10 p-4"><div className="text-xs uppercase tracking-widest text-white/50">{t("Référence", "Reference")}</div><div className="mt-1 text-xl font-semibold" data-testid="immo-register-reference">{done.reference}</div></div>
         <Link to={`${BASE}/application`} className="mt-8 inline-block text-sm font-semibold" style={{ color: PURPLE }} data-testid="immo-register-to-application">{t("Suivre ma demande →", "Track my application →")}</Link>
       </div>

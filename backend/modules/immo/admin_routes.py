@@ -358,8 +358,11 @@ async def application_document(app_id: str, doc_id: str, admin: AdminUser = Depe
 
 
 @router.post("/applications/{app_id}/approve")
-async def approve_application(app_id: str, admin: AdminUser = Depends(get_current_admin), session: AsyncSession = Depends(get_session)):
+async def approve_application(app_id: str, force: bool = False, admin: AdminUser = Depends(get_current_admin), session: AsyncSession = Depends(get_session)):
     a = await _open_app(session, app_id)
+    missing = docs_out(a)["missing_required"]
+    if missing and not force:
+        raise HTTPException(409, {"code": "docs_missing", "missing": missing, "message": "Required documents are missing; confirm to approve anyway"})
     x = dict(a.extra or {})
     pwd = x.pop("password_hash", None)
     if not pwd:

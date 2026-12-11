@@ -13,6 +13,7 @@ from typing import Literal, Optional
 from fastapi import APIRouter, Depends, File, Header, HTTPException, Request, Response, UploadFile
 from pydantic import BaseModel, EmailStr, Field, field_validator
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from core.providers import object_storage as storage
@@ -91,9 +92,6 @@ async def apply(body: ApplyIn, request: Request, session: AsyncSession = Depends
     if not body.accept_terms:
         raise HTTPException(422, {"code": "terms_required", "message": "Please accept the terms to continue"})
     docs = [doc_from_ref(d.ref, d.type) for d in body.documents]
-    missing = missing_required(body.kind, docs)
-    if missing:
-        raise HTTPException(422, {"code": "docs_missing", "missing": missing, "message": "Please attach the required documents"})
     email = body.email.lower()
     if (await session.execute(select(Partner.id).where(Partner.module == "immo", func.lower(Partner.owner_email) == email))).first():
         raise HTTPException(409, {"code": "email_taken", "message": "An account already exists for this email. Please sign in."})
@@ -102,23 +100,41 @@ async def apply(body: ApplyIn, request: Request, session: AsyncSession = Depends
         PartnerApplication.status.in_(OPEN_APP_STATUSES)))).scalars().first()
     if open_app and open_app.status != "additional_info_required":
         raise HTTPException(409, {"code": "application_pending", "message": "An application for this email is already under review."})
-    if open_app:  # applicant answers an info request by sending the form again
+    if open_app:  # applicant answers an info request by sending the form again: keep earlier documents
+        prev = open_app.extra or {}
+        known = {d["key"] for d in docs}
+        docs = [*(d for d in prev.get("documents") or [] if d["key"] not in known), *docs]
+    missing = missing_required(body.kind, docs)
+    if missing:
+        raise HTTPException(422, {"code": "docs_missing", "missing": missing, "message": "Please attach the required documents"})
+    if open_app:
         await session.delete(open_app)
         await session.flush()
-    row = PartnerApplication(
-        module="immo", country="CI", status="submitted", submitted_at=now(),
-        reference=open_app.reference if open_app else await _immo_reference(session),
-        primary_contact_name=body.contact_name, primary_contact_email=email, primary_contact_phone=body.phone,
-        owner_name=body.contact_name, business_name=body.business_name,
-        business_type="real_estate_agency" if body.kind == "agency" else "real_estate_broker",
-        registration_number=body.registration_number, years_in_business=body.years_in_business,
-        warehouse_address_line=body.address_text, warehouse_city=body.city,
-        extra={"kind": body.kind, "whatsapp": body.whatsapp or body.phone, "licence_number": body.licence_number,
-               "password_hash": hash_password(body.password), "source": "immo_partner_portal",
-               "documents": docs},
-    )
-    session.add(row)
-    await session.commit()
+    for d in docs:
+        used = (await session.execute(select(PartnerApplication.id).where(
+            PartnerApplication.extra["documents"].contains([{"key": d["key"]}])))).first()
+        if used:
+            raise HTTPException(422, {"code": "invalid_doc_ref", "message": "A document upload expired, please attach it again"})
+    extra = {"kind": body.kind, "whatsapp": body.whatsapp or body.phone, "licence_number": body.licence_number,
+             "password_hash": hash_password(body.password), "source": "immo_partner_portal", "documents": docs}
+    for attempt in range(5):
+        row = PartnerApplication(
+            module="immo", country="CI", status="submitted", submitted_at=now(),
+            reference=open_app.reference if open_app else await _immo_reference(session),
+            primary_contact_name=body.contact_name, primary_contact_email=email, primary_contact_phone=body.phone,
+            owner_name=body.contact_name, business_name=body.business_name,
+            business_type="real_estate_agency" if body.kind == "agency" else "real_estate_broker",
+            registration_number=body.registration_number, years_in_business=body.years_in_business,
+            warehouse_address_line=body.address_text, warehouse_city=body.city, extra=extra,
+        )
+        session.add(row)
+        try:
+            await session.commit()
+            break
+        except IntegrityError:
+            await session.rollback()
+            if open_app or attempt == 4:
+                raise HTTPException(409, {"code": "retry", "message": "Please try again"})
     return {"reference": row.reference, "status": row.status, "applicant_token": create_access_token(row.id, role="immo_applicant")}
 
 
