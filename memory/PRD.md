@@ -2069,3 +2069,12 @@ All 8 slices (Foundation → Catalogue → Attributes → Seller Portal → Admi
 - Push not built: app has no native push setup; Expo Go cannot receive remote push on Android.
 - Fixed migration 0080 to be idempotent (fresh DB failed: 0077 create_all already adds service_areas/specializations).
 - Tests: tests/test_immo_owner_alerts.py (3) + owner leads suite 25 + partner portal 25/1 skipped + other immo 78 — all pass.
+
+## 2026-12-11 — bIMMO partner application fixes + documents
+- Register errors: phone "+225" only / 2-char address gave raw validation text → now field-specific FR/EN messages, address min 2.
+- Preview "approved but can't sign in": preview Postgres lived on ephemeral disk and was wiped on pod restart → moved to persistent /app/.pgdata (launcher .emergent/postgres_launcher.sh; .pgdata git-ignored). Production DB unaffected.
+- Application references: max+1 with retry (were count-based, could collide).
+- Documents: brokers must attach ID/passport, agent licence (agrément), proof of address (RCCM optional); agencies optional. Private storage (immo-private/), served only to admin + the applicant (RFC5987 filenames). Upload refs single-use.
+- Applicant self-service: pending applicants sign in with sign-up email/password → /immo/partner/application (status, BAKED message, requested docs, upload/delete, resubmit). Super Admin: view docs, "Request documents / info" dialog (doc checkboxes + message), reject dialog, approve confirm (409 docs_missing unless force).
+- Demo logins seeded via backend/scripts/seed_immo_demo_accounts.py (see test_credentials.md).
+- Tests: test_immo_application_docs.py (28), partner_portal 25+1 skip, owner_leads 25, other immo 78 — pass. Testing agent iterations 147/148: 100%.

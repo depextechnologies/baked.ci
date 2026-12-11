@@ -114,7 +114,7 @@ export default function ApplicationPage() {
               </div>
             </div>))}
         </div>
-        {editable ? <div className="mt-4"><UploadRow requested={app.requested_docs.filter((k) => !have.has(k))} onUploaded={setApp} /></div> : null}
+        {editable ? <div className="mt-4"><UploadRow requested={app.requested_docs.filter((k) => !have.has(k))} onUploaded={(v) => { setErr(""); setApp(v); }} /></div> : null}
       </div>
 
       {err ? <p className="mt-6 text-sm text-red-300" data-testid="immo-applicant-error">{err}</p> : null}

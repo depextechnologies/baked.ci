@@ -1,0 +1,36 @@
+{
+  "summary": "Frontend-only retest of the bIMMO partner-application fixes made after iteration 147. All 10 requested items pass in the UI (Super Admin Broker applications, applicant /immo/partner/application, register flow, demo logins). No regressions found. One small UX issue remains: a stale resubmit error stays on screen after the missing documents are uploaded.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "ApplicationPage resubmit error", "issue": "The 'Documents manquants : ...' error (immo-applicant-error) stays visible after the applicant uploads the listed documents, so the page shows 'missing' next to green checks until they resubmit again. Fix: call setErr('') in the onUploaded handler (or when the document list changes).", "selector": "[data-testid='immo-applicant-error']", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "verified": [
+    "Approve on a broker missing the licence (IMMO-CI-2026-0052, licence deleted during info request): window.confirm reads 'Required documents are missing: Agent licence (agrément). Approve anyway?'. Cancel: no request is sent and the card stays. Accept: force approve succeeds, toast 'Partner approved — they can sign in now', and the card moves to the Approved filter",
+    "Approve on a broker with all documents (0053): confirm reads 'Approve TEST_UI148 full? They will be able to sign in and post listings.' and approval works",
+    "Reject (0054) opens the styled dialog with 0 checkboxes and a red (rgb 220,38,38) Reject button. The button is disabled when the reason is empty or only spaces. No native prompt appears. Toast 'Application rejected'. The card shows in the Rejected filter with 'Rejected: <reason>'",
+    "Request documents / info (0055): 6 checkboxes plus a message. RCCM and Tax ID sent. The card moves to Info requested with 'Requested: RCCM / trade registration, Tax ID (DFE / NCC)'",
+    "The 'Requested:' line appears only on Info requested cards. None on the New, Approved or Rejected filters",
+    "Applicant page: the doc type picker is a shadcn Select (button role=combobox) with 6 items. It defaults to the first requested type. Choosing tax_id and uploading saves a document labelled 'Identifiant fiscal (DFE / NCC)'",
+    "Resubmitting with documents missing shows 'Documents manquants : Extrait RCCM / registre de commerce, Identifiant fiscal (DFE / NCC)'",
+    "Delete buttons: 3 shown while status is additional_info_required. 0 after resubmit (submitted), also after reloading the page. The upload row stays available while submitted",
+    "Register success copy (FR) says the applicant can sign in any time to track the application or add documents. 'Suivre ma demande' opens the application page: status submitted, 3 documents, no delete buttons",
+    "Regression: broker registration shows the phone-prefix error first, then the missing-documents list. With the 3 required documents attached it succeeds (IMMO-CI-2026-0057). agency.demo and broker.demo logins land on /immo/partner. applicant.demo is still additional_info_required with RCCM + Tax ID requested (read only, not changed)"
+  ],
+  "test_report_links": ["/app/backend/tests/immo_ui_setup_148.py"],
+  "action_items": ["Optional (LOW): clear the applicant resubmit error after a successful document upload in ApplicationPage.jsx"],
+  "critical_code_review_comments": [
+    "AdminImmo approve() decides whether to send force from a.missing_required in the list data it already loaded. If that data is out of date, the backend returns 409, which shows as an error toast: acceptable, but the list could reload on 409",
+    "Property, revision and owner-lead reject actions in AdminImmo still use window.prompt. Not in scope, but inconsistent with the new dialog",
+    "Older test records without a TEST_ prefix ('Re', 'Uni', 'Race 2/4' at IMMO-CI-2026-004x) from earlier runs are still in the New queue"
+  ],
+  "updated_files": ["/app/backend/tests/immo_ui_setup_148.py (new setup helper only)"],
+  "success_rate": {"backend": "not tested (frontend only)", "frontend": "100% (10/10 items)"},
+  "seed_data_creation": "TEST_UI148 broker applications IMMO-CI-2026-0052..0057 (emails test_ui148_*@test.example, password TestPass@2026). 0052 and 0053 were approved, which created TEST partner accounts; there is no admin delete endpoint, so they remain. 0054 was rejected during the test. 0055, 0056 and 0057 were rejected afterwards to clean up.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Use backend/tests/immo_ui_setup_148.py to create TEST broker apps in each state (it requests info, then deletes the licence to produce missing_required). Accept native confirm dialogs with page.on('dialog'). Open the shadcn Select by clicking [data-testid=immo-applicant-doc-type], then click immo-applicant-doc-type-{type} with force=True. Do not resubmit applicant.demo."
+}
