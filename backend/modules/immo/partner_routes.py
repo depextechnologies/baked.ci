@@ -25,7 +25,7 @@ from core.models.immo import IMMO_REVIEWED_FIELDS
 from .owner_alerts import alert_owner
 from core.security import create_access_token, hash_password, verify_password
 from core.utils.rate_limit import check_rate_limit
-from modules.mart_partner.routes import _next_reference
+from .application_docs import DocType, doc_from_ref, missing_required
 
 from .common import hydrate, new_reference, num, profile_out, unique_slug
 
@@ -46,6 +46,18 @@ def _media_dir(partner_id: str) -> str:
 
 
 # ── Registration & sign-in ──────────────────────────────────────────────────
+class ApplyDocIn(BaseModel):
+    type: DocType
+    ref: str = Field(..., max_length=2000)
+
+
+async def _immo_reference(session: AsyncSession) -> str:
+    prefix = f"IMMO-CI-{now().year}-"
+    refs = (await session.execute(select(PartnerApplication.reference).where(PartnerApplication.reference.like(prefix + "%")))).scalars().all()
+    seq = max((int(r[len(prefix):]) for r in refs if r[len(prefix):].isdigit()), default=0) + 1
+    return f"{prefix}{seq:04d}"
+
+
 class ApplyIn(BaseModel):
     kind: Literal["agency", "broker"]
     business_name: str = Field(..., min_length=2, max_length=200)
@@ -55,11 +67,12 @@ class ApplyIn(BaseModel):
     whatsapp: Optional[str] = Field(None, max_length=40)
     password: str = Field(..., min_length=8, max_length=200)
     city: str = Field("Abidjan", min_length=2, max_length=120)
-    address_text: str = Field(..., min_length=3, max_length=300)
+    address_text: str = Field(..., min_length=2, max_length=300)
     licence_number: Optional[str] = Field(None, max_length=80)
     registration_number: Optional[str] = Field(None, max_length=80)
     years_in_business: Optional[int] = Field(None, ge=0, le=100)
     accept_terms: bool
+    documents: list["ApplyDocIn"] = Field(default_factory=list, max_length=20)
 
     @field_validator("phone", "whatsapp")
     @classmethod
@@ -77,6 +90,10 @@ async def apply(body: ApplyIn, request: Request, session: AsyncSession = Depends
     check_rate_limit(request, bucket="immo_apply", limit=10, per_seconds=3600)
     if not body.accept_terms:
         raise HTTPException(422, {"code": "terms_required", "message": "Please accept the terms to continue"})
+    docs = [doc_from_ref(d.ref, d.type) for d in body.documents]
+    missing = missing_required(body.kind, docs)
+    if missing:
+        raise HTTPException(422, {"code": "docs_missing", "missing": missing, "message": "Please attach the required documents"})
     email = body.email.lower()
     if (await session.execute(select(Partner.id).where(Partner.module == "immo", func.lower(Partner.owner_email) == email))).first():
         raise HTTPException(409, {"code": "email_taken", "message": "An account already exists for this email. Please sign in."})
@@ -90,18 +107,19 @@ async def apply(body: ApplyIn, request: Request, session: AsyncSession = Depends
         await session.flush()
     row = PartnerApplication(
         module="immo", country="CI", status="submitted", submitted_at=now(),
-        reference=open_app.reference if open_app else await _next_reference(session, "immo", "CI"),
+        reference=open_app.reference if open_app else await _immo_reference(session),
         primary_contact_name=body.contact_name, primary_contact_email=email, primary_contact_phone=body.phone,
         owner_name=body.contact_name, business_name=body.business_name,
         business_type="real_estate_agency" if body.kind == "agency" else "real_estate_broker",
         registration_number=body.registration_number, years_in_business=body.years_in_business,
         warehouse_address_line=body.address_text, warehouse_city=body.city,
         extra={"kind": body.kind, "whatsapp": body.whatsapp or body.phone, "licence_number": body.licence_number,
-               "password_hash": hash_password(body.password), "source": "immo_partner_portal"},
+               "password_hash": hash_password(body.password), "source": "immo_partner_portal",
+               "documents": docs},
     )
     session.add(row)
     await session.commit()
-    return {"reference": row.reference, "status": row.status}
+    return {"reference": row.reference, "status": row.status, "applicant_token": create_access_token(row.id, role="immo_applicant")}
 
 
 class LoginIn(BaseModel):
@@ -122,9 +140,9 @@ async def login(body: LoginIn, request: Request, session: AsyncSession = Depends
         PartnerApplication.module == "immo", func.lower(PartnerApplication.primary_contact_email) == email,
         PartnerApplication.status != "approved").order_by(PartnerApplication.created_at.desc()))).scalars().first()
     if not pt and app and verify_password(body.password, (app.extra or {}).get("password_hash") or ""):
-        code = "application_rejected" if app.status == "rejected" else "application_pending"
-        raise HTTPException(403, {"code": code, "status": app.status, "reference": app.reference,
-                                  "reason": app.rejection_reason if app.status == "rejected" else app.additional_info_message})
+        if app.status == "rejected":
+            raise HTTPException(403, {"code": "application_rejected", "status": app.status, "reference": app.reference, "reason": app.rejection_reason})
+        return {"applicant_token": create_access_token(app.id, role="immo_applicant"), "status": app.status, "reference": app.reference}
     raise HTTPException(401, {"code": "invalid_credentials", "message": "Invalid email or password"})
 
 

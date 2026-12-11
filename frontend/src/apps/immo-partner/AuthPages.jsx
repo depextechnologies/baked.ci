@@ -2,7 +2,8 @@ import React, { useState } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { BadgeCheck, Building2, CheckCircle2, Clock3, ImagePlus, UserRound } from "lucide-react";
 
-import { BASE, PURPLE, errMsg, immoApi, session, t } from "./api";
+import { BASE, PURPLE, applicantSession, errMsg, immoApi, session, t } from "./api";
+import { DocSlot, OPTIONAL_DOCS, REQUIRED_DOCS, docLabel } from "./docs";
 import { useImmoPartner } from "./ImmoPartnerApp";
 import { Btn, Chip, Field, inputCls } from "./ui";
 
@@ -50,6 +51,11 @@ export function LoginPage() {
     e.preventDefault(); setBusy(true); setErr(null);
     try {
       const { data } = await immoApi.post("/immo/partner/login", form);
+      if (data.applicant_token) {
+        applicantSession.set(data.applicant_token);
+        nav(`${BASE}/application`, { replace: true });
+        return;
+      }
       session.set(data.access_token);
       await reload();
       nav(loc.state?.from || BASE, { replace: true });
@@ -87,6 +93,19 @@ function LoginNotice({ err }) {
   );
 }
 
+const digits = (v) => (v || "").replace(/\D/g, "");
+
+function validate(form, docs, required) {
+  const p = digits(form.phone);
+  if (p.length < 8 || p === "225") return t("Téléphone : saisissez votre numéro complet (ex. +225 07 00 00 00 00)", "Phone: enter your full number (e.g. +225 07 00 00 00 00)");
+  if (form.whatsapp.trim() && digits(form.whatsapp).length < 8) return t("WhatsApp : numéro invalide", "WhatsApp: invalid number");
+  if (form.address_text.trim().length < 2) return t("Adresse / commune : au moins 2 caractères", "Address / commune: at least 2 characters");
+  if (form.password.length < 8) return t("Mot de passe : au moins 8 caractères", "Password: at least 8 characters");
+  const missing = required.filter((k) => !docs[k]);
+  if (missing.length) return `${t("Documents manquants", "Missing documents")} : ${missing.map(docLabel).join(", ")}`;
+  return null;
+}
+
 const BLANK = { kind: "agency", business_name: "", contact_name: "", email: "", phone: "+225", whatsapp: "", password: "", address_text: "", licence_number: "", registration_number: "", accept_terms: false };
 
 export function RegisterPage() {
@@ -96,14 +115,22 @@ export function RegisterPage() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [done, setDone] = useState(null);
+  const [docs, setDocs] = useState({});
   if (me) return <Navigate to={BASE} replace />;
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.type === "checkbox" ? e.target.checked : e.target.value });
+  const required = REQUIRED_DOCS[form.kind];
 
   const submit = async (e) => {
-    e.preventDefault(); setBusy(true); setErr("");
+    e.preventDefault(); setErr("");
+    const problem = validate(form, docs, required);
+    if (problem) { setErr(problem); return; }
+    setBusy(true);
     try {
-      const body = { ...form, whatsapp: form.whatsapp || null, licence_number: form.licence_number || null, registration_number: form.registration_number || null };
-      setDone((await immoApi.post("/immo/partner/apply", body)).data);
+      const body = { ...form, whatsapp: form.whatsapp.trim() || null, licence_number: form.licence_number || null, registration_number: form.registration_number || null,
+        documents: Object.values(docs).filter(Boolean).map(({ type, ref }) => ({ type, ref })) };
+      const { data } = await immoApi.post("/immo/partner/apply", body);
+      applicantSession.set(data.applicant_token);
+      setDone(data);
     } catch (e2) { setErr(errMsg(e2)); } finally { setBusy(false); }
   };
 
@@ -114,7 +141,7 @@ export function RegisterPage() {
         <h1 className="mt-5 text-4xl font-bold">{t("Demande envoyée", "Application sent")}</h1>
         <p className="mt-3 text-white/70">{t("L'équipe BAKED vérifie votre profil. Vous pourrez vous connecter avec votre email et mot de passe dès l'approbation.", "The BAKED team is reviewing your profile. You can sign in with your email and password as soon as it is approved.")}</p>
         <div className="mt-6 rounded-2xl border border-white/10 p-4"><div className="text-xs uppercase tracking-widest text-white/50">{t("Référence", "Reference")}</div><div className="mt-1 text-xl font-semibold" data-testid="immo-register-reference">{done.reference}</div></div>
-        <Link to={`${BASE}/login`} className="mt-8 inline-block text-sm font-semibold" style={{ color: PURPLE }} data-testid="immo-register-to-login">{t("Aller à la connexion →", "Go to sign in →")}</Link>
+        <Link to={`${BASE}/application`} className="mt-8 inline-block text-sm font-semibold" style={{ color: PURPLE }} data-testid="immo-register-to-application">{t("Suivre ma demande →", "Track my application →")}</Link>
       </div>
     </AuthLayout>
   );
@@ -131,16 +158,21 @@ export function RegisterPage() {
         <Field label={form.kind === "agency" ? t("Nom de l'agence", "Agency name") : t("Nom commercial", "Trading name")}><input required minLength={2} className={inputCls} value={form.business_name} onChange={set("business_name")} data-testid="immo-reg-business" /></Field>
         <Field label={t("Nom du responsable", "Contact person")}><input required minLength={2} className={inputCls} value={form.contact_name} onChange={set("contact_name")} data-testid="immo-reg-contact" /></Field>
         <div className="grid sm:grid-cols-2 gap-4">
-          <Field label={t("Téléphone", "Phone")}><input required className={inputCls} value={form.phone} onChange={set("phone")} data-testid="immo-reg-phone" /></Field>
+          <Field label={t("Téléphone", "Phone")}><input required className={inputCls} value={form.phone} onChange={set("phone")} placeholder="+225 07 00 00 00 00" data-testid="immo-reg-phone" /></Field>
           <Field label="WhatsApp" hint={t("Facultatif", "Optional")}><input className={inputCls} value={form.whatsapp} onChange={set("whatsapp")} data-testid="immo-reg-whatsapp" /></Field>
         </div>
-        <Field label={t("Adresse / commune", "Address / commune")}><input required minLength={3} className={inputCls} value={form.address_text} onChange={set("address_text")} placeholder="Cocody, Riviera 3" data-testid="immo-reg-address" /></Field>
+        <Field label={t("Adresse / commune", "Address / commune")}><input required minLength={2} className={inputCls} value={form.address_text} onChange={set("address_text")} placeholder="Cocody, Riviera 3" data-testid="immo-reg-address" /></Field>
         <div className="grid sm:grid-cols-2 gap-4">
           <Field label={t("N° d'agrément", "Licence no.")} hint={t("Facultatif", "Optional")}><input className={inputCls} value={form.licence_number} onChange={set("licence_number")} data-testid="immo-reg-licence" /></Field>
           <Field label="RCCM" hint={t("Facultatif", "Optional")}><input className={inputCls} value={form.registration_number} onChange={set("registration_number")} data-testid="immo-reg-rccm" /></Field>
         </div>
         <Field label="Email"><input type="email" required className={inputCls} value={form.email} onChange={set("email")} data-testid="immo-reg-email" /></Field>
         <Field label={t("Mot de passe", "Password")} hint={t("8 caractères minimum", "At least 8 characters")}><input type="password" required minLength={8} className={inputCls} value={form.password} onChange={set("password")} data-testid="immo-reg-password" /></Field>
+        <div className="space-y-2" data-testid="immo-reg-documents">
+          <div className="text-xs font-semibold uppercase tracking-widest text-white/50">{t("Documents justificatifs", "Supporting documents")}</div>
+          <p className="text-xs text-white/50">{form.kind === "broker" ? t("PDF ou photo, 10 Mo max. Les documents marqués * sont obligatoires.", "PDF or photo, 10 MB max. Documents marked * are required.") : t("Facultatif maintenant : BAKED pourra vous demander des documents après examen.", "Optional now: BAKED may ask you for documents after review.")}</p>
+          {[...required, ...OPTIONAL_DOCS[form.kind]].map((k) => <DocSlot key={`${form.kind}-${k}`} type={k} required={required.includes(k)} value={docs[k]} onChange={(v) => setDocs({ ...docs, [k]: v })} />)}
+        </div>
         <label className="flex items-start gap-3 text-sm text-white/70"><input type="checkbox" required checked={form.accept_terms} onChange={set("accept_terms")} className="mt-1 accent-[#A659FF]" data-testid="immo-reg-terms" />{t("J'atteste que les biens publiés sont réels et que j'ai le mandat de les commercialiser.", "I confirm the properties I publish are real and that I am mandated to market them.")}</label>
         {err ? <p className="text-sm text-red-300" data-testid="immo-register-error">{err}</p> : null}
         <Btn type="submit" busy={busy} className="w-full" data-testid="immo-register-submit">{t("Envoyer ma demande", "Submit application")}</Btn>

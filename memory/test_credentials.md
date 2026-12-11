@@ -139,3 +139,9 @@
 ## bIMMO Broker Partner (portal /immo/partner)
 - No permanent broker account (test runs clean up). Create one: POST /api/immo/partner/apply {kind, business_name, contact_name, email (use @test.example), phone, password, address_text, accept_terms:true} → Super Admin POST /api/admin/immo/applications/{id}/approve → POST /api/immo/partner/login.
 - Sample (seeded) agencies are labelled [EXEMPLE]; enquiries on sample listings return 409 sample_listing.
+
+## bIMMO partner portal demo logins (preview) — /immo/partner/login
+Seed (idempotent): `cd backend && DEMO_API=<REACT_APP_BACKEND_URL> DEMO_ADMIN_EMAIL=... DEMO_ADMIN_PASSWORD=... python scripts/seed_immo_demo_accounts.py`
+- Agency (approved + verified, 2 listings: 1 in review, 1 draft): agency.demo@baked.ci / AgencyDemo@2026
+- Independent broker (approved + verified, 2 listings): broker.demo@baked.ci / BrokerDemo@2026
+- Pending applicant (BAKED requested RCCM + Tax ID): applicant.demo@baked.ci / ApplicantDemo@2026 → lands on /immo/partner/application

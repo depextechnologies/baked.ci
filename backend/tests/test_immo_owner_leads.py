@@ -31,6 +31,17 @@ def png_bytes(color=(166, 89, 255)):
     return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 4, 4, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b"")
 
 
+def doc_refs(api, types=("id_document", "licence", "address_proof")):
+    pdf = b"%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF"
+    out = []
+    for t in types:
+        r = requests.post(f"{api}/immo/partner/apply/documents", files={"file": ("d.pdf", pdf, "application/pdf")},
+                          headers={"X-Forwarded-For": f"10.9.{random.randint(1, 250)}.{random.randint(1, 250)}"}, timeout=30)
+        assert r.status_code == 200, r.text
+        out.append({"type": t, "ref": r.json()["ref"]})
+    return out
+
+
 def customer_h(phone):
     r = requests.post(f"{API}/auth/otp/request", json={"country_code": "+225", "phone": phone}, timeout=30)
     assert r.status_code == 200, r.text
@@ -46,7 +57,7 @@ def ensure_partner(admin_h, email, password, name, kind="broker"):
         a = requests.post(f"{API}/immo/partner/apply", headers=xff(), timeout=30, json={
             "kind": kind, "business_name": name, "contact_name": "TEST Contact", "email": email,
             "phone": "+225 07 00 00 55 66", "whatsapp": "+225 07 00 00 55 66", "password": password, "city": "Abidjan",
-            "address_text": "Cocody Angré", "licence_number": "LIC-QA2", "accept_terms": True})
+            "address_text": "Cocody Angré", "licence_number": "LIC-QA2", "accept_terms": True, "documents": doc_refs(API)})
         assert a.status_code in (201, 409), a.text
         apps = requests.get(f"{API}/admin/immo/applications", params={"status": "submitted"}, headers=admin_h, timeout=30).json()
         aid = next(x["id"] for x in apps if x["email"].lower() == email.lower())

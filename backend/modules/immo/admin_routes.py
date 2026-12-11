@@ -20,6 +20,7 @@ from core.models import (
 from shared.admin.routes import _audit, get_current_admin
 
 from .owner_alerts import alert_owner
+from .application_docs import DOC_TYPES, docs_out, serve_doc
 from .common import category_out, hydrate, location_out, profile_out, slugify
 
 router = APIRouter(prefix="/admin/immo", tags=["admin-immo"])
@@ -83,6 +84,7 @@ async def get_property(pid: str, admin: AdminUser = Depends(get_current_admin), 
 
 class DecisionIn(BaseModel):
     reason: Optional[str] = Field(None, max_length=1000)
+    documents: list[str] = Field(default_factory=list, max_length=len(DOC_TYPES))
 
 
 @router.post("/properties/{pid}/approve")
@@ -326,7 +328,7 @@ def _app_out(a: PartnerApplication) -> dict:
             "whatsapp": x.get("whatsapp"), "licence_number": x.get("licence_number"), "registration_number": a.registration_number,
             "years_in_business": a.years_in_business, "address_text": a.warehouse_address_line, "city": a.warehouse_city,
             "rejection_reason": a.rejection_reason, "additional_info_message": a.additional_info_message, "partner_id": a.partner_id,
-            "submitted_at": a.submitted_at.isoformat() if a.submitted_at else None}
+            "submitted_at": a.submitted_at.isoformat() if a.submitted_at else None, "applicant_note": x.get("applicant_note"), **docs_out(a)}
 
 
 @router.get("/applications")
@@ -345,6 +347,14 @@ async def _open_app(session: AsyncSession, app_id: str) -> PartnerApplication:
     if a.status in ("approved", "rejected"):
         raise HTTPException(409, f"Application already {a.status}")
     return a
+
+
+@router.get("/applications/{app_id}/documents/{doc_id}")
+async def application_document(app_id: str, doc_id: str, admin: AdminUser = Depends(get_current_admin), session: AsyncSession = Depends(get_session)):
+    a = await session.get(PartnerApplication, app_id)
+    if not a or a.module != "immo":
+        raise HTTPException(404, "Application not found")
+    return serve_doc(a, doc_id)
 
 
 @router.post("/applications/{app_id}/approve")
@@ -377,11 +387,14 @@ async def decide_application(app_id: str, decision: str, body: DecisionIn, admin
         raise HTTPException(404, "Unknown decision")
     if not (body.reason or "").strip():
         raise HTTPException(422, "A message for the applicant is required")
+    if any(d not in DOC_TYPES for d in body.documents):
+        raise HTTPException(422, "Unknown document type")
     a = await _open_app(session, app_id)
     if decision == "reject":
         a.status, a.rejection_reason, a.reviewed_at = "rejected", body.reason.strip(), now()
     else:
         a.status, a.additional_info_message = "additional_info_required", body.reason.strip()
+        a.extra = {**(a.extra or {}), "requested_docs": list(dict.fromkeys(body.documents))}
     a.reviewed_by_admin_id = admin.id
     await _audit(session, admin, f"immo.application.{decision}", a.id)
     await session.commit()

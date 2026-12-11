@@ -27,10 +27,21 @@ def png_bytes(color=(166, 89, 255)):
     return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 4, 4, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b"")
 
 
+def doc_refs(api, types=("id_document", "licence", "address_proof")):
+    pdf = b"%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF"
+    out = []
+    for t in types:
+        r = requests.post(f"{api}/immo/partner/apply/documents", files={"file": ("d.pdf", pdf, "application/pdf")},
+                          headers={"X-Forwarded-For": f"10.9.{random.randint(1, 250)}.{random.randint(1, 250)}"}, timeout=30)
+        assert r.status_code == 200, r.text
+        out.append({"type": t, "ref": r.json()["ref"]})
+    return out
+
+
 def apply_payload(email, **kw):
     d = {"kind": "broker", "business_name": f"TEST_Broker {RUN}", "contact_name": "TEST Contact", "email": email,
          "phone": "+225 07 00 00 12 34", "password": PWD, "city": "Abidjan", "address_text": "Cocody Riviera 3",
-         "licence_number": "LIC-1", "accept_terms": True}
+         "licence_number": "LIC-1", "accept_terms": True, "documents": doc_refs(API)}
     d.update(kw)
     return d
 
@@ -80,11 +91,14 @@ class TestApplication:
         r = requests.post(f"{API}/immo/partner/apply", json=apply_payload(f"t3_{RUN}@test.example", phone="abc-defg-hij"), headers=XFF, timeout=30)
         assert r.status_code == 422
 
-    def test_login_pending_403(self, state):
+    def test_login_pending_gives_applicant_session(self, state):
         r = requests.post(f"{API}/immo/partner/login", json={"email": state["email"], "password": PWD}, headers=XFF, timeout=30)
-        assert r.status_code == 403
-        d = r.json()["detail"]
-        assert d["code"] == "application_pending" and d["reference"] == state["reference"]
+        assert r.status_code == 200
+        d = r.json()
+        assert "access_token" not in d and d["applicant_token"] and d["reference"] == state["reference"]
+        me = requests.get(f"{API}/immo/partner/application", headers={"Authorization": f"Bearer {d['applicant_token']}"}, timeout=30)
+        assert me.status_code == 200 and len(me.json()["documents"]) == 3
+        assert requests.get(f"{API}/immo/partner/me", headers={"Authorization": f"Bearer {d['applicant_token']}"}, timeout=30).status_code == 403
 
     def test_login_wrong_password_401(self, state):
         r = requests.post(f"{API}/immo/partner/login", json={"email": state["email"], "password": "nope12345"}, headers=XFF, timeout=30)
@@ -104,10 +118,24 @@ class TestApplication:
         assert r.status_code == 422
 
     def test_request_info_then_approve(self, admin_h, state):
-        r = requests.post(f"{API}/admin/immo/applications/{state['app_id']}/request-info", json={"reason": "TEST send licence"}, headers=admin_h, timeout=30)
+        r = requests.post(f"{API}/admin/immo/applications/{state['app_id']}/request-info", json={"reason": "TEST send RCCM", "documents": ["rccm"]}, headers=admin_h, timeout=30)
         assert r.status_code == 200 and r.json()["status"] == "additional_info_required"
         r = requests.post(f"{API}/immo/partner/login", json={"email": state["email"], "password": PWD}, headers=XFF, timeout=30)
-        assert r.status_code == 403 and r.json()["detail"]["reason"] == "TEST send licence"
+        ah = {"Authorization": f"Bearer {r.json()['applicant_token']}"}
+        v = requests.get(f"{API}/immo/partner/application", headers=ah, timeout=30).json()
+        assert v["message"] == "TEST send RCCM" and v["requested_docs"] == ["rccm"]
+        assert requests.post(f"{API}/immo/partner/application/resubmit", json={}, headers=ah, timeout=30).status_code == 422
+        pdf = b"%PDF-1.4\n%%EOF"
+        r = requests.post(f"{API}/immo/partner/application/documents", data={"doc_type": "rccm"}, files={"file": ("r.pdf", pdf, "application/pdf")}, headers=ah, timeout=30)
+        assert r.status_code == 200 and len(r.json()["documents"]) == 4
+        bad = requests.post(f"{API}/immo/partner/application/documents", data={"doc_type": "rccm"}, files={"file": ("x.exe", b"MZ", "application/x-msdownload")}, headers=ah, timeout=30)
+        assert bad.status_code == 400
+        doc = r.json()["documents"][-1]["id"]
+        assert requests.get(f"{API}/immo/partner/application/documents/{doc}", headers=ah, timeout=30).content.startswith(b"%PDF")
+        assert requests.get(f"{API}/admin/immo/applications/{state['app_id']}/documents/{doc}", headers=admin_h, timeout=30).status_code == 200
+        assert requests.get(f"{API}/admin/immo/applications/{state['app_id']}/documents/{doc}", headers=ah, timeout=30).status_code in (401, 403)
+        r = requests.post(f"{API}/immo/partner/application/resubmit", json={"note": "TEST done"}, headers=ah, timeout=30)
+        assert r.status_code == 200 and r.json()["status"] == "submitted"
         r = requests.post(f"{API}/admin/immo/applications/{state['app_id']}/approve", headers=admin_h, timeout=30)
         assert r.status_code == 200 and r.json()["partner_id"]
         state["partner_id"] = r.json()["partner_id"]

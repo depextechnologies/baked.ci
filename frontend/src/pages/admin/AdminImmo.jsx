@@ -186,11 +186,58 @@ function Partners() {
   );
 }
 
+const DOC_NAMES = { id_document: "ID card / passport", licence: "Agent licence (agrément)", address_proof: "Proof of address", rccm: "RCCM / trade registration", tax_id: "Tax ID (DFE / NCC)", other: "Other document" };
+
+async function viewDoc(appId, docId) {
+  try {
+    const { data } = await adminApi.get(`/admin/immo/applications/${appId}/documents/${docId}`, { responseType: "blob" });
+    window.open(URL.createObjectURL(data), "_blank");
+  } catch { toast.error("Could not open the document"); }
+}
+
+function AppDocs({ a }) {
+  return (
+    <div className="mt-3" data-testid={`immo-app-docs-${a.reference}`}>
+      <div className="text-xs font-medium">Documents ({a.documents.length})</div>
+      <div className="mt-1 flex flex-wrap gap-2">
+        {a.documents.length === 0 ? <span className="text-xs text-muted-foreground">None attached</span> : a.documents.map((d) => (
+          <button key={d.id} onClick={() => viewDoc(a.id, d.id)} className="text-xs rounded-full border border-border px-3 py-1 hover:bg-muted" data-testid={`immo-app-doc-${d.id}`} title={d.name}>{DOC_NAMES[d.type] || d.type} ↗</button>))}
+      </div>
+      {a.missing_required.length ? <div className="text-xs text-red-500 mt-1">Missing required: {a.missing_required.map((k) => DOC_NAMES[k]).join(", ")}</div> : null}
+      {a.requested_docs.length ? <div className="text-xs text-amber-500 mt-1">Requested: {a.requested_docs.map((k) => DOC_NAMES[k]).join(", ")}</div> : null}
+      {a.applicant_note ? <div className="text-xs text-muted-foreground mt-1">Applicant note: {a.applicant_note}</div> : null}
+    </div>
+  );
+}
+
+function RequestDocsDialog({ a, onClose, onDone }) {
+  const [docs, setDocs] = useState([]);
+  const [reason, setReason] = useState("");
+  const toggle = (k) => setDocs(docs.includes(k) ? docs.filter((x) => x !== k) : [...docs, k]);
+  const send = () => act(() => adminApi.post(`/admin/immo/applications/${a.id}/request-info`, { reason, documents: docs }), "Request sent to the applicant", () => { onClose(); onDone(); });
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" data-testid="immo-request-docs-dialog">
+      <div className="w-full max-w-md rounded-2xl border border-border bg-background p-6">
+        <div className="font-semibold">Request documents — {a.business_name}</div>
+        <p className="text-xs text-muted-foreground mt-1">The applicant sees this when they sign in to the bIMMO portal with their sign-up email and password.</p>
+        <div className="mt-4 space-y-2">{Object.entries(DOC_NAMES).map(([k, l]) => (
+          <label key={k} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={docs.includes(k)} onChange={() => toggle(k)} data-testid={`immo-request-doc-${k}`} />{l}</label>))}</div>
+        <textarea value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Message to the applicant (required)" className="mt-4 w-full rounded-xl border border-border bg-transparent p-3 text-sm" rows={3} data-testid="immo-request-docs-message" />
+        <div className="mt-4 flex justify-end gap-2">
+          <button onClick={onClose} className="text-xs rounded-full px-4 py-2 border border-border" data-testid="immo-request-docs-cancel">Cancel</button>
+          <button disabled={!reason.trim()} onClick={send} className="text-xs rounded-full px-4 py-2 text-white disabled:opacity-50" style={{ background: PURPLE }} data-testid="immo-request-docs-send">Send request</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 const APP_FILTERS = [["submitted", "New"], ["additional_info_required", "Info requested"], ["approved", "Approved"], ["rejected", "Rejected"]];
 
 function Applications() {
   const [status, setStatus] = useState("submitted");
   const [rows, reload] = useLoad("/admin/immo/applications", { status });
+  const [asking, setAsking] = useState(null);
   const decide = (a, decision, label) => {
     const reason = window.prompt(decision === "reject" ? "Reason for rejection (shown to the applicant)" : "What information do you need from the applicant?");
     if (reason) act(() => adminApi.post(`/admin/immo/applications/${a.id}/${decision}`, { reason }), label, reload);
@@ -208,17 +255,19 @@ function Applications() {
               <div className="text-xs text-muted-foreground">{a.address_text}, {a.city}{a.licence_number ? ` · Licence ${a.licence_number}` : ""}{a.registration_number ? ` · RCCM ${a.registration_number}` : ""}</div>
               {a.status === "additional_info_required" && a.additional_info_message ? <div className="text-xs text-amber-500 mt-1">Info requested: {a.additional_info_message}</div> : null}
               {a.rejection_reason ? <div className="text-xs text-red-500 mt-1">Rejected: {a.rejection_reason}</div> : null}
+              <AppDocs a={a} />
             </div>
             {["submitted", "additional_info_required"].includes(a.status) ? (
               <div className="space-x-2 whitespace-nowrap">
                 <button data-testid={`immo-app-approve-${a.reference}`} onClick={() => act(() => adminApi.post(`/admin/immo/applications/${a.id}/approve`), "Partner approved — they can sign in now", reload)} className="inline-flex items-center gap-1 text-xs rounded-full px-3 py-1.5 bg-emerald-600 text-white"><Check size={14} />Approve</button>
-                <button data-testid={`immo-app-info-${a.reference}`} onClick={() => decide(a, "request-info", "Information requested")} className="text-xs rounded-full px-3 py-1.5 border border-border">Request info</button>
+                <button data-testid={`immo-app-info-${a.reference}`} onClick={() => setAsking(a)} className="text-xs rounded-full px-3 py-1.5 border border-border">Request documents / info</button>
                 <button data-testid={`immo-app-reject-${a.reference}`} onClick={() => decide(a, "reject", "Application rejected")} className="inline-flex items-center gap-1 text-xs rounded-full px-3 py-1.5 border border-border"><X size={14} />Reject</button>
               </div>
             ) : <span className="text-xs rounded-full px-2 py-1 bg-muted h-fit">{a.status}</span>}
           </div>
         </div>
       ))}
+      {asking ? <RequestDocsDialog a={asking} onClose={() => setAsking(null)} onDone={reload} /> : null}
     </div>
   );
 }

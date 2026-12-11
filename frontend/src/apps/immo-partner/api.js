@@ -19,6 +19,19 @@ export const session = {
   clear: () => localStorage.removeItem(TOKEN_KEY),
 };
 
+const APPLICANT_KEY = "immo_applicant_token";
+export const applicantSession = {
+  get: () => localStorage.getItem(APPLICANT_KEY),
+  set: (t) => localStorage.setItem(APPLICANT_KEY, t),
+  clear: () => localStorage.removeItem(APPLICANT_KEY),
+};
+export const applicantApi = axios.create({ baseURL: `${ORIGIN}/api` });
+applicantApi.interceptors.request.use((c) => {
+  const t = applicantSession.get();
+  if (t) c.headers.Authorization = `Bearer ${t}`;
+  return c;
+});
+
 export const img = (u) => (!u ? "" : u.startsWith("/") ? `${ORIGIN}${u}` : u);
 
 export const isFr = () => (localStorage.getItem("baked_language") || "fr").toLowerCase().startsWith("fr");
@@ -44,15 +57,36 @@ const CODES = {
   invalid_image: ["Les photos doivent être ajoutées depuis le portail", "Photos must be uploaded through the portal"],
   empty_photo: ["Fichier vide", "Empty file"],
   upload_failed: ["L'envoi de la photo a échoué, réessayez", "Photo upload failed, please try again"],
+  docs_missing: ["Veuillez joindre tous les documents obligatoires", "Please attach every required document"],
+  invalid_doc_type: ["Les documents doivent être en PDF, JPG, PNG ou WEBP", "Documents must be PDF, JPG, PNG or WEBP"],
+  doc_too_large: ["Chaque document doit faire 10 Mo maximum", "Each document must be 10 MB or less"],
+  invalid_doc_ref: ["Un document a expiré, joignez-le à nouveau", "A document upload expired, please attach it again"],
+  application_closed: ["Cette demande est déjà clôturée", "This application is already closed"],
+  not_requested: ["Aucun complément n'a été demandé", "Nothing has been requested for this application"],
   suspended: ["Ce compte est suspendu. Contactez le support BAKED.", "This account is suspended. Contact BAKED support."],
 };
+
+const FIELDS = {
+  phone: ["Téléphone", "Phone"], whatsapp: ["WhatsApp", "WhatsApp"], address_text: ["Adresse / commune", "Address / commune"],
+  business_name: ["Nom", "Name"], contact_name: ["Nom du responsable", "Contact person"], email: ["Email", "Email"],
+  password: ["Mot de passe", "Password"], licence_number: ["N° d'agrément", "Licence no."], registration_number: ["RCCM", "RCCM"],
+};
+
+function fieldErr(x) {
+  const f = FIELDS[x.loc?.[x.loc.length - 1]];
+  const min = x.ctx?.min_length;
+  const msg = x.type === "string_too_short" && min ? t(`au moins ${min} caractères`, `at least ${min} characters`)
+    : x.type === "value_error" && /phone/i.test(x.msg || "") ? t("numéro invalide", "invalid number")
+    : (x.msg || "").replace(/^Value error, /, "");
+  return f ? `${t(...f)} : ${msg}` : msg;
+}
 
 export function errMsg(e, fallback) {
   const d = e?.response?.data?.detail;
   if (d?.code && CODES[d.code]) return t(...CODES[d.code]);
   if (typeof d === "string") return d;
   if (d?.message) return d.message;
-  if (Array.isArray(d)) return d.map((x) => x.msg?.replace(/^Value error, /, "")).join(" · ");
+  if (Array.isArray(d)) return d.map(fieldErr).join(" · ");
   return fallback || t("Une erreur est survenue", "Something went wrong");
 }
 
