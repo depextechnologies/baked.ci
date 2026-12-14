@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { NavLink, Navigate, Route, Routes } from "react-router-dom";
+import { Link, NavLink, Navigate, Route, Routes } from "react-router-dom";
 import { Check, Home, Loader2, Star, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { adminApi } from "../../contexts/AdminContext";
+import AdminImmoProperty from "./AdminImmoProperty";
 
 const PURPLE = "#A659FF";
 const fmt = (n) => (n == null ? "—" : `${Number(n).toLocaleString("fr-FR")} F CFA`);
@@ -71,9 +72,9 @@ function PropertyRow({ p, reload }) {
   };
   return (
     <tr className="border-t border-border" data-testid={`immo-prop-row-${p.reference}`}>
-      <td className="py-3 pr-3"><img src={p.image?.startsWith("/") ? `${process.env.REACT_APP_BACKEND_URL}${p.image}` : p.image} alt="" className="w-16 h-12 object-cover rounded-lg bg-muted" /></td>
+      <td className="py-3 pr-3"><Link to={`/admin/immo/properties/${p.id}`}><img src={p.image?.startsWith("/") ? `${process.env.REACT_APP_BACKEND_URL}${p.image}` : p.image} alt="" className="w-16 h-12 object-cover rounded-lg bg-muted" /></Link></td>
       <td className="pr-3">
-        <div className="font-medium">{p.title_fr}</div>
+        <Link to={`/admin/immo/properties/${p.id}`} className="font-medium hover:underline" style={{ textDecorationColor: PURPLE }} data-testid={`immo-prop-open-${p.reference}`}>{p.title_fr}</Link>
         <div className="text-xs text-muted-foreground">{p.reference} · {p.category?.name_en} · {p.location?.name} · {p.agency?.display_name}</div>
         {p.rejection_reason ? <div className="text-xs text-red-500 mt-1">Rejected: {p.rejection_reason}</div> : null}
       </td>
@@ -82,6 +83,7 @@ function PropertyRow({ p, reload }) {
       <td className="whitespace-nowrap space-x-2 text-right">
         {p.status !== "active" ? <button data-testid={`immo-approve-${p.reference}`} onClick={() => act(() => adminApi.post(`/admin/immo/properties/${p.id}/approve`), "Listing approved", reload)} className="inline-flex items-center gap-1 text-xs rounded-full px-3 py-1.5 bg-emerald-600 text-white"><Check size={14} />Approve</button> : null}
         {p.status !== "rejected" ? <button data-testid={`immo-reject-${p.reference}`} onClick={reject} className="inline-flex items-center gap-1 text-xs rounded-full px-3 py-1.5 border border-border"><X size={14} />Reject</button> : null}
+        <Link to={`/admin/immo/properties/${p.id}`} data-testid={`immo-view-${p.reference}`} className="inline-flex items-center gap-1 text-xs rounded-full px-3 py-1.5 border border-border">View details</Link>
         {p.status === "active" ? <button data-testid={`immo-feature-${p.reference}`} onClick={() => act(() => adminApi.patch(`/admin/immo/properties/${p.id}`, { is_featured: !p.is_featured }), p.is_featured ? "Removed from featured" : "Featured", reload)} className="inline-flex items-center gap-1 text-xs rounded-full px-3 py-1.5 border border-border" style={p.is_featured ? { color: PURPLE, borderColor: PURPLE } : undefined}><Star size={14} />{p.is_featured ? "Featured" : "Feature"}</button> : null}
       </td>
     </tr>
@@ -327,6 +329,7 @@ export default function AdminImmo() {
         <Route index element={<Dashboard />} />
         <Route path="approvals" element={<Properties status="pending_review" />} />
         <Route path="properties" element={<Properties />} />
+        <Route path="properties/:pid" element={<AdminImmoProperty />} />
         <Route path="revisions" element={<Revisions />} />
         <Route path="owner-leads" element={<OwnerLeads />} />
         <Route path="reviews" element={<Reviews />} />

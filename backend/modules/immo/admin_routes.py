@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, field_validator, Field
 from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -30,9 +30,11 @@ now = lambda: datetime.now(timezone.utc)  # noqa: E731
 async def _commit_unique(session: AsyncSession, what: str) -> None:
     try:
         await session.commit()
-    except IntegrityError:
+    except IntegrityError as e:
         await session.rollback()
-        raise HTTPException(409, f"A {what} with this name already exists")
+        if "unique" in str(e.orig).lower() or "duplicate" in str(e.orig).lower():
+            raise HTTPException(409, f"A {what} with this name already exists")
+        raise HTTPException(422, f"Could not save this {what}: check the linked fields")
 
 
 @router.get("/dashboard")
@@ -241,6 +243,11 @@ class LocationIn(BaseModel):
     image: Optional[str] = None
     sort_order: int = 0
     is_active: bool = True
+
+    @field_validator("parent_id", mode="before")
+    @classmethod
+    def _blank_parent(cls, v):
+        return v or None
 
 
 @router.get("/locations")

@@ -2078,3 +2078,8 @@ All 8 slices (Foundation → Catalogue → Attributes → Seller Portal → Admi
 - Applicant self-service: pending applicants sign in with sign-up email/password → /immo/partner/application (status, BAKED message, requested docs, upload/delete, resubmit). Super Admin: view docs, "Request documents / info" dialog (doc checkboxes + message), reject dialog, approve confirm (409 docs_missing unless force).
 - Demo logins seeded via backend/scripts/seed_immo_demo_accounts.py (see test_credentials.md).
 - Tests: test_immo_application_docs.py (28), partner_portal 25+1 skip, owner_leads 25, other immo 78 — pass. Testing agent iterations 147/148: 100%.
+
+## 2026-12-14 — Super Admin bIMMO fixes
+- Partner portal native dropdowns: dark option list ([color-scheme:dark] + option styles on portal root).
+- Admin property detail page /admin/immo/properties/:pid (AdminImmoProperty.jsx): gallery, facts, FR/EN description, amenities, location + map pin, agency contact, Approve & publish / Reject with reason / Feature / public page. Rows in Pending approvals + Properties link to it ("View details").
+- Locations: adding a City failed with "already exists" — empty parent_id "" hit FK; now blank → null, and non-unique DB errors no longer reported as duplicates.
