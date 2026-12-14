@@ -43,7 +43,7 @@ export function ImmoPartnerApp() {
 
   return (
     <Ctx.Provider value={value}>
-      <div className="min-h-screen bg-[#0B0910] text-white" data-testid="immo-partner-app">
+      <div className="min-h-screen bg-[#0B0910] text-white [color-scheme:dark] [&_option]:bg-[#141019] [&_option]:text-white [&_optgroup]:bg-[#141019] [&_optgroup]:font-semibold [&_optgroup]:text-[#C9A2FF]" data-testid="immo-partner-app">
         <Routes>
           <Route path="login" element={<LoginPage />} />
           <Route path="register" element={<RegisterPage />} />
