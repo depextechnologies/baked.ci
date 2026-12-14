@@ -34,9 +34,9 @@ export const MobileBottomNav = ({ onOpenAppSelector }) => {
   );
 
   // Per-module route table. Add new marketplaces here in one place.
-  const HOME = { mart: "/", shop: "/shop", food: "/food", express: "/send" };
+  const HOME = { mart: "/mart", shop: "/", food: "/food", express: "/send" };
   const CATS = { mart: "/categories", shop: "/shop/categories", food: "/food", express: "/send" };
-  const homePath = HOME[activeModule] || "/";
+  const homePath = HOME[activeModule] || "/mart";
   const categoriesPath = CATS[activeModule] || "/categories";
 
   const isActive = (paths) =>
@@ -98,7 +98,7 @@ export const MobileBottomNav = ({ onOpenAppSelector }) => {
           <Item
             icon={Home}
             label="Home"
-            paths={[homePath, ...(activeModule === "shop" ? ["/shop"] : ["/"])]}
+            paths={[homePath, ...(activeModule === "shop" ? ["/shop"] : ["/mart"])]}
             testid="m-bnav-home"
           />
           <Item

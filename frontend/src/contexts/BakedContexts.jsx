@@ -108,7 +108,7 @@ const detectInitialLanguage = () => {
 };
 
 export const AppProvider = ({ children }) => {
-  const [activeModule, setActiveModule] = useState("mart");
+  const [activeModule, setActiveModule] = useState(() => (window.location.pathname === "/" || window.location.pathname.startsWith("/shop") ? "shop" : "mart"));
   const [countryCode, setCountryCode] = useState(localStorage.getItem("baked_country") || DEFAULT_COUNTRY);
   const [countries, setCountries] = useState([]);
   const [modules, setModules] = useState([]);

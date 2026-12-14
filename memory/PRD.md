@@ -2083,3 +2083,6 @@ All 8 slices (Foundation → Catalogue → Attributes → Seller Portal → Admi
 - Partner portal native dropdowns: dark option list ([color-scheme:dark] + option styles on portal root).
 - Admin property detail page /admin/immo/properties/:pid (AdminImmoProperty.jsx): gallery, facts, FR/EN description, amenities, location + map pin, agency contact, Approve & publish / Reject with reason / Feature / public page. Rows in Pending approvals + Properties link to it ("View details").
 - Locations: adding a City failed with "already exists" — empty parent_id "" hit FK; now blank → null, and non-unique DB errors no longer reported as duplicates.
+
+## 2026-12-14 — Website module order
+- Website module order: bSHOP, bMART, bFOOD, bSEND, bIMMO, bAUTO (lib/modules.js). baked.ci "/" now opens bShop home; bMart home moved to /mart (mart sub-URLs /categories, /produits, /panier unchanged). Mobile app unchanged (user chose website only).

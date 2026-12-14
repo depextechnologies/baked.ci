@@ -28,7 +28,7 @@ export const OrderDetailPage = () => {
           <div className="text-sm text-muted-foreground">#{order.number} — {order.status.toUpperCase()} · {order.payment_status.toUpperCase()}</div>
           <div className="text-xs text-muted-foreground mt-1">{language === "en" ? "We'll deliver in" : "Livraison en"} <span className="font-semibold text-foreground">{order.delivery_slot_label}</span></div>
         </div>
-        <Button onClick={() => navigate("/")} variant="outline" className="baked-btn border-border">{language === "en" ? "Continue shopping" : "Continuer les achats"}</Button>
+        <Button onClick={() => navigate("/mart")} variant="outline" className="baked-btn border-border">{language === "en" ? "Continue shopping" : "Continuer les achats"}</Button>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[1fr_360px] mt-6">

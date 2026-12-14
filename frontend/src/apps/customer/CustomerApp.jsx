@@ -142,7 +142,8 @@ const DesktopCustomerShell = () => (
     <CartDrawer />
     <ConditionalModuleTabs />
     <Routes>
-      <Route path="/" element={<ConfigHomepage />} />
+      <Route path="/" element={<ShopHome basePath="/shop" />} />
+      <Route path="/mart" element={<ConfigHomepage />} />
       <Route path="/categories" element={<CategoriesIndexPage />} />
       <Route path="/categories/:slug" element={<CategoryDetailPage />} />
       {/* Workstream 3 Phase C — French routes (primary) + English aliases (both resolve) */}
@@ -151,8 +152,8 @@ const DesktopCustomerShell = () => (
       <Route path="/products" element={<ProductListPage />} />
       <Route path="/products/:id" element={<ProductDetailPage />} />
       {/* Desktop /cart routes open the drawer + redirect home (choice §2b). */}
-      <Route path="/panier" element={<CartRouteDrawerRedirect fallback="/" />} />
-      <Route path="/cart" element={<CartRouteDrawerRedirect fallback="/" />} />
+      <Route path="/panier" element={<CartRouteDrawerRedirect fallback="/mart" />} />
+      <Route path="/cart" element={<CartRouteDrawerRedirect fallback="/mart" />} />
       <Route path="/paiement" element={<CheckoutPage />} />
       <Route path="/checkout" element={<CheckoutPage />} />
       <Route path="/commandes" element={<OrdersListPage />} />
@@ -244,7 +245,8 @@ const MobileCustomerShell = () => (
   <MobileShell>
     <LocaleRouteSync />
     <Routes>
-      <Route path="/" element={<ConfigHomepage />} />
+      <Route path="/" element={<ShopHome basePath="/shop" />} />
+      <Route path="/mart" element={<ConfigHomepage />} />
       <Route path="/categories" element={<MobileCategoryPage />} />
       <Route path="/categories/:slug" element={<MobileCategoryPage />} />
       {/* Workstream 3 Phase C — French primary routes + English aliases */}
