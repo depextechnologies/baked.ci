@@ -3,9 +3,12 @@ import { Link } from "react-router-dom";
 import { FileText, Loader2, Mail, MessageCircle, PhoneCall, Phone } from "lucide-react";
 import { toast } from "sonner";
 
+import { OPTIONS } from "@/apps/autobaked/auto";
 import { RED, autoPartnerApi, errMsg, fcfa, img, isFr, t } from "./api";
 
-const ST = { new: ["Nouveau", "New"], assigned: ["Nouveau", "New"], in_progress: ["En cours", "In progress"], offer_made: ["Offre envoyée", "Offer sent"], listed: ["Mis en vente", "Listed"], closed: ["Clôturé", "Closed"], rejected: ["Non retenu", "Declined"] };
+const opt = (g, k) => (OPTIONS[g]?.[k] ? OPTIONS[g][k][isFr() ? 0 : 1] : k);
+
+const ST = { new: ["Nouveau", "New"], assigned: ["Nouveau", "New"], in_progress: ["En cours", "In progress"], offer_made: ["Offre envoyée", "Offer sent"], listed: ["Mis en vente", "Listed"], closed: ["Clôturé", "Closed"], rejected: ["Non retenu", "Declined"], cancelled: ["Annulé par le propriétaire", "Cancelled by the owner"] };
 const CONTACT = { phone: ["un appel", "a call"], whatsapp: ["WhatsApp", "WhatsApp"], email: ["un email", "email"], callback: ["être rappelé", "a callback"] };
 
 async function openDoc(lid, id) {
@@ -19,7 +22,7 @@ function Actions({ x, reload }) {
   const set = async (status) => {
     try { await autoPartnerApi.post(`/auto/partner/owner-leads/${x.id}/status`, { status, note, offer_amount: status === "offer_made" ? Number(offer) || null : undefined, offer_note: offerNote || null }); toast.success(t("Mis à jour", "Updated")); reload(); } catch (e) { toast.error(errMsg(e)); }
   };
-  if (["closed", "rejected"].includes(x.status)) return null;
+  if (["closed", "rejected", "cancelled"].includes(x.status)) return null;
   const inp = "h-9 min-w-0 rounded-full border border-white/10 bg-white/[0.04] px-4 text-sm outline-none";
   return (
     <div className="mt-4 space-y-2">
@@ -46,7 +49,7 @@ function LeadCard({ x, reload }) {
           <div className="flex flex-wrap items-center gap-2"><b>{x.reference}</b>
             <span className="rounded-full bg-[#FF4C52]/20 px-2.5 py-0.5 text-[11px] text-[#FF9A9D]" data-testid={`auto-lead-status-${x.reference}`}>{t(...ST[x.status])}</span>
             <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] text-white/70">{x.kind === "trade_in" ? t("Reprise", "Trade-in") : t("Vente", "Sale")} · {x.route === "direct" ? t("demande directe", "direct request") : t("confiée par BAKED", "assigned by BAKED")}</span></div>
-          <div className="mt-1 text-sm text-white/80">{x.vehicle} · {x.year} · {Number(x.mileage_km).toLocaleString("fr-FR")} km{x.fuel_type ? ` · ${x.fuel_type}` : ""}{x.transmission ? ` · ${x.transmission}` : ""} · {x.location?.name}</div>
+          <div className="mt-1 text-sm text-white/80">{x.vehicle} · {x.year} · {Number(x.mileage_km).toLocaleString("fr-FR")} km{x.fuel_type ? ` · ${opt("fuel_type", x.fuel_type)}` : ""}{x.transmission ? ` · ${opt("transmission", x.transmission)}` : ""} · {x.location?.name}</div>
           {x.asking_price ? <div className="mt-1 text-sm font-semibold" style={{ color: RED }}>{t("Prix souhaité :", "Asking price:")} {fcfa(x.asking_price)}</div> : null}
           <p className="mt-2 whitespace-pre-line text-sm text-white/75">{x.description}</p>
           {x.kind === "trade_in" ? <div className="mt-2 rounded-2xl border border-white/10 p-3 text-sm" data-testid={`auto-lead-trade-${x.reference}`}><span className="text-white/50">{t("Souhaite en échange :", "Wants in exchange:")} </span>{x.trade_in_vehicle ? <Link to={`/auto/vehicles/${x.trade_in_vehicle.slug}`} target="_blank" className="font-semibold" style={{ color: RED }}>{x.trade_in_vehicle.reference}{x.trade_in_vehicle.price ? ` (${fcfa(x.trade_in_vehicle.price)})` : ""}</Link> : null} {x.trade_in_wish}</div> : null}

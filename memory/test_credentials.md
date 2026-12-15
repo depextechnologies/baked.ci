@@ -157,3 +157,4 @@ Seed (idempotent): `cd backend && DEMO_API=<REACT_APP_BACKEND_URL> DEMO_ADMIN_EM
 - auto.owner.demo@test.example / AutoOwner@2026 (email login on the website; phone +225 0700000301). Has requests VND-31FE6E (via BAKED → assigned to DEMO Abidjan Motors) and VND-1AE72A (direct trade-in, offer made).
 - Owner requests: website /auto/sell, /auto/trade-in, Activity tab /profile/activities?tab=vehicle; partner /auto/partner/owner-leads; Super Admin /admin/auto/owner-leads.
 - Sample (seed) dealers without portal login cannot receive direct requests (422 partner_unavailable); demo partners above can.
+- Note: backend runs without --reload in this pod; restart backend after backend edits.

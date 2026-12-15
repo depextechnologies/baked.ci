@@ -49,27 +49,34 @@ def alert_text(event: str, ref: str, partner: Optional[str] = None, amount: Opti
     return f"BAKED bAUTO : votre demande {ref} est clôturée. Merci d'avoir utilisé BAKED. Détails : {link}"
 
 
-def alert_owner(x: AutoOwnerLead, event: str, partner: Optional[str] = None) -> None:
-    t = asyncio.create_task(send_sms(owner_e164(x.phone), alert_text(event, x.reference, partner, float(x.offer_amount) if x.offer_amount else None),
-                                     tag=f"auto.owner_lead.{event}"))
+def _background(coro) -> None:
+    t = asyncio.create_task(coro)
     _tasks.add(t)
     t.add_done_callback(_tasks.discard)
 
 
-async def email_partner(prof: AutoPartnerProfile, pt: Partner, x: AutoOwnerLead) -> None:
+def alert_owner(x: AutoOwnerLead, event: str, partner: Optional[str] = None) -> None:
+    _background(send_sms(owner_e164(x.phone), alert_text(event, x.reference, partner, float(x.offer_amount) if x.offer_amount else None),
+                         tag=f"auto.owner_lead.{event}"))
+
+
+def email_partner(prof: AutoPartnerProfile, pt: Partner, x: AutoOwnerLead) -> None:
     to = prof.email or pt.owner_email
-    if not to:
-        return
+    if to:
+        _background(_send_partner_email(to, prof.display_name, x.reference, x.kind, x.id))
+
+
+async def _send_partner_email(to: str, name: str, ref: str, kind: str, lid: str) -> None:
     try:
         from core.mailer import send_email_async
         portal = os.environ.get("PUBLIC_WEB_ORIGIN") or "https://baked.ci"
-        what = "reprise" if x.kind == "trade_in" else "vente"
-        await send_email_async(to=to, subject=f"bAUTO — nouvelle demande de {what} ({x.reference})",
-                               html_body=f"<p>Bonjour {prof.display_name},</p><p>Un propriétaire vous a confié une demande de {what} "
-                                         f"(<b>{x.reference}</b>). Retrouvez ses coordonnées et son véhicule dans votre espace partenaire : "
+        what = "reprise" if kind == "trade_in" else "vente"
+        await send_email_async(to=to, subject=f"bAUTO — nouvelle demande de {what} ({ref})",
+                               html_body=f"<p>Bonjour {name},</p><p>Un propriétaire vous a confié une demande de {what} "
+                                         f"(<b>{ref}</b>). Retrouvez ses coordonnées et son véhicule dans votre espace partenaire : "
                                          f"<a href='{portal}/auto/partner/owner-leads'>BAKED partner portal</a>.</p>")
     except Exception as e:  # noqa: BLE001
-        log.warning("auto lead email failed for %s: %s", x.id, e)
+        log.warning("auto lead email failed for %s: %s", lid, e)
 
 
 async def eligible_partner(session: AsyncSession, partner_id: str) -> tuple[Partner, AutoPartnerProfile]:
@@ -135,7 +142,7 @@ async def owner_upload(request: Request, file: UploadFile = File(...), customer=
             im.verify()
     except Exception:  # noqa: BLE001
         raise HTTPException(400, {"code": "invalid_photo_type", "message": "Photos must be JPG, PNG or WEBP"})
-    key = f"{storage.APP_NAME}/{OWNER_DIR}{uuid.uuid4().hex}.{ext}"
+    key = f"{storage.APP_NAME}/{OWNER_DIR}{customer.id}/{uuid.uuid4().hex}.{ext}"
     storage.put_object(key, data, file.content_type)
     return {"url": MEDIA_PREFIX + key}
 
@@ -205,7 +212,7 @@ async def create_lead(body: LeadIn, request: Request, customer=Depends(get_curre
         raise HTTPException(422, {"code": "invalid_location", "message": "Choose a commune or neighbourhood"})
     if len(body.images) < 1:
         raise HTTPException(422, {"code": "photos_required", "message": "Add at least one photo of the vehicle"})
-    if any(not u.startswith(f"{MEDIA_PREFIX}{storage.APP_NAME}/{OWNER_DIR}") for u in body.images):
+    if any(not u.startswith(f"{MEDIA_PREFIX}{storage.APP_NAME}/{OWNER_DIR}{customer.id}/") for u in body.images):
         raise HTTPException(422, {"code": "invalid_image", "message": "Photos must be uploaded with the form"})
     if body.contact_method == "callback" and not (body.callback_time or "").strip():
         raise HTTPException(422, {"code": "callback_time_required", "message": "Tell us when to call you back"})
@@ -235,7 +242,7 @@ async def create_lead(body: LeadIn, request: Request, customer=Depends(get_curre
     await session.commit()
     if pt:
         alert_owner(x, "assigned", prof.display_name)
-        await email_partner(prof, pt, x)
+        email_partner(prof, pt, x)
     return {"id": x.id, "reference": x.reference, "status": x.status, "route": x.route}
 
 
@@ -250,9 +257,9 @@ async def cancel_lead(lid: str, customer=Depends(get_current_customer), session:
     x = await session.get(AutoOwnerLead, lid)
     if not x or x.customer_id != customer.id:
         raise HTTPException(404, "Request not found")
-    if x.status in ("closed", "rejected", "listed"):
+    if x.status in ("closed", "rejected", "listed", "cancelled"):
         raise HTTPException(409, {"code": "lead_closed", "message": "This request is already closed"})
-    x.status, x.admin_note = "closed", ((x.admin_note or "") + "\n[Cancelled by the owner]").strip()
+    x.status = "cancelled"
     await session.commit()
     return {"ok": True}
 
@@ -287,7 +294,7 @@ class PartnerStatusIn(BaseModel):
 @partner_router.post("/owner-leads/{lid}/status")
 async def partner_lead_status(lid: str, body: PartnerStatusIn, pt: Partner = Depends(get_auto_partner), session: AsyncSession = Depends(get_session)):
     x = await _partner_lead(session, pt, lid)
-    if x.status in ("closed", "rejected"):
+    if x.status in ("closed", "rejected", "cancelled"):
         raise HTTPException(409, {"code": "lead_closed", "message": "This request is already closed"})
     if body.status == "offer_made" and not body.offer_amount:
         raise HTTPException(422, {"code": "offer_required", "message": "Enter the amount you offer"})
@@ -338,7 +345,7 @@ async def assign_lead(lid: str, body: AssignIn, admin: AdminUser = Depends(get_c
     x = await session.get(AutoOwnerLead, lid)
     if not x:
         raise HTTPException(404, "Request not found")
-    if x.status in ("closed", "rejected"):
+    if x.status in ("closed", "rejected", "cancelled"):
         raise HTTPException(409, "This request is closed")
     pt, prof = await eligible_partner(session, body.partner_id)
     changed = x.assigned_partner_id != pt.id
@@ -351,7 +358,7 @@ async def assign_lead(lid: str, body: AssignIn, admin: AdminUser = Depends(get_c
     await session.commit()
     if changed:
         alert_owner(x, "assigned", prof.display_name)
-        await email_partner(prof, pt, x)
+        email_partner(prof, pt, x)
     return {"ok": True}
 
 
@@ -365,7 +372,7 @@ async def admin_lead_status(lid: str, body: AdminStatusIn, admin: AdminUser = De
     x = await session.get(AutoOwnerLead, lid)
     if not x:
         raise HTTPException(404, "Request not found")
-    closing = body.status in ("closed", "rejected") and x.status not in ("closed", "rejected")
+    closing = body.status in ("closed", "rejected") and x.status not in ("closed", "rejected", "cancelled")
     x.status = body.status
     if body.status == "new":
         x.assigned_partner_id, x.assigned_at = None, None

@@ -15,13 +15,14 @@ export const LEAD_STATUS = {
   listed: ["Mise en vente", "Listed for sale", "bg-emerald-500/15 text-emerald-600"],
   closed: ["Clôturée", "Closed", "bg-zinc-500/15 text-zinc-500"],
   rejected: ["Non retenue", "Declined", "bg-red-500/15 text-red-500"],
+  cancelled: ["Annulée", "Cancelled", "bg-zinc-500/15 text-zinc-500"],
 };
 
 function RequestCard({ x, reload }) {
   const { fr, t } = useT();
   const [sfr, sen, cls] = LEAD_STATUS[x.status] || LEAD_STATUS.new;
   const p = x.partner;
-  const open = !["closed", "rejected", "listed"].includes(x.status);
+  const open = !["closed", "rejected", "listed", "cancelled"].includes(x.status);
   const cancel = async () => {
     if (!window.confirm(t("Annuler cette demande ?", "Cancel this request?"))) return;
     try { await api.post(`/auto/owner-leads/${x.id}/cancel`); reload(); } catch { toast.error(t("Impossible d'annuler", "Could not cancel")); }

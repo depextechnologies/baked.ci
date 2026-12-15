@@ -102,6 +102,7 @@ export function AutoSellForm({ kind: initialKind, partnerSlug, vehicleSlug, cont
   const models = tax?.brands.find((x) => x.id === f.brand_id)?.models || [];
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const here = `${window.location.pathname}${window.location.search}`;
+  const direct = !!(partnerSlug && partner?.accepts_requests);
 
   if (!customer) return (
     <div className="mx-auto max-w-xl px-4 py-20 text-center" data-testid="auto-sell-login">
@@ -120,7 +121,7 @@ export function AutoSellForm({ kind: initialKind, partnerSlug, vehicleSlug, cont
     if (kind === "trade_in" && !wanted && !f.trade_in_wish.trim()) { setErr(t("Indiquez le véhicule souhaité en échange.", "Tell us the vehicle you want in exchange.")); return; }
     setBusy(true);
     try {
-      const body = { ...f, kind, route: partnerSlug ? "direct" : "baked", partner_slug: partnerSlug || null, images, registration_card_ref: card?.ref || null,
+      const body = { ...f, kind, route: direct ? "direct" : "baked", partner_slug: direct ? partnerSlug : null, images, registration_card_ref: card?.ref || null,
         trade_in_vehicle_slug: kind === "trade_in" && wanted ? wanted.slug : null, model_id: f.model_id || null, category_id: f.category_id || null,
         fuel_type: f.fuel_type || null, transmission: f.transmission || null, whatsapp: f.whatsapp || null, email: f.email || null,
         year: Number(f.year), mileage_km: Number(f.mileage_km), asking_price: f.asking_price ? Number(f.asking_price) : null, source: "web" };
@@ -137,7 +138,7 @@ export function AutoSellForm({ kind: initialKind, partnerSlug, vehicleSlug, cont
     <div className="mx-auto max-w-3xl px-4 pb-24 pt-6 sm:px-6" data-testid="auto-sell-form-page">
       <Link to={partnerSlug ? `/auto/dealers/${partnerSlug}` : "/auto/sell"} className="inline-flex items-center gap-1.5 text-sm text-muted-foreground" data-testid="auto-sell-back"><ArrowLeft size={15} />{t("Retour", "Back")}</Link>
       <h1 className="mt-4 text-4xl font-extrabold">{kind === "trade_in" ? t("Reprise de mon véhicule", "Trade in my vehicle") : t("Vendre mon véhicule", "Sell my vehicle")}</h1>
-      <p className="mt-2 text-sm text-muted-foreground" data-testid="auto-sell-recipient">{partnerSlug ? t(`Envoyé directement à ${partner?.display_name || "ce professionnel"}. BAKED suit la demande.`, `Sent straight to ${partner?.display_name || "this professional"}. BAKED monitors the request.`) : t("BAKED choisit pour vous un concessionnaire ou courtier vérifié près de chez vous.", "BAKED picks a verified dealer or broker near you.")}</p>
+      <p className="mt-2 text-sm text-muted-foreground" data-testid="auto-sell-recipient">{direct ? t(`Envoyé directement à ${partner?.display_name || "ce professionnel"}. BAKED suit la demande.`, `Sent straight to ${partner?.display_name || "this professional"}. BAKED monitors the request.`) : t("BAKED choisit pour vous un concessionnaire ou courtier vérifié près de chez vous.", "BAKED picks a verified dealer or broker near you.")}</p>
       {!tax ? <Loader2 className="mt-10 animate-spin" /> : (
         <form onSubmit={submit} className="mt-8 space-y-8" data-testid="auto-sell-form">
           <div className="flex gap-2">{[["sell", t("Vendre", "Sell")], ["trade_in", t("Reprise / échange", "Trade-in")]].map(([k, l]) => <Pill key={k} on={kind === k} onClick={() => setKind(k)} data-testid={`auto-sell-kind-${k}`}>{l}</Pill>)}</div>

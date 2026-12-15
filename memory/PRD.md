@@ -2121,3 +2121,10 @@ Spec: user's Fixing_Prompt.docx (bAUTO automotive marketplace, 7 phases). User c
 ## bAUTO backlog
 - P1: Sell-my-vehicle / trade-in request forms (Phase 4), Super Admin master-data screens (brands, models, categories, banners), buyer enquiries/leads inbox for partners, partner portal in the Expo app.
 - P2: Price-drop alerts on favourites, vehicle documents (carte grise) private upload, inspection reports.
+
+## 2026-12-15 — bAUTO Phase 4: Sell my vehicle / Trade-in — DONE
+- Backend: modules/auto/owner_leads.py — customer (login required): photo uploads (per-customer folder), private registration-card upload, create request (route baked|direct, kind sell|trade_in, catalogue vehicle or free-text wish, callback contact), list mine, cancel (status cancelled). Partner: list assigned/direct requests, view registration card, status in_progress/offer_made(amount)/listed/closed. Admin: list (status/route filters), view card, assign/reassign to verified partners with portal login, decline/close, assignable partner list. SMS (existing provider; dev provider in preview logs only) on assigned (incl. direct submit), offer, closed; partner email in background. Model AutoOwnerLead, migration 0084. Dealer detail exposes accepts_requests (verified + has login); seed sample dealers cannot receive direct requests.
+- Web: /auto/sell & /auto/trade-in (choice page + form, AutoSell.jsx), dealer page Sell / Trade-in / Callback buttons, vehicle page trade-in link, Activities → Vehicle tab (MyVehicleRequests.jsx), partner portal "Propriétaires" page, Super Admin /admin/auto/owner-leads with match hints (area/brand/category).
+- Mobile (Expo): app/auto/sell.tsx, app/auto/my-requests.tsx; bAUTO home Sell/Trade-in, dealer and vehicle pages link to it; Profile + Activity entries. Added expo-document-picker.
+- Tests: iteration_153 (backend 18/18, frontend ~97%), fixes applied after; tests/test_auto_owner_leads.py (run with -n 0; tests share state).
+- Backlog: dealer ratings/reviews for bAUTO (filter by rating), partner notification when owner cancels, native Expo Go check of sell form.

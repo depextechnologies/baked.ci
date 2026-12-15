@@ -20,7 +20,7 @@ type Lead = { id: string; reference: string; status: string; kind: string; route
 
 const ST: Record<string, [string, string, string]> = {
   new: ['Reçue par BAKED', 'Received by BAKED', '#0EA5E9'], assigned: ['Transmise à un pro', 'Passed to a pro', AUTO_COLOR], in_progress: ['En cours', 'In progress', '#F59E0B'],
-  offer_made: ['Offre reçue', 'Offer received', '#10B981'], listed: ['Mise en vente', 'Listed', '#10B981'], closed: ['Clôturée', 'Closed', '#71717A'], rejected: ['Non retenue', 'Declined', '#EF4444'],
+  offer_made: ['Offre reçue', 'Offer received', '#10B981'], listed: ['Mise en vente', 'Listed', '#10B981'], closed: ['Clôturée', 'Closed', '#71717A'], rejected: ['Non retenue', 'Declined', '#EF4444'], cancelled: ['Annulée', 'Cancelled', '#71717A'],
 };
 
 function List() {

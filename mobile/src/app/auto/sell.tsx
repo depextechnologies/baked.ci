@@ -50,6 +50,7 @@ export default function AutoSell() {
   const [err, setErr] = useState('');
   const [done, setDone] = useState<{ reference: string; route: string } | null>(null);
   const set = (k: keyof typeof f) => (v: string) => setF((c) => ({ ...c, [k]: v }));
+  const direct = !!(q.partner && (partner.data as any)?.accepts_requests);
   const title = kind === 'trade_in' ? tr(lang, 'Reprise de mon véhicule', 'Trade in my vehicle') : tr(lang, 'Vendre mon véhicule', 'Sell my vehicle');
 
   if (!isAuthed) return (
@@ -101,7 +102,7 @@ export default function AutoSell() {
     if (f.contact_method === 'callback' && !f.callback_time.trim()) return setErr(tr(lang, 'Indiquez quand vous rappeler.', 'Tell us when to call you back.'));
     setBusy(true);
     try {
-      const body = { ...f, kind, route: q.partner ? 'direct' : 'baked', partner_slug: q.partner || null, images, registration_card_ref: card?.ref || null,
+      const body = { ...f, kind, route: direct ? 'direct' : 'baked', partner_slug: direct ? q.partner : null, images, registration_card_ref: card?.ref || null,
         trade_in_vehicle_slug: kind === 'trade_in' ? q.vehicle || null : null, model_id: f.model_id || null, fuel_type: f.fuel_type || null, transmission: f.transmission || null,
         whatsapp: f.whatsapp || null, email: f.email.trim() || null, year: Number(f.year), mileage_km: Number(f.mileage_km), asking_price: f.asking_price ? Number(f.asking_price) : null, source: 'app' };
       setDone(await api('/auto/owner-leads', { method: 'POST', body }));
@@ -116,7 +117,7 @@ export default function AutoSell() {
   const opts = (g: string): [string, string][] => Object.keys(AUTO_OPTIONS[g]).map((k) => [k, lbl(lang, g, k)]);
   return (
     <AutoScreen title={title} testID="auto-sell-form">
-      <AppText size={13} color={colors.textMuted} testID="auto-sell-recipient">{q.partner ? tr(lang, `Envoyé directement à ${partner.data?.display_name || 'ce professionnel'}. BAKED suit la demande.`, `Sent straight to ${partner.data?.display_name || 'this professional'}. BAKED monitors it.`) : tr(lang, 'BAKED choisit un professionnel vérifié près de chez vous.', 'BAKED picks a verified professional near you.')}</AppText>
+      <AppText size={13} color={colors.textMuted} testID="auto-sell-recipient">{direct ? tr(lang, `Envoyé directement à ${partner.data?.display_name || 'ce professionnel'}. BAKED suit la demande.`, `Sent straight to ${partner.data?.display_name || 'this professional'}. BAKED monitors it.`) : tr(lang, 'BAKED choisit un professionnel vérifié près de chez vous.', 'BAKED picks a verified professional near you.')}</AppText>
       <View style={styles.row}>{[['sell', tr(lang, 'Vendre', 'Sell')], ['trade_in', tr(lang, 'Reprise', 'Trade-in')]].map(([k, l]) => <Chip key={k} label={l} on={kind === k} onPress={() => setKind(k)} color={AUTO_CHIP} testID={`auto-sell-kind-${k}`} />)}</View>
       <Label>{tr(lang, 'Marque', 'Brand')}</Label>
       {chips('brand_id', (brands.data || []).map((b) => [b.id, b.name]), 'brand')}

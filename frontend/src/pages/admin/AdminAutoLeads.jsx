@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { adminApi } from "../../contexts/AdminContext";
 import { RED, abs, act, useLoad } from "./AdminAuto";
 
-const STATUSES = [["", "All"], ["new", "New (to assign)"], ["assigned", "Assigned"], ["in_progress", "In progress"], ["offer_made", "Offer made"], ["listed", "Listed"], ["closed", "Closed"], ["rejected", "Rejected"]];
+const STATUSES = [["", "All"], ["new", "New (to assign)"], ["assigned", "Assigned"], ["in_progress", "In progress"], ["offer_made", "Offer made"], ["listed", "Listed"], ["closed", "Closed"], ["rejected", "Rejected"], ["cancelled", "Cancelled by owner"]];
 const money = (n) => `${Number(n).toLocaleString("fr-FR")} FCFA`;
 
 async function openDoc(lid, id) {
@@ -32,7 +32,7 @@ function Assign({ x, partners, reload }) {
       </select>
       <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Admin note (internal)" className="h-9 min-w-0 flex-1 rounded-full border border-border bg-transparent px-3 text-xs" data-testid={`auto-lead-admin-note-${x.reference}`} />
       <button disabled={!pid} onClick={() => act(() => adminApi.post(`/admin/auto/owner-leads/${x.id}/assign`, { partner_id: pid, note }), "Assigned — owner notified by SMS", reload)} className="h-9 rounded-full px-4 text-xs text-white disabled:opacity-40" style={{ background: RED }} data-testid={`auto-lead-assign-${x.reference}`}>{x.assigned_partner_id ? "Reassign" : "Assign"}</button>
-      {!["closed", "rejected"].includes(x.status) ? <>
+      {!["closed", "rejected", "cancelled"].includes(x.status) ? <>
         <button onClick={() => act(() => adminApi.post(`/admin/auto/owner-leads/${x.id}/status`, { status: "rejected", note }), "Request declined", reload)} className="h-9 rounded-full border border-border px-3 text-xs" data-testid={`auto-lead-reject-${x.reference}`}>Decline</button>
         <button onClick={() => act(() => adminApi.post(`/admin/auto/owner-leads/${x.id}/status`, { status: "closed", note }), "Request closed", reload)} className="h-9 rounded-full border border-border px-3 text-xs" data-testid={`auto-lead-close-${x.reference}`}>Close</button>
       </> : null}
