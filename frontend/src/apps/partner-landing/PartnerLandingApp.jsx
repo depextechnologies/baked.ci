@@ -413,8 +413,9 @@ const OPPORTUNITIES = [
   {
     code: "AUTO", label: "bAUTO", color: "#FF4C52", icon: Car,
     key: "auto",
-    cardHref: "https://auto.partner.baked.ci",
-    applyHref: "https://auto.partner.baked.ci",
+    cardHref: "/auto/partner/register",
+    applyHref: "/auto/partner/register",
+    internal: true,
     imageGradient: "radial-gradient(600px 400px at 30% 30%, #FF4C5255, transparent 60%), radial-gradient(500px 300px at 80% 70%, #FF4C5233, transparent 60%)",
   },
   {

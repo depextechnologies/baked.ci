@@ -145,3 +145,10 @@ Seed (idempotent): `cd backend && DEMO_API=<REACT_APP_BACKEND_URL> DEMO_ADMIN_EM
 - Agency (approved + verified, 2 listings: 1 in review, 1 draft): agency.demo@baked.ci / AgencyDemo@2026
 - Independent broker (approved + verified, 2 listings): broker.demo@baked.ci / BrokerDemo@2026
 - Pending applicant (BAKED requested RCCM + Tax ID): applicant.demo@baked.ci / ApplicantDemo@2026 → lands on /immo/partner/application
+
+## bAUTO dealer/broker portal demo logins (preview) — /auto/partner/login
+Seed (idempotent): `cd backend && DEMO_API=<REACT_APP_BACKEND_URL> DEMO_ADMIN_EMAIL=... DEMO_ADMIN_PASSWORD=... python scripts/seed_auto_demo_accounts.py`
+- Approved dealership: dealer.demo@baked.ci / DealerDemo@2026 (DEMO Abidjan Motors — 1 live sample vehicle + 1 draft)
+- Approved independent broker: carbroker.demo@baked.ci / CarBroker@2026 (DEMO Koné Auto Courtage — 1 vehicle pending review + 1 draft)
+- Pending applicant (BAKED requested Tax ID): autoapplicant.demo@baked.ci / AutoApplicant@2026 → lands on /auto/partner/application
+- Super Admin review: /admin/auto (applications, pending vehicles, pending edits, dealers)

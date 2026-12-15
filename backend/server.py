@@ -26,6 +26,8 @@ from modules.immo.owner_routes import router as immo_owner_router  # noqa: E402
 from modules.immo.application_docs import router as immo_application_router  # noqa: E402
 from modules.auto.routes import router as auto_router  # noqa: E402
 from modules.auto.admin_routes import router as auto_admin_router  # noqa: E402
+from modules.auto.applications import router as auto_application_router  # noqa: E402
+from modules.auto.partner_routes import router as auto_partner_router, media_router as auto_media_router  # noqa: E402
 from shared.customer.routes import router as customer_router  # noqa: E402
 from shared.addresses.routes import router as addresses_router  # noqa: E402
 from modules.express.routes import router as express_router  # noqa: E402
@@ -185,6 +187,9 @@ api_router.include_router(immo_owner_router)
 api_router.include_router(immo_application_router)
 api_router.include_router(auto_router)
 api_router.include_router(auto_admin_router)
+api_router.include_router(auto_application_router)
+api_router.include_router(auto_partner_router)
+api_router.include_router(auto_media_router)
 api_router.include_router(auth_password_router)
 api_router.include_router(customer_router)
 api_router.include_router(global_search_router)

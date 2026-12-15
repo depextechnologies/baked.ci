@@ -162,6 +162,7 @@ class AutoVehicle(Base, TimestampMixin):
     status: Mapped[str] = mapped_column(String(16), nullable=False, default="draft")
     is_featured: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
     rejection_reason: Mapped[Optional[str]] = mapped_column(Text)
+    pending_changes: Mapped[Optional[dict]] = mapped_column(JSONB(none_as_null=True))  # edits to a live listing awaiting review
     submitted_at: Mapped[Optional[datetime]] = mapped_column(TIMESTAMP(timezone=True))
     published_at: Mapped[Optional[datetime]] = mapped_column(TIMESTAMP(timezone=True))
     sold_at: Mapped[Optional[datetime]] = mapped_column(TIMESTAMP(timezone=True))

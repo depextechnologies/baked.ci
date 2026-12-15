@@ -47,6 +47,7 @@ import { AdminShopProducts } from "@/pages/admin/AdminShopProducts";
 import { SupplierInvoicesPage as AdminSupplierInvoices } from "@/components/invoices/SupplierInvoicesPage";
 import { adminApi } from "@/contexts/AdminContext";
 import AdminImmo from "@/pages/admin/AdminImmo";
+import AdminAuto from "@/pages/admin/AdminAuto";
 import { useOutletContext } from "react-router-dom";
 
 // Module-aware switchers — the catalog/attributes/approvals/products routes
@@ -102,6 +103,8 @@ export const AdminApp = () => (
       <Route path="returns" element={<AdminReturns />} />
       <Route path="immo/*" element={<AdminImmo />} />
       <Route path="modules/immo" element={<Navigate to="/admin/immo" replace />} />
+      <Route path="auto/*" element={<AdminAuto />} />
+      <Route path="modules/auto" element={<Navigate to="/admin/auto" replace />} />
       {/* Legacy `/admin/vendor-settlement` — this workspace is bFOOD-only
           (every API call targets `/admin/vendor-settlement/food/*`) so it now
           lives under the FOOD module workspace. Keep the old URL as a

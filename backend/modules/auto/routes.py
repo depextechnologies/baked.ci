@@ -64,13 +64,16 @@ def vehicle_card(v: AutoVehicle, brand: AutoBrand, model: Optional[AutoModel], l
     }
 
 
-def _base():
+def base_any():
     return (select(AutoVehicle, AutoBrand, AutoModel, ImmoLocation, AutoPartnerProfile)
             .join(AutoBrand, AutoBrand.id == AutoVehicle.brand_id)
             .outerjoin(AutoModel, AutoModel.id == AutoVehicle.model_id)
             .outerjoin(ImmoLocation, ImmoLocation.id == AutoVehicle.location_id)
-            .join(Partner, and_(Partner.id == AutoVehicle.partner_id, Partner.is_active.is_(True)))
-            .outerjoin(AutoPartnerProfile, AutoPartnerProfile.partner_id == AutoVehicle.partner_id)
+            .outerjoin(AutoPartnerProfile, AutoPartnerProfile.partner_id == AutoVehicle.partner_id))
+
+
+def _base():
+    return (base_any().join(Partner, and_(Partner.id == AutoVehicle.partner_id, Partner.is_active.is_(True)))
             .where(AutoVehicle.status.in_(AUTO_PUBLIC_STATUSES)))
 
 

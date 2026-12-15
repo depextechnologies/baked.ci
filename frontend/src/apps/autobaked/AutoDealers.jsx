@@ -45,6 +45,10 @@ export function AutoDealers() {
       </div>
       <div className="mt-6 grid gap-3 md:grid-cols-2">{!rows ? [0, 1].map((i) => <div key={i} className="h-32 animate-pulse rounded-2xl bg-muted" />) : rows.map((r) => <PartnerRow key={r.slug} p={r} />)}</div>
       {rows && !rows.length ? <div className="mt-6 rounded-2xl border border-dashed border-border p-10 text-center text-muted-foreground" data-testid="auto-dealers-empty">{t("Aucun professionnel ne correspond.", "No professionals match.")}</div> : null}
+      <div className="mt-10 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border p-6" data-testid="auto-dealers-join">
+        <div><div className="font-semibold">{t("Vous êtes concessionnaire ou courtier ?", "Are you a dealership or broker?")}</div><div className="text-sm text-muted-foreground">{t("Publiez votre stock sur bAUTO et recevez des acheteurs par appel et WhatsApp.", "List your stock on bAUTO and get buyers by call and WhatsApp.")}</div></div>
+        <Link to="/auto/partner/register" className="rounded-full px-5 py-2.5 text-sm font-semibold text-white" style={{ background: "#FF4C52" }} data-testid="auto-dealers-join-btn">{t("Devenir partenaire", "Become a partner")}</Link>
+      </div>
     </div>
   );
 }

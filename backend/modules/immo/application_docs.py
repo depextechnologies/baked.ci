@@ -27,11 +27,11 @@ MAX_DOC_BYTES = 10 * 1024 * 1024
 DocType = Literal["id_document", "licence", "address_proof", "rccm", "tax_id", "other"]
 
 
-def _doc_key(ext: str) -> str:
-    return f"{storage.APP_NAME}/immo-private/applications/{uuid.uuid4().hex}.{ext}"
+def _doc_key(ext: str, area: str) -> str:
+    return f"{storage.APP_NAME}/{area}/applications/{uuid.uuid4().hex}.{ext}"
 
 
-async def _store(file: UploadFile) -> dict:
+async def store_doc(file: UploadFile, area: str = "immo-private") -> dict:
     ext = DOC_MIME.get((file.content_type or "").lower())
     if not ext:
         raise HTTPException(400, {"code": "invalid_doc_type", "message": "Documents must be PDF, JPG, PNG or WEBP"})
@@ -42,7 +42,7 @@ async def _store(file: UploadFile) -> dict:
         raise HTTPException(413, {"code": "doc_too_large", "message": "Each document must be 10 MB or less"})
     if ext == "pdf" and not data.startswith(b"%PDF"):
         raise HTTPException(400, {"code": "invalid_doc_type", "message": "Documents must be PDF, JPG, PNG or WEBP"})
-    key = _doc_key(ext)
+    key = _doc_key(ext, area)
     try:
         storage.put_object(key, data, file.content_type)
     except Exception as e:  # noqa: BLE001
@@ -96,7 +96,7 @@ def serve_doc(a: PartnerApplication, doc_id: str) -> Response:
 @router.post("/apply/documents")
 async def upload_apply_document(request: Request, file: UploadFile = File(...)):
     check_rate_limit(request, bucket="immo_apply_docs", limit=40, per_seconds=3600)
-    meta = await _store(file)
+    meta = await store_doc(file)
     return {"ref": sign_upload(meta), "name": meta["name"], "size": meta["size"], "content_type": meta["content_type"]}
 
 
@@ -141,7 +141,7 @@ async def add_document(request: Request, doc_type: DocType = Form(...), file: Up
     x = dict(a.extra or {})
     if len(x.get("documents") or []) >= 20:
         raise HTTPException(422, {"code": "too_many_docs", "message": "Maximum 20 documents"})
-    meta = await _store(file)
+    meta = await store_doc(file)
     x["documents"] = [*(x.get("documents") or []), doc_from_ref(sign_upload(meta), doc_type)]
     a.extra = x
     await session.commit()

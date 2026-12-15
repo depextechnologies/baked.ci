@@ -91,6 +91,7 @@ export function AutoSoon({ kind }) {
       <h1 className="mt-6 text-3xl font-extrabold">{sell ? t("Vendre mon véhicule", "Sell my vehicle") : t("Reprise de véhicule", "Trade in your vehicle")}</h1>
       <p className="mt-3 text-muted-foreground">{t("Ce formulaire arrive très bientôt. En attendant, contactez directement un professionnel vérifié.", "This form is arriving very soon. Meanwhile, contact a verified professional directly.")}</p>
       <Link to="/auto/dealers" className="mt-8 inline-block rounded-full px-6 py-3 text-sm font-semibold text-white" style={{ background: AUTO }} data-testid={`auto-${kind}-dealers`}>{t("Voir les professionnels", "See professionals")}</Link>
+      <p className="mt-10 text-sm text-muted-foreground">{t("Vous êtes concessionnaire ou courtier ?", "Are you a dealership or broker?")} <Link to="/auto/partner/register" className="font-semibold" style={{ color: AUTO }} data-testid={`auto-${kind}-become-partner`}>{t("Devenir partenaire bAUTO", "Become a bAUTO partner")}</Link></p>
     </div>
   );
 }
