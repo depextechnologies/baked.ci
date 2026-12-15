@@ -16,9 +16,10 @@ export const img = (u, w) => {
 };
 
 export const pick = (fr, obj, key) => (fr ? obj?.[`${key}_fr`] : obj?.[`${key}_en`] || obj?.[`${key}_fr`]) || "";
-export const fcfa = (n) => `${Math.round(Number(n)).toLocaleString("fr-FR")} FCFA`;
+export const fcfa = (n) => `${Math.round(Number(n)).toLocaleString("fr-FR").replace(/\u202f|\u00a0/g, " ")} FCFA`;
 export const priceLabel = (v, t) => (v.price_type === "on_request" || v.price == null ? t("Prix sur demande", "Price on request") : fcfa(v.price));
-export const km = (n) => (n == null ? null : `${Number(n).toLocaleString("fr-FR")} km`);
+export const km = (n) => (n == null ? null : `${Number(n).toLocaleString("fr-FR").replace(/\u202f|\u00a0/g, " ")} km`);
+export const useTop = (dep) => useEffect(() => { window.scrollTo(0, 0); }, [dep]);
 
 const L = {
   condition: { new: ["Neuf", "New"], used: ["Occasion", "Used"], certified: ["Occasion certifiée", "Certified pre-owned"] },

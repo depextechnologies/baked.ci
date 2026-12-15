@@ -3,14 +3,20 @@ import { Link, useParams } from "react-router-dom";
 import { BadgeCheck, Calculator, Check, ChevronLeft, ChevronRight, ClipboardCheck, GitCompare, Info, MapPin, MessageCircle, Phone, Repeat, Share2, X } from "lucide-react";
 import { toast } from "sonner";
 
-import { AUTO, autoApi, img, km, label, pick, priceLabel, pushRecent, useCompare, useT, waLink } from "./auto";
+import { AUTO, autoApi, img, km, label, pick, priceLabel, pushRecent, useCompare, useT, useTop, waLink } from "./auto";
 import { CompareBar, VehicleCard } from "./VehicleCard";
 
 function Gallery({ images, title }) {
   const [i, setI] = useState(0);
   const [full, setFull] = useState(false);
-  if (!images.length) return <div className="aspect-[16/10] rounded-2xl bg-muted" />;
   const go = (d) => setI((x) => (x + d + images.length) % images.length);
+  useEffect(() => {
+    if (!full) return undefined;
+    const on = (e) => { if (e.key === "Escape") setFull(false); if (e.key === "ArrowLeft") go(-1); if (e.key === "ArrowRight") go(1); };
+    window.addEventListener("keydown", on);
+    return () => window.removeEventListener("keydown", on);
+  }, [full]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!images.length) return <div className="aspect-[16/10] rounded-2xl bg-muted" />;
   return (
     <div data-testid="auto-gallery">
       <div className="relative overflow-hidden rounded-2xl bg-muted">
@@ -93,6 +99,7 @@ export default function AutoVehicle() {
   const { fr, t } = useT();
   const [v, setV] = useState(null);
   const [err, setErr] = useState(false);
+  useTop(slug);
   useEffect(() => { setV(null); autoApi.vehicle(slug).then((d) => { setV(d); pushRecent(slug); document.title = `${d.title} · bAUTO`; }).catch(() => setErr(true)); }, [slug]);
   if (err) return <div className="mx-auto max-w-xl px-6 py-24 text-center" data-testid="auto-vehicle-404"><h1 className="text-2xl font-bold">{t("Véhicule introuvable", "Vehicle not found")}</h1><Link to="/auto/vehicles" className="mt-4 inline-block font-semibold" style={{ color: AUTO }}>{t("Voir les véhicules", "Browse vehicles")}</Link></div>;
   if (!v) return <div className="mx-auto max-w-7xl px-6 py-10"><div className="aspect-[16/10] animate-pulse rounded-2xl bg-muted" /></div>;
@@ -122,7 +129,20 @@ export default function AutoVehicle() {
         <aside className="lg:sticky lg:top-24 lg:self-start"><Contact v={v} />
           <div className="mt-3 flex items-start gap-2 px-1 text-xs text-muted-foreground"><Info size={13} className="mt-0.5 shrink-0" />{t("Ne versez jamais d'acompte avant d'avoir vu le véhicule et ses papiers.", "Never pay a deposit before seeing the vehicle and its papers.")}</div></aside>
       </div>
+      <MobileBar v={v} />
       <CompareBar />
+    </div>
+  );
+}
+
+function MobileBar({ v }) {
+  const { fr, t } = useT();
+  const p = v.partner || {};
+  return (
+    <div className="fixed inset-x-0 bottom-16 z-40 flex items-center gap-2 border-t border-border bg-background/95 px-4 py-3 backdrop-blur lg:hidden" data-testid="auto-mobile-bar">
+      <div className="min-w-0 flex-1 truncate text-base font-extrabold" style={{ color: AUTO }}>{priceLabel(v, t)}</div>
+      {p.whatsapp ? <a href={waLink(p.whatsapp, v, fr)} target="_blank" rel="noreferrer" className="rounded-full bg-[#25D366] p-3 text-white" data-testid="auto-mobile-whatsapp"><MessageCircle size={18} /></a> : null}
+      {p.phone ? <a href={`tel:${p.phone}`} className="rounded-full p-3 text-white" style={{ background: AUTO }} data-testid="auto-mobile-call"><Phone size={18} /></a> : null}
     </div>
   );
 }

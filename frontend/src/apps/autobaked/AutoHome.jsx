@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight, BadgeCheck, Calculator, Car, Handshake, Repeat, Search, Store } from "lucide-react";
 
 import { BrandedModuleLabel } from "@/components/layout/BakedLogo";
-import { AUTO, autoApi, img, label, pick, recentSlugs, useT } from "./auto";
+import { AUTO, autoApi, img, label, pick, recentSlugs, useT, useTop } from "./auto";
 import { CardSkeleton, CompareBar, VehicleCard } from "./VehicleCard";
 
 function Banner({ banners }) {
@@ -131,6 +131,7 @@ export default function AutoHome() {
   const { t } = useT();
   const [d, setD] = useState(null);
   const [recent, setRecent] = useState(null);
+  useTop("home");
   useEffect(() => {
     autoApi.home().then(setD).catch(() => setD({ banners: [], categories: [], brands: [], featured: [], latest: [], certified: [], partners: [] }));
     const slugs = recentSlugs();

@@ -2086,3 +2086,20 @@ All 8 slices (Foundation → Catalogue → Attributes → Seller Portal → Admi
 
 ## 2026-12-14 — Website module order
 - Website module order: bSHOP, bMART, bFOOD, bSEND, bIMMO, bAUTO (lib/modules.js). baked.ci "/" now opens bShop home; bMart home moved to /mart (mart sub-URLs /categories, /produits, /panier unchanged). Mobile app unchanged (user chose website only).
+
+## 2026-12-15 — bAUTO Phase 1 (Foundation + website customer screens) — DONE
+Spec: user's Fixing_Prompt.docx (bAUTO automotive marketplace, 7 phases). User choices: phase-by-phase with check after each; bAUTO visible to everyone now; labelled sample vehicles/dealers (AUTO_SAMPLE_DATA=true); dealer docs required: ID, RCCM, Tax ID, proof of address, signed partner agreement; broker docs: ID, proof of address, RCCM/trade reg, professional licence, signed agreement (to build in Phase 3).
+- DB (migration 0081_auto_foundation; also adds car_dealership/car_broker business types): auto_categories, auto_brands, auto_models(variants JSONB), auto_features, auto_banners, auto_partner_profiles (dealer|broker), auto_vehicles (condition/body/fuel/transmission separate fields, price_type fixed|negotiable|on_request with NULL price, private vin/documents, inspection_source none|declared|report|certified, full status list). Locations shared with bIMMO (immo_locations; Attécoubé added).
+- Seed modules/auto/seed.py: 11 categories (no motorcycles), 16 brands + models, 15 features, 2 banners, 3 sample partners, 12 sample vehicles.
+- Public API /api/auto: home, categories, brands(+models), features, vehicles (server-side filters/sort/pagination, FR/EN synonyms incl. body types, pg_trgm typo tolerance, price-on-request excluded from price filters), vehicles/compare (≤4), vehicles/{slug} (+similar, view count), dealers, dealers/{slug}.
+- Admin API /api/admin/auto: CRUD categories/brands/models/features/banners (+409 when in use), dashboard counts. (No admin UI yet — Phase 5.)
+- Website: /auto home, /auto/vehicles, /auto/vehicles/:slug (gallery fullscreen+keys, specs, WhatsApp prefilled FR/EN, call, compare, share, mobile sticky bar), /auto/dealers(+/:slug), /auto/compare, /auto/finance (EMI with disclaimer), /auto/sell & /auto/trade-in placeholders (forms in Phase 4). Module tab active (lib/modules.js).
+- Tests: tests/test_auto_phase1.py (7) + test_auto_phase1_extended.py (18) pass; testing agent iteration 149 issues all fixed.
+- NOTE: backend runs 4 uvicorn workers — restart backend after code changes.
+### bAUTO next phases
+- Phase 2: native Expo mobile bAUTO screens (home, discovery, details, dealers, compare, favourites) + favourites/saved searches API.
+- Phase 3: dealer/broker onboarding (/auto/partner: register with required docs, login, dashboard, inventory CRUD, vehicle docs, inspection reports, commercial agreement summary).
+- Phase 4: Sell My Vehicle (Option A BAKED assigns / Option B choose partner), seller leads, buyer enquiries, callbacks.
+- Phase 5: Super Admin bAUTO section (partner/vehicle approvals, re-approval, docs, commercial agreements & billing, homepage mgmt, master data UI, reports, audit).
+- Phase 6: test drives, financing & trade-in enquiries, reviews, saved searches, recommendations, notifications, Activity.
+- Phase 7: QA, low-end Android, APK/AAB.

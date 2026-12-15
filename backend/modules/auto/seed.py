@@ -24,13 +24,20 @@ IMG = {
     "van": [U.format("photo-1768391069045-d8851f8ba18e"), P.format(4620555)],
     "electric": [U.format("photo-1771284848859-12f150fa1637"), U.format("photo-1593941707882-a5bba14938c7")],
     "interior": [U.format("photo-1769641157003-a405ccd4e20e"), U.format("photo-1667893591090-19729ae8fee3")],
+    "rav4": [U.format("photo-1617469767053-d3b523a0b982")], "prado": [P.format(26442870), U.format("photo-1630826362226-a509049bcdbf")],
+    "eclass": [P.format(17233277), P.format(17233279)], "x5": [P.format(12532746), U.format("photo-1696294586764-6baffd088b71"), P.format(7762683)],
+    "hilux": [P.format(7534335), P.format(20137063)], "tucson": [P.format(11245770), U.format("photo-1575090536203-2a6193126514")],
+    "corolla": [U.format("photo-1638618164682-12b986ec2a75"), U.format("photo-1626072557464-90403d788e8d")],
+    "p208": [P.format(18471354), U.format("photo-1656947874545-075c9b00f44c"), P.format(18471356)],
+    "picanto": [U.format("photo-1628066961967-de52104e87a4"), P.format(20475132)], "ranger": [P.format(10842901), U.format("photo-1700943937372-12c2611b5af8")],
+    "kangoo": [P.format(4391469), P.format(4391239)], "modely": [U.format("photo-1771284848859-12f150fa1637"), U.format("photo-1593941707882-a5bba14938c7")],
     "showroom": [U.format("photo-1777175013302-eaf4b3ef785a"), U.format("photo-1643142314913-0cf633d9bbb5")],
 }
 CATEGORIES = [  # slug, fr, en, image key
     ("suv", "SUV & 4x4", "SUV & 4x4", "suv"), ("sedan", "Berline", "Sedan", "sedan"), ("hatchback", "Citadine", "Hatchback", "hatchback"),
-    ("crossover", "Crossover", "Crossover", "suv"), ("luxury", "Luxe", "Luxury", "luxury"), ("sports", "Sportive", "Sports car", "luxury"),
+    ("crossover", "Crossover", "Crossover", "tucson"), ("luxury", "Luxe", "Luxury", "luxury"), ("sports", "Sportive", "Sports car", "p208"),
     ("pickup", "Pick-up", "Pickup truck", "pickup"), ("van", "Van & monospace", "Van & MPV", "van"),
-    ("commercial", "Utilitaire", "Commercial vehicle", "van"), ("electric", "Électrique", "Electric", "electric"), ("hybrid", "Hybride", "Hybrid", "electric"),
+    ("commercial", "Utilitaire", "Commercial vehicle", "kangoo"), ("electric", "Électrique", "Electric", "electric"), ("hybrid", "Hybride", "Hybrid", "corolla"),
 ]
 BRANDS = {  # name: [models]
     "Toyota": ["RAV4", "Corolla", "Land Cruiser", "Hilux", "Yaris", "Prado"], "Hyundai": ["Tucson", "Santa Fe", "i10", "Elantra"],
@@ -53,19 +60,22 @@ SAMPLE_PARTNERS = [  # name, kind, phone, verified, commune
     ("Yao Auto Conseil (exemple)", "broker", "+2250700000203", True, "yopougon"),
 ]
 SAMPLES = [  # brand, model, variant, cat, cond, body, fuel, trans, year, km, price, ptype, img, featured, features
-    ("Toyota", "RAV4", "2.5 Hybrid AWD", "suv", "used", "suv", "hybrid", "automatic", 2021, 42000, 21_500_000, "negotiable", "suv", True, ["air-conditioning", "reverse-camera", "bluetooth", "4wd", "cruise-control"]),
-    ("Toyota", "Land Cruiser", "Prado VX", "suv", "certified", "suv", "diesel", "automatic", 2020, 61000, 38_000_000, "fixed", "4x4", True, ["leather-seats", "4wd", "navigation", "sunroof", "reverse-camera"]),
-    ("Mercedes-Benz", "Classe E", "E 300 AMG Line", "luxury", "used", "sedan", "petrol", "automatic", 2019, 54000, 27_900_000, "negotiable", "luxury", True, ["leather-seats", "navigation", "auto-climate", "parking-sensors", "keyless"]),
-    ("Hyundai", "Tucson", "1.6 T-GDi", "crossover", "new", "suv", "petrol", "automatic", 2025, 0, 24_900_000, "fixed", "suv", False, ["air-conditioning", "bluetooth", "reverse-camera", "alloy-wheels"]),
-    ("Peugeot", "208", "Active 1.2", "hatchback", "new", "hatchback", "petrol", "manual", 2025, 0, 11_500_000, "fixed", "hatchback", False, ["air-conditioning", "bluetooth", "electric-windows"]),
-    ("Ford", "Ranger", "Wildtrak 2.0 Bi-Turbo", "pickup", "used", "pickup", "diesel", "automatic", 2022, 38000, 26_000_000, "negotiable", "pickup", True, ["4wd", "air-conditioning", "navigation", "alloy-wheels"]),
-    ("Toyota", "Corolla", "1.8 Hybrid", "sedan", "used", "sedan", "hybrid", "automatic", 2020, 73000, 12_800_000, "negotiable", "sedan", False, ["air-conditioning", "bluetooth", "cruise-control"]),
-    ("Kia", "Picanto", "1.0 GT Line", "hatchback", "used", "hatchback", "petrol", "manual", 2019, 58000, 5_900_000, "fixed", "hatchback", False, ["air-conditioning", "electric-windows"]),
-    ("Tesla", "Model Y", "Long Range", "electric", "used", "suv", "electric", "automatic", 2023, 21000, None, "on_request", "electric", False, ["auto-climate", "navigation", "keyless", "reverse-camera"]),
-    ("Renault", "Kangoo", "Van 1.5 dCi", "commercial", "used", "van", "diesel", "manual", 2018, 112000, 6_800_000, "negotiable", "van", False, ["air-conditioning"]),
-    ("BMW", "X5", "xDrive40i M Sport", "luxury", "certified", "suv", "petrol", "automatic", 2021, 33000, 45_500_000, "fixed", "luxury", False, ["leather-seats", "sunroof", "navigation", "4wd", "keyless"]),
-    ("Toyota", "Hilux", "2.8 GD-6 Double Cab", "pickup", "new", "pickup", "diesel", "manual", 2025, 0, 23_400_000, "fixed", "pickup", False, ["4wd", "air-conditioning", "bluetooth"]),
+    ("Toyota", "RAV4", "2.5 Hybrid AWD", "suv", "used", "suv", "hybrid", "automatic", 2021, 42000, 21_500_000, "negotiable", "rav4", True, ["air-conditioning", "reverse-camera", "bluetooth", "4wd", "cruise-control"]),
+    ("Toyota", "Land Cruiser", "Prado VX", "suv", "certified", "suv", "diesel", "automatic", 2020, 61000, 38_000_000, "fixed", "prado", True, ["leather-seats", "4wd", "navigation", "sunroof", "reverse-camera"]),
+    ("Mercedes-Benz", "Classe E", "300 AMG Line", "luxury", "used", "sedan", "petrol", "automatic", 2019, 54000, 27_900_000, "negotiable", "eclass", True, ["leather-seats", "navigation", "auto-climate", "parking-sensors", "keyless"]),
+    ("Hyundai", "Tucson", "1.6 T-GDi", "crossover", "new", "suv", "petrol", "automatic", 2025, 0, 24_900_000, "fixed", "tucson", False, ["air-conditioning", "bluetooth", "reverse-camera", "alloy-wheels"]),
+    ("Peugeot", "208", "Active 1.2", "hatchback", "new", "hatchback", "petrol", "manual", 2025, 0, 11_500_000, "fixed", "p208", False, ["air-conditioning", "bluetooth", "electric-windows"]),
+    ("Ford", "Ranger", "Wildtrak 2.0 Bi-Turbo", "pickup", "used", "pickup", "diesel", "automatic", 2022, 38000, 26_000_000, "negotiable", "ranger", True, ["4wd", "air-conditioning", "navigation", "alloy-wheels"]),
+    ("Toyota", "Corolla", "1.8 Hybrid", "sedan", "used", "sedan", "hybrid", "automatic", 2020, 73000, 12_800_000, "negotiable", "corolla", False, ["air-conditioning", "bluetooth", "cruise-control"]),
+    ("Kia", "Picanto", "1.0 GT Line", "hatchback", "used", "hatchback", "petrol", "manual", 2019, 58000, 5_900_000, "fixed", "picanto", False, ["air-conditioning", "electric-windows"]),
+    ("Tesla", "Model Y", "Long Range", "electric", "used", "suv", "electric", "automatic", 2023, 21000, None, "on_request", "modely", False, ["auto-climate", "navigation", "keyless", "reverse-camera"]),
+    ("Renault", "Kangoo", "Van 1.5 dCi", "commercial", "used", "van", "diesel", "manual", 2018, 112000, 6_800_000, "negotiable", "kangoo", False, ["air-conditioning"]),
+    ("BMW", "X5", "xDrive40i M Sport", "luxury", "certified", "suv", "petrol", "automatic", 2021, 33000, 45_500_000, "fixed", "x5", False, ["leather-seats", "sunroof", "navigation", "4wd", "keyless"]),
+    ("Toyota", "Hilux", "2.8 GD-6 Double Cab", "pickup", "new", "pickup", "diesel", "manual", 2025, 0, 23_400_000, "fixed", "hilux", False, ["4wd", "air-conditioning", "bluetooth"]),
 ]
+SPECS = [(2487, 222), (2755, 204), (1991, 258), (1598, 180), (1199, 100), (1996, 213), (1798, 140), (998, 100), (None, 514), (1461, 95), (2998, 340), (2755, 204)]
+COND_FR = {"new": "neuf", "used": "occasion", "certified": "occasion certifiée"}
+COND_EN = {"new": "new", "used": "used", "certified": "certified pre-owned"}
 COMMUNES = ["marcory", "cocody", "plateau", "yopougon", "treichville", "koumassi"]
 
 
@@ -152,15 +162,26 @@ async def seed_auto(session: AsyncSession) -> None:
             reference=ref, slug=f"{slugify(title)}-{year}-{ref.lower()}", partner_id=partners[i % len(partners)], country="CI",
             category_id=cats[cat], brand_id=brands[br], model_id=models.get((brands[br], mo)), variant=var, condition=cond, body_type=body,
             fuel_type=fuel, transmission=trans, year_manufactured=year, year_registered=year if cond != "new" else None, mileage_km=km,
-            colour=["Blanc", "Noir", "Gris", "Argent", "Bleu"][i % 5], engine_cc=None if fuel == "electric" else [2500, 2800, 2000, 1600, 1200][i % 5],
-            power_hp=[150, 204, 245, 180, 100][i % 5], seats=7 if body in ("suv",) and i % 2 else 5, doors=5 if body != "pickup" else 4,
+            colour=["Blanc", "Noir", "Gris", "Argent", "Bleu"][i % 5], engine_cc=None if fuel == "electric" else SPECS[i][0], power_hp=SPECS[i][1], seats=7 if body in ("suv",) and i % 2 else 5, doors=5 if body != "pickup" else 4,
             previous_owners=0 if cond == "new" else 1 + i % 2, warranty_months=36 if cond == "new" else (12 if cond == "certified" else None),
             service_history=cond != "new", accident_history="Aucun accident déclaré" if cond != "new" else None,
-            description_fr=f"[EXEMPLE] Annonce d'exemple pour tester bAUTO. {title} {year}, état {cond}.",
-            description_en=f"[SAMPLE] Sample listing for testing bAUTO. {title} {year}, {cond} condition.",
+            description_fr=f"[EXEMPLE] Annonce d'exemple pour tester bAUTO. {title} {year}, état {COND_FR[cond]}.",
+            description_en=f"[SAMPLE] Sample listing for testing bAUTO. {title} {year}, {COND_EN[cond]}.",
             features=features, price=price, price_type=ptype, location_id=loc.id if loc else None,
             address_text=f"{loc.name if loc else 'Abidjan'}, Abidjan", lat=float(loc.lat) if loc else None, lng=float(loc.lng) if loc else None,
-            images=IMG[img] + IMG["interior"], inspection_source="certified" if cond == "certified" else ("declared" if cond == "used" else "none"),
+            images=IMG[img] + IMG["interior"][:1], inspection_source="certified" if cond == "certified" else ("declared" if cond == "used" else "none"),
             status="active", is_featured=feat, published_at=now - timedelta(days=i), submitted_at=now - timedelta(days=i + 1), is_sample=True,
         ))
+    await session.flush()
+    await _sync_sample_brands(session)
     await session.commit()
+
+
+async def _sync_sample_brands(session: AsyncSession) -> None:
+    """Sample partners advertise the brands/categories they actually list."""
+    rows = (await session.execute(select(AutoVehicle.partner_id, AutoBrand.slug, AutoCategory.slug).join(AutoBrand, AutoBrand.id == AutoVehicle.brand_id)
+                                  .outerjoin(AutoCategory, AutoCategory.id == AutoVehicle.category_id).where(AutoVehicle.is_sample.is_(True)))).all()
+    for prof in (await session.execute(select(AutoPartnerProfile).where(AutoPartnerProfile.is_sample.is_(True)))).scalars():
+        mine = [r for r in rows if r[0] == prof.partner_id]
+        prof.brands = sorted({r[1] for r in mine})
+        prof.categories = sorted({r[2] for r in mine if r[2]})

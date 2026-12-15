@@ -23,6 +23,10 @@ SYNONYMS = {
     "petrol": ("fuel_type", "petrol"), "hybride": ("fuel_type", "hybrid"), "hybrid": ("fuel_type", "hybrid"), "electrique": ("fuel_type", "electric"),
     "electric": ("fuel_type", "electric"), "automatique": ("transmission", "automatic"), "automatic": ("transmission", "automatic"),
     "manuelle": ("transmission", "manual"), "manual": ("transmission", "manual"),
+    "suv": ("body_type", "suv"), "4x4": ("body_type", "suv"), "berline": ("body_type", "sedan"), "sedan": ("body_type", "sedan"),
+    "citadine": ("body_type", "hatchback"), "hatchback": ("body_type", "hatchback"), "pick-up": ("body_type", "pickup"), "pickup": ("body_type", "pickup"),
+    "van": ("body_type", "van"), "fourgon": ("body_type", "van"), "monospace": ("body_type", "minivan"), "coupe": ("body_type", "coupe"),
+    "cabriolet": ("body_type", "convertible"), "crossover": ("body_type", "crossover"),
 }
 STOP = {"voiture", "voitures", "car", "cars", "vehicule", "vehicle", "auto", "a", "de", "en", "abidjan", "le", "la", "les"}
 

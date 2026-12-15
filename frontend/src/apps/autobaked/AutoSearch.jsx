@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Search, SlidersHorizontal, X } from "lucide-react";
 
-import { AUTO, OPTIONS, autoApi, label, pick, useT } from "./auto";
+import { AUTO, OPTIONS, autoApi, label, pick, useT, useTop } from "./auto";
 import { CardSkeleton, CompareBar, VehicleCard } from "./VehicleCard";
 
 const sel = "h-10 w-full rounded-xl border border-border bg-background px-3 text-sm";
@@ -53,6 +53,7 @@ export default function AutoSearch() {
   const [page, setPage] = useState(1);
   const [q, setQ] = useState(p.q || "");
   const [open, setOpen] = useState(false);
+  useTop("search");
   const key = sp.toString();
   useEffect(() => { Promise.all([autoApi.brands(), autoApi.categories(), autoApi.locations()]).then(([brands, categories, locations]) => setTax({ brands, categories, locations })).catch(() => {}); }, []);
   useEffect(() => {
@@ -81,7 +82,7 @@ export default function AutoSearch() {
           {[["latest", t("Plus récents", "Latest")], ["price_asc", t("Prix croissant", "Price low to high")], ["price_desc", t("Prix décroissant", "Price high to low")], ["mileage", t("Kilométrage le plus bas", "Lowest mileage")], ["year", t("Année la plus récente", "Newest year")]].map(([k, l]) => <option key={k} value={k}>{l}</option>)}
         </select>
         <button onClick={() => setOpen(!open)} className="inline-flex h-11 items-center gap-2 rounded-full border border-border px-4 text-sm lg:hidden" data-testid="auto-filters-toggle"><SlidersHorizontal size={16} />{t("Filtres", "Filters")}{active ? ` (${active})` : ""}</button>
-        {active ? <button onClick={() => { setQ(""); setPage(1); setSp({}); }} className="text-sm font-semibold" style={{ color: AUTO }} data-testid="auto-filters-reset">{t("Réinitialiser", "Reset filters")}</button> : null}
+        {active || p.q || p.sort ? <button onClick={() => { setQ(""); setPage(1); setSp({}); }} className="text-sm font-semibold" style={{ color: AUTO }} data-testid="auto-filters-reset">{t("Réinitialiser", "Reset filters")}</button> : null}
       </div>
       <div className="mt-6 grid gap-8 lg:grid-cols-[260px_1fr]">
         <aside className={`${open ? "block" : "hidden"} lg:block`}><Filters p={p} set={set} tax={tax} /></aside>

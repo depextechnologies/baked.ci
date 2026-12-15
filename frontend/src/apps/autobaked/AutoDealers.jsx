@@ -2,8 +2,8 @@ import React, { useEffect, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { BadgeCheck, Clock, Globe, Mail, MapPin, MessageCircle, Phone } from "lucide-react";
 
-import { AUTO, autoApi, img, label, pick, useT } from "./auto";
-import { CardSkeleton, CompareBar, VehicleCard } from "./VehicleCard";
+import { AUTO, autoApi, img, label, pick, useT, useTop } from "./auto";
+import { CompareBar, VehicleCard } from "./VehicleCard";
 
 const sel = "h-10 rounded-full border border-border bg-background px-4 text-sm";
 
@@ -54,6 +54,7 @@ export function AutoDealer() {
   const { fr, t } = useT();
   const [p, setP] = useState(null);
   const [err, setErr] = useState(false);
+  useTop(slug);
   useEffect(() => { autoApi.dealer(slug).then(setP).catch(() => setErr(true)); }, [slug]);
   if (err) return <div className="py-24 text-center text-muted-foreground" data-testid="auto-dealer-404">{t("Professionnel introuvable", "Professional not found")}</div>;
   if (!p) return <div className="mx-auto max-w-6xl px-6 py-10"><div className="h-48 animate-pulse rounded-2xl bg-muted" /></div>;
@@ -76,7 +77,7 @@ export function AutoDealer() {
         <div>
           <p className="text-sm leading-relaxed text-muted-foreground">{pick(fr, p, "bio")}</p>
           <h2 className="mb-4 mt-8 text-xl font-bold">{t(`Véhicules en vente (${p.active_listings})`, `Vehicles for sale (${p.active_listings})`)}</h2>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{p.vehicles.length ? p.vehicles.map((v) => <VehicleCard key={v.id} v={v} />) : <CardSkeleton />}</div>
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{p.vehicles.length ? p.vehicles.map((v) => <VehicleCard key={v.id} v={v} />) : <p className="text-sm text-muted-foreground" data-testid="auto-dealer-no-vehicles">{t("Aucun véhicule en vente pour le moment.", "No vehicles for sale right now.")}</p>}</div>
         </div>
         <aside className="space-y-3 rounded-2xl border border-border p-5 text-sm lg:self-start" data-testid="auto-dealer-info">
           {p.address_text ? <div className="flex gap-2"><MapPin size={16} className="shrink-0" />{p.address_text}</div> : null}
