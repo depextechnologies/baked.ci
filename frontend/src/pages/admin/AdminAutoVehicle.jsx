@@ -60,7 +60,7 @@ export default function AdminAutoVehicle() {
           <h2 className="text-2xl font-semibold" data-testid="auto-admin-title">{v.title} {v.year_manufactured}</h2>
           <div className="mt-1 text-sm text-muted-foreground">{v.reference} · {fmt(v)}{v.price_type === "negotiable" ? " (negotiable)" : ""} · {v.location}{v.is_sample ? " · SAMPLE" : ""}</div>
           <span className="mt-2 inline-block rounded-full bg-muted px-2 py-1 text-xs" data-testid="auto-admin-status">{v.status}</span>
-          {v.rejection_reason ? <div className="mt-2 text-sm text-red-500">Reason: {v.rejection_reason}</div> : null}
+          {v.rejection_reason ? <div className="mt-2 text-sm text-red-500">{["rejected", "suspended"].includes(v.status) ? "Reason" : "Last edits refused"}: {v.rejection_reason}</div> : null}
         </div>
         <Actions v={v} reload={reload} />
       </div>

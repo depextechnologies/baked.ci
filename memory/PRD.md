@@ -2110,3 +2110,14 @@ Spec: user's Fixing_Prompt.docx (bAUTO automotive marketplace, 7 phases). User c
 - Mobile web preview must be rebuilt with `cd /app/mobile && npm run export:web` (EXPO_WEB_BASE_URL=/api/app-preview).
 - Tests: test_auto_phase1.py, test_auto_phase1_extended.py, test_auto_phase2_favourites.py — 32 pass. Testing agent iteration 150 issues fixed (web price/km filter, input widths, web alerts/share, gallery counter, favourites list refresh, single favourites fetch, light-theme chip contrast).
 - Sell/Trade-in on the app currently route to the dealers directory (forms in Phase 4).
+
+## 2026-12-15 — bAUTO Phase 3: Dealer & broker portal (/auto/partner) — DONE
+- Backend: modules/auto/applications.py (apply + signed doc uploads, login → partner or applicant token, applicant status/add/remove docs/resubmit; requested docs need a fresh upload after the request; duplicate files rejected), modules/auto/partner_routes.py (me, profile, dashboard, photo uploads + /api/auto/media, vehicles CRUD, submit for review, reserve/active/unpublish/sold, archive, delete draft; edits to reviewed fields on live listings stored in pending_changes), admin_routes.py (applications approve/request-info/reject, vehicle approve/reject/suspend/approve-changes/reject-changes, feature/certify, partners verify/suspend). Migration 0083 (auto_vehicles.pending_changes JSONB none_as_null).
+- Required docs — dealer: ID, RCCM, Tax ID (DFE/NCC), proof of address, signed partner agreement; broker: ID, proof of address, RCCM, professional licence, signed partner agreement. Printable agreement at /auto/partner/agreement.
+- Frontend: apps/auto-partner/* (register, login, application, agreement, dashboard, vehicle editor, profile); admin pages/admin/AdminAuto.jsx + AdminAutoVehicle.jsx at /admin/auto. Links: /Sell-on-baked bAUTO card, /auto/dealers join block, /auto/sell placeholder → /auto/partner/register.
+- Demo accounts: scripts/seed_auto_demo_accounts.py (see test_credentials.md); demo partners/vehicles flagged is_sample.
+- Tests: iteration_151 (full), iteration_152 (fix retest 6/6). Pytest: test_auto_partner_portal.py, test_auto_partner_edge.py + earlier auto suites — 46 passed.
+
+## bAUTO backlog
+- P1: Sell-my-vehicle / trade-in request forms (Phase 4), Super Admin master-data screens (brands, models, categories, banners), buyer enquiries/leads inbox for partners, partner portal in the Expo app.
+- P2: Price-drop alerts on favourites, vehicle documents (carte grise) private upload, inspection reports.

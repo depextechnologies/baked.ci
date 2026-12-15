@@ -59,7 +59,9 @@ export function AutoDealer() {
   const [p, setP] = useState(null);
   const [err, setErr] = useState(false);
   useTop(slug);
+  const [cats, setCats] = useState([]);
   useEffect(() => { autoApi.dealer(slug).then(setP).catch(() => setErr(true)); }, [slug]);
+  useEffect(() => { autoApi.categories().then(setCats).catch(() => {}); }, []);
   if (err) return <div className="py-24 text-center text-muted-foreground" data-testid="auto-dealer-404">{t("Professionnel introuvable", "Professional not found")}</div>;
   if (!p) return <div className="mx-auto max-w-6xl px-6 py-10"><div className="h-48 animate-pulse rounded-2xl bg-muted" /></div>;
   const wa = p.whatsapp ? `https://wa.me/${p.whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(fr ? "Bonjour, je vous contacte depuis bAUTO." : "Hello, I'm contacting you from bAUTO.")}` : null;
@@ -90,7 +92,7 @@ export function AutoDealer() {
           {p.email ? <div className="flex gap-2 break-all"><Mail size={16} className="shrink-0" />{p.email}</div> : null}
           {p.website ? <a href={p.website} target="_blank" rel="noreferrer" className="flex gap-2"><Globe size={16} />{p.website}</a> : null}
           {p.brands.length ? <div><div className="mb-1 text-xs font-medium text-muted-foreground">{t("Marques", "Brands")}</div><div className="flex flex-wrap gap-1.5">{p.brands.map((b) => <span key={b} className="rounded-full bg-muted px-2.5 py-1 text-xs capitalize">{b.replace(/-/g, " ")}</span>)}</div></div> : null}
-          {p.categories.length ? <div data-testid="auto-dealer-categories"><div className="mb-1 text-xs font-medium text-muted-foreground">{t("Catégories", "Categories")}</div><div className="flex flex-wrap gap-1.5">{p.categories.map((c) => <span key={c} className="rounded-full bg-muted px-2.5 py-1 text-xs capitalize">{c.replace(/-/g, " ")}</span>)}</div></div> : null}
+          {p.categories.length ? <div data-testid="auto-dealer-categories"><div className="mb-1 text-xs font-medium text-muted-foreground">{t("Catégories", "Categories")}</div><div className="flex flex-wrap gap-1.5">{p.categories.map((c) => { const x = cats.find((k) => k.slug === c); return <span key={c} className="rounded-full bg-muted px-2.5 py-1 text-xs">{x ? pick(fr, x, "name") : c}</span>; })}</div></div> : null}
           {p.service_areas.length ? <div><div className="mb-1 text-xs font-medium text-muted-foreground">{t("Zones desservies", "Service areas")}</div><div className="flex flex-wrap gap-1.5">{p.service_areas.map((a) => <span key={a} className="rounded-full bg-muted px-2.5 py-1 text-xs capitalize">{a.replace(/-/g, " ")}</span>)}</div></div> : null}
         </aside>
       </div>

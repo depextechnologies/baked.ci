@@ -1,0 +1,27 @@
+{
+  "summary": "Frontend retest of the 6 fixes from iteration_151 for the bAUTO partner portal. All 6 pass: (1) The applicant page shows an orange todo for tax_id while only the old file exists. Resubmitting before the upload shows 'Documents manquants : Identifiant fiscal (DFE / NCC)' and the status stays the same. After uploading TEST_tax.pdf, the todo turns green and the error clears. Resubmitting then moves the status to submitted ('Demande en cours d'examen'), and the 'Documents to provide' section and the resubmit button are gone. The demo state was restored with request-info for tax_id and the TEST_ document was deleted. (2) On the register page the English error is 'Missing documents: ...' with no space before the colon, the French error keeps 'Documents manquants :', and the error clears as soon as a document is attached or removed. (3) On the mobile dashboard (390px) the 9 filter chips sit in one row, all 36px high with no wrapping, and the row scrolls sideways (scrollWidth 883 vs 350) without the page overflowing. (4) Rejecting a live vehicle with pending edits gives status rejected and clears pending_changes. The editor shows auto-ed-rejection with the reason and no pending banner. (5) After 'Reject edits', the editor shows auto-ed-edits-refused with the reason. The admin All vehicles row for the active listing shows no reason and no red text, while the rejected row still shows its reason. Saving a new mileage edit in the editor removes the refused banner, shows the pending banner, and this holds after a reload. (6) The public dealer page shows the uploaded logo (auto-dealer-logo, naturalWidth 128, loads correctly) and lists the categories (auto-dealer-categories: Suv, Sedan).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Public dealer page /auto/dealers/{slug}", "issues": ["Categories show the capitalised slug ('Suv', 'Sedan') instead of the category name (for example 'SUV & 4x4' as used in the vehicle form). Map slugs to /api/auto/categories names."]},
+      {"screen": "Admin vehicle detail /admin/auto/vehicles/:vid", "issues": ["Shows 'Reason: <rejection_reason>' in red for any status. On an active listing whose edits were refused this looks like the listing itself was rejected (the list view was fixed, the detail view was not). Low priority."]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Optional: show category names instead of slugs on the public dealer page.",
+    "Optional: on AdminAutoVehicle, label the reason on active, reserved or unpublished vehicles as 'Edits refused', or hide it."
+  ],
+  "critical_code_review_comments": [
+    "Reject-changes still stores its reason in rejection_reason. The UI tells the two cases apart by status (active, reserved or unpublished means edits refused), and the admin list hides the reason unless the status is rejected or suspended. This works, but a separate edits_rejection_reason field would be more robust, for example if a vehicle is rejected while an edits-refused reason is still set.",
+    "update_vehicle clears rejection_reason only when changes to reviewed fields are made. Price-only edits keep the 'edits refused' banner. This is acceptable but worth knowing."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "not tested (frontend only requested)", "frontend": "100% (6/6 retest items)"},
+  "seed_data_creation": "Created 2 TEST vehicles under dealer.demo (AU-A8E449 aveh_466ddc383fc5401d, AU-8BCF8A aveh_3052de603ecd487d, colour TEST_retest); both were archived afterwards. DEMO Abidjan Motors profile got a logo and categories for a short time and was restored to the original (logo null, categories []). The uploaded logo media file remains in storage. Demo applicant restored to additional_info_required with requested_docs ['tax_id'] and its 5 original documents.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Helper scripts are in /tmp/autot (setup.py creates live vehicles with rejected and edits-refused states, prof.py set/restore changes the demo dealer profile, clean.py archives the vehicles). Restore the demo applicant with backend/tests/_restore_demo_applicant.py. The dealer dashboard shows 'Modifs en attente 4', which comes from older test vehicles and not from this run."
+}
