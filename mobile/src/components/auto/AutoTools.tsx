@@ -7,7 +7,7 @@ import { AppText } from '@/components/ui/AppText';
 import { Button, Touchable } from '@/components/ui/Button';
 import { Skeleton, StateView } from '@/components/ui/StateView';
 import { useFetch } from '@/hooks/useFetch';
-import { AUTO_COLOR, clearCompare, emi, fcfa, kmTxt, lbl, priceTxt, toggleCompare, tr, useLocalList, type AutoCard, type AutoDetail } from '@/lib/auto';
+import { AUTO_COLOR, clearCompare, emi, favVersion, useFavourites, fcfa, kmTxt, lbl, priceTxt, toggleCompare, tr, useLocalList, type AutoCard, type AutoDetail } from '@/lib/auto';
 import { useApp } from '@/state/AppContext';
 import { useSession } from '@/state/SessionContext';
 import { colors, radius, themed } from '@/theme';
@@ -76,14 +76,17 @@ export function FinanceScreen() {
 export function FavouritesScreen() {
   const { lang } = useApp();
   const { isAuthed } = useSession();
+  useFavourites(isAuthed);
   const d = useFetch<{ items: AutoCard[] }>(isAuthed ? '/auto/favourites' : null, [isAuthed]);
+  const ids = favVersion();
+  const items = d.data?.items.filter((v) => ids.split(',').includes(v.id));
   return (
     <AutoScreen title={tr(lang, 'Mes favoris', 'Saved vehicles')} testID="auto-favourites">
       {!isAuthed ? <><StateView title={tr(lang, 'Connectez-vous', 'Sign in')} body={tr(lang, 'Enregistrez vos véhicules préférés sur tous vos appareils.', 'Save your favourite vehicles across devices.')} testID="auto-favourites-login" />
         <Button label={tr(lang, 'Se connecter', 'Sign in')} color={AUTO_COLOR} textColor="#fff" onPress={() => router.push('/login?redirect=/auto/favourites' as any)} testID="auto-favourites-login-btn" /></> : null}
       {isAuthed && !d.data ? <Skeleton h={200} /> : null}
-      {d.data?.items.map((v) => <VehicleCard key={v.id} v={v} />)}
-      {d.data && !d.data.items.length ? <StateView title={tr(lang, 'Aucun favori', 'No saved vehicles')} body={tr(lang, 'Touchez le cœur sur une annonce pour l’enregistrer.', 'Tap the heart on a listing to save it.')} testID="auto-favourites-empty" /> : null}
+      {items?.map((v) => <VehicleCard key={v.id} v={v} />)}
+      {items && !items.length ? <StateView title={tr(lang, 'Aucun favori', 'No saved vehicles')} body={tr(lang, 'Touchez le cœur sur une annonce pour l’enregistrer.', 'Tap the heart on a listing to save it.')} testID="auto-favourites-empty" /> : null}
     </AutoScreen>
   );
 }

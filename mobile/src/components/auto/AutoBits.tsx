@@ -2,11 +2,11 @@ import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { ArrowLeft, BadgeCheck, Fuel, Gauge, GitCompare, Heart, MapPin, Settings2 } from 'lucide-react-native';
 import React from 'react';
-import { Alert, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { sizedUri } from '@/lib/img';
-import { AUTO_COLOR, kmTxt, lbl, priceTxt, toggleCompare, tr, useFavourites, useLocalList, type AutoCard } from '@/lib/auto';
+import { AUTO_COLOR, kmTxt, lbl, notify, priceTxt, toggleCompare, tr, useFavourites, useLocalList, type AutoCard } from '@/lib/auto';
 import { useApp } from '@/state/AppContext';
 import { useSession } from '@/state/SessionContext';
 import { colors, hexA, radius, themed } from '@/theme';
@@ -32,7 +32,7 @@ export function FavButton({ id, size = 16, testID }: { id: string; size?: number
   const fav = useFavourites(isAuthed);
   const on = fav.has(id);
   const press = () => {
-    if (!isAuthed) { Alert.alert(tr(lang, 'Connexion requise', 'Sign in required'), tr(lang, 'Connectez-vous pour enregistrer des favoris.', 'Sign in to save favourites.'), [{ text: 'OK' }, { text: tr(lang, 'Se connecter', 'Sign in'), onPress: () => router.push('/login?redirect=/auto/favourites' as any) }]); return; }
+    if (!isAuthed) { notify(tr(lang, 'Connexion requise', 'Sign in required'), tr(lang, 'Connectez-vous pour enregistrer des favoris.', 'Sign in to save favourites.'), { label: tr(lang, 'Se connecter', 'Sign in'), onPress: () => router.push('/login?redirect=/auto/favourites' as any) }); return; }
     fav.toggle(id);
   };
   return <Touchable onPress={press} hitSlop={8} testID={testID} style={styles.round}><Heart size={size} color={on ? AUTO_COLOR : '#111'} fill={on ? AUTO_COLOR : 'transparent'} /></Touchable>;
@@ -57,7 +57,7 @@ function VehicleCardView({ v, width, testID }: { v: AutoCard; width?: number; te
         <View style={styles.actions}>
           <FavButton id={v.id} size={15} testID={`auto-card-fav-${v.reference}`} />
           <Touchable hitSlop={8} testID={`auto-card-compare-${v.reference}`} style={[styles.round, inCmp && { backgroundColor: AUTO_COLOR }]}
-            onPress={() => { if (!toggleCompare(v.slug)) Alert.alert(tr(lang, '4 véhicules maximum à comparer', 'You can compare up to 4 vehicles')); }}>
+            onPress={() => { if (!toggleCompare(v.slug)) notify(tr(lang, '4 véhicules maximum à comparer', 'You can compare up to 4 vehicles')); }}>
             <GitCompare size={15} color={inCmp ? '#fff' : '#111'} />
           </Touchable>
         </View>

@@ -1,9 +1,28 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Alert, Platform, Share } from 'react-native';
 import { useCallback, useEffect, useState } from 'react';
 
 import { api } from './api';
 
 export const AUTO_COLOR = '#FF4C52';
+export const AUTO_CHIP = '#D92D33';
+
+// Alert.alert is a no-op on web: fall back to the browser dialogs.
+export function notify(title: string, body?: string, action?: { label: string; onPress: () => void }) {
+  if (Platform.OS === 'web') {
+    if (action) { if (window.confirm([title, body].filter(Boolean).join('\n\n'))) action.onPress(); } else window.alert([title, body].filter(Boolean).join('\n\n'));
+    return;
+  }
+  Alert.alert(title, body, action ? [{ text: 'OK' }, { text: action.label, onPress: action.onPress }] : undefined);
+}
+
+export async function shareLink(message: string, url: string, copied: string) {
+  if (Platform.OS === 'web') {
+    try { if ((navigator as any).share) { await (navigator as any).share({ text: message, url }); return; } await navigator.clipboard.writeText(url); window.alert(copied); } catch { /* cancelled */ }
+    return;
+  }
+  Share.share({ message: `${message}\n${url}` }).catch(() => {});
+}
 export const tr = (lang: string, fr: string, en: string) => (lang === 'en' ? en : fr);
 
 export type AutoPartner = { slug: string; kind: 'dealer' | 'broker'; display_name: string; logo?: string | null; is_verified: boolean; is_sample: boolean; phone?: string | null; whatsapp?: string | null; address_text?: string | null;
@@ -81,13 +100,15 @@ export const pushRecent = (slug: string) => save(KEY.recent, [slug, ...cache[KEY
 
 // Favourites (server-side, signed-in customers).
 let favIds: string[] | null = null;
+let favLoading: Promise<void> | null = null;
 const favListeners = new Set<() => void>();
+export const favVersion = () => (favIds || []).join(',');
 export function useFavourites(isAuthed: boolean) {
   const [, force] = useState(0);
   useEffect(() => {
     const l = () => force((x) => x + 1);
     favListeners.add(l);
-    if (isAuthed && favIds === null) api<{ ids: string[] }>('/auto/favourites').then((r) => { favIds = r.ids; favListeners.forEach((f) => f()); }).catch(() => {});
+    if (isAuthed && favIds === null && !favLoading) favLoading = api<{ ids: string[] }>('/auto/favourites').then((r) => { favIds = r.ids; favListeners.forEach((f) => f()); }).catch(() => {}).finally(() => { favLoading = null; });
     if (!isAuthed) favIds = null;
     return () => { favListeners.delete(l); };
   }, [isAuthed]);

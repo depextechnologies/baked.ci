@@ -9,7 +9,7 @@ import { Touchable } from '@/components/ui/Button';
 import { Chip } from '@/components/ui/Chip';
 import { ErrorView, Skeleton, StateView } from '@/components/ui/StateView';
 import { useFetch } from '@/hooks/useFetch';
-import { AUTO_COLOR, autoQuery, lbl, tr, type AutoPartner } from '@/lib/auto';
+import { AUTO_CHIP as AUTO_COLOR, autoQuery, lbl, tr, type AutoPartner } from '@/lib/auto';
 import { useApp } from '@/state/AppContext';
 import { colors, radius, themed } from '@/theme';
 

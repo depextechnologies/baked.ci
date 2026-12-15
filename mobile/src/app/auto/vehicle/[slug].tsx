@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { BadgeCheck, Calculator, Check, ClipboardCheck, GitCompare, Info, MessageCircle, Phone, Share2 } from 'lucide-react-native';
 import React, { useEffect, useState } from 'react';
-import { Alert, FlatList, Linking, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { FlatList, Linking, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { AutoScreen, FavButton, VehicleCard } from '@/components/auto/AutoBits';
 import { AppText } from '@/components/ui/AppText';
@@ -10,7 +10,7 @@ import { Button, Touchable } from '@/components/ui/Button';
 import { ErrorView, Skeleton } from '@/components/ui/StateView';
 import { useFetch } from '@/hooks/useFetch';
 import { sizedUri } from '@/lib/img';
-import { AUTO_COLOR, kmTxt, lbl, nm, priceTxt, pushRecent, toggleCompare, tr, useLocalList, waUrl, type AutoDetail } from '@/lib/auto';
+import { AUTO_COLOR, kmTxt, lbl, nm, notify, priceTxt, pushRecent, shareLink, toggleCompare, tr, useLocalList, waUrl, type AutoDetail } from '@/lib/auto';
 import { useApp } from '@/state/AppContext';
 import { colors, hexA, radius, themed } from '@/theme';
 
@@ -27,7 +27,7 @@ function Gallery({ images }: { images: string[] }) {
   return (
     <View testID="auto-gallery">
       <FlatList horizontal pagingEnabled data={images} keyExtractor={(u, k) => u + k} showsHorizontalScrollIndicator={false}
-        onMomentumScrollEnd={(e) => setI(Math.round(e.nativeEvent.contentOffset.x / width))}
+        onScroll={(e) => setI(Math.round(e.nativeEvent.contentOffset.x / width))} scrollEventThrottle={64}
         renderItem={({ item }) => <Image source={sizedUri(item, width)} style={{ width, height: width * 0.68 }} contentFit="cover" transition={120} />} />
       <View style={styles.counter}><AppText size={11} weight="bold" color="#fff">{i + 1}/{images.length}</AppText></View>
     </View>
@@ -59,8 +59,8 @@ export default function AutoVehicleScreen() {
           <AppText weight="black" size={22} testID="auto-vehicle-title">{v.title}</AppText>
           <AppText weight="black" size={24} color={AUTO_COLOR} testID="auto-price">{priceTxt(v, lang)}{v.price_type === 'negotiable' ? <AppText size={12} color={colors.textMuted}>{`  ${tr(lang, 'négociable', 'negotiable')}`}</AppText> : null}</AppText>
           <View style={styles.row}>
-            {[[GitCompare, cmp.includes(v.slug) ? tr(lang, 'Retirer', 'Remove') : tr(lang, 'Comparer', 'Compare'), () => { if (!toggleCompare(v.slug)) Alert.alert(tr(lang, '4 véhicules maximum', 'Up to 4 vehicles')); }, 'compare'],
-              [Share2, tr(lang, 'Partager', 'Share'), () => Share.share({ message: `${v.title} · ${priceTxt(v, lang)}\nhttps://baked.ci/auto/vehicles/${v.slug}` }), 'share'],
+            {[[GitCompare, cmp.includes(v.slug) ? tr(lang, 'Retirer', 'Remove') : tr(lang, 'Comparer', 'Compare'), () => { if (!toggleCompare(v.slug)) notify(tr(lang, '4 véhicules maximum', 'Up to 4 vehicles')); }, 'compare'],
+              [Share2, tr(lang, 'Partager', 'Share'), () => shareLink(`${v.title} · ${priceTxt(v, lang)}`, `https://baked.ci/auto/vehicles/${v.slug}`, tr(lang, 'Lien copié', 'Link copied')), 'share'],
               [Calculator, tr(lang, 'Mensualités', 'Payments'), () => router.push(`/auto/finance?price=${v.price || ''}` as any), 'finance']].map(([I, l, fn, id]: any) => (
               <Touchable key={id} onPress={fn} testID={`auto-${id}`} style={styles.pill}><I size={15} color={colors.text} /><AppText size={12} weight="semibold">{l}</AppText></Touchable>))}
           </View>

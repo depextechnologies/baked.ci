@@ -10,7 +10,7 @@ import { Chip } from '@/components/ui/Chip';
 import { StateView } from '@/components/ui/StateView';
 import { useFetch } from '@/hooks/useFetch';
 import { api } from '@/lib/api';
-import { AUTO_COLOR, AUTO_OPTIONS, autoQuery, lbl, nm, tr, type AutoBrand, type AutoCard, type AutoPage, type Named } from '@/lib/auto';
+import { AUTO_CHIP as AUTO_COLOR, AUTO_OPTIONS, autoQuery, lbl, nm, tr, type AutoBrand, type AutoCard, type AutoPage, type Named } from '@/lib/auto';
 import { useApp } from '@/state/AppContext';
 import { colors, radius, themed } from '@/theme';
 
@@ -22,6 +22,12 @@ function ChipRow({ group, value, onPick, lang }: { group: string; value?: string
       {Object.keys(AUTO_OPTIONS[group]).map((k) => <Chip key={k} label={lbl(lang, group, k)} on={value === k} color={AUTO_COLOR} onPress={() => onPick(value === k ? '' : k)} testID={`auto-f-${group}-${k}`} />)}
     </ScrollView>
   );
+}
+
+function NumInput({ k, initial, placeholder, onCommit }: { k: string; initial: string; placeholder: string; onCommit: (v: string) => void }) {
+  const [v, setV] = useState(initial);
+  const commit = () => onCommit(v.replace(/\D/g, ''));
+  return <TextInput value={v} onChangeText={setV} keyboardType="number-pad" returnKeyType="done" placeholder={placeholder} placeholderTextColor={colors.textMuted} onSubmitEditing={commit} onBlur={commit} style={styles.num} testID={`auto-f-${k}`} />;
 }
 
 export default function AutoVehicles() {
@@ -58,7 +64,7 @@ export default function AutoVehicles() {
         {q ? <Touchable onPress={() => { setQ(''); set('q', ''); }} testID="auto-search-clear"><X size={16} color={colors.textMuted} /></Touchable> : null}
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
-        <Chip label={`${tr(lang, 'Filtres', 'Filters')}${active ? ` (${active})` : ''}`} on={more} color={AUTO_COLOR} icon={<SlidersHorizontal size={14} color={more ? '#fff' : colors.text} />} onPress={() => setMore(!more)} testID="auto-filters-toggle" />
+        <Chip label={`${tr(lang, 'Filtres', 'Filters')}${active ? ` (${active})` : ''}`} on={more} color={AUTO_COLOR} icon={<SlidersHorizontal size={14} color={more ? AUTO_COLOR : colors.text} />} onPress={() => setMore(!more)} testID="auto-filters-toggle" />
         {SORTS.map(([k, fr, en]) => <Chip key={k} label={tr(lang, fr, en)} on={(f.sort || 'latest') === k} color={AUTO_COLOR} onPress={() => set('sort', k)} testID={`auto-sort-${k}`} />)}
       </ScrollView>
       <ChipRow group="condition" value={f.condition} onPick={(v) => set('condition', v)} lang={lang} />
@@ -77,7 +83,7 @@ export default function AutoVehicles() {
         <ChipRow group="body_type" value={f.body_type} onPick={(v) => set('body_type', v)} lang={lang} />
         <View style={{ flexDirection: 'row', gap: 8 }}>
           {[['min_price', tr(lang, 'Prix min', 'Min price')], ['max_price', tr(lang, 'Prix max', 'Max price')], ['max_km', tr(lang, 'Km max', 'Max km')]].map(([k, l]) => (
-            <TextInput key={k} defaultValue={f[k] || ''} keyboardType="number-pad" placeholder={l} placeholderTextColor={colors.textMuted} onEndEditing={(e) => set(k, e.nativeEvent.text.replace(/\D/g, ''))} style={styles.num} testID={`auto-f-${k}`} />))}
+            <NumInput key={k} k={k} initial={f[k] || ''} placeholder={l} onCommit={(v) => { if (v !== (f[k] || '')) set(k, v); }} />))}
         </View>
       </View> : null}
       <View style={styles.countRow}>
@@ -102,6 +108,6 @@ export default function AutoVehicles() {
 const styles = themed(() => StyleSheet.create({
   search: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 46, borderRadius: 23, paddingHorizontal: 14, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   input: { flex: 1, color: colors.text, fontSize: 14 },
-  num: { flex: 1, height: 42, borderRadius: radius.md, paddingHorizontal: 10, borderWidth: 1, borderColor: colors.border, color: colors.text, backgroundColor: colors.surface, fontSize: 13 },
+  num: { flex: 1, minWidth: 0, width: 0, height: 42, borderRadius: radius.md, paddingHorizontal: 10, borderWidth: 1, borderColor: colors.border, color: colors.text, backgroundColor: colors.surface, fontSize: 13 },
   countRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 4 },
 }));

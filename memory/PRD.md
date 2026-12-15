@@ -2103,3 +2103,10 @@ Spec: user's Fixing_Prompt.docx (bAUTO automotive marketplace, 7 phases). User c
 - Phase 5: Super Admin bAUTO section (partner/vehicle approvals, re-approval, docs, commercial agreements & billing, homepage mgmt, master data UI, reports, audit).
 - Phase 6: test drives, financing & trade-in enquiries, reviews, saved searches, recommendations, notifications, Activity.
 - Phase 7: QA, low-end Android, APK/AAB.
+
+## 2026-12-15 — bAUTO Phase 2 (native phone app screens + favourites) — DONE
+- Backend: auto_favourites (migration 0082), GET/POST/DELETE /api/auto/favourites[/{vehicle_id}] (login required, idempotent, only published vehicles, race-safe).
+- Mobile (Expo): lib/auto.ts (types, labels, FCFA, EMI, compare/recent via AsyncStorage, favourites store, web-safe notify/share), components/auto/{AutoBits,AutoHome,AutoTools}.tsx, routes app/auto/{vehicles, vehicle/[slug], dealers, dealer/[slug], compare, finance, favourites}. ModuleHome renders AutoHome; lib/modules.ts auto → active.
+- Mobile web preview must be rebuilt with `cd /app/mobile && npm run export:web` (EXPO_WEB_BASE_URL=/api/app-preview).
+- Tests: test_auto_phase1.py, test_auto_phase1_extended.py, test_auto_phase2_favourites.py — 32 pass. Testing agent iteration 150 issues fixed (web price/km filter, input widths, web alerts/share, gallery counter, favourites list refresh, single favourites fetch, light-theme chip contrast).
+- Sell/Trade-in on the app currently route to the dealers directory (forms in Phase 4).

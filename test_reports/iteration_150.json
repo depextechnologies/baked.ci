@@ -1,0 +1,51 @@
+{
+  "summary": "bAUTO Phase 2 tested: the native Expo app's web preview (/api/app-preview, 390x844) and the customer favourites API. Backend: 14 of 14 pytest pass (new test_auto_phase2_favourites.py with 6 tests, plus test_auto_phase1.py with 8). Mobile: most flows work end to end. Working: AUTO tile opens module-home-auto with all sections; search ('occasion toyota' returns 2 used Toyotas); sort, condition, brand, model, category, fuel, transmission and body chips; reset; empty state; deep links with params; vehicle detail (Tesla shows 'Prix sur demande'), wa.me link with prefilled FR text incl. title + ref; dealers chips and profile; compare table with bold diffs, remove, clear, empty state, home badge; finance 298 621 FCFA plus error and disclaimer; OTP sign-in redirects back to /auto/favourites; heart toggles and the favourites list works; EN and light mode; mart/food/shop/send/immo homes still open. Bugs found: (1) the min price / max price / max km filters never apply on web; (2) that input row overflows the 390px screen; (3) Alert.alert does nothing in react-native-web, so the signed-out heart prompt and the 5th-compare alert never appear; (4) the gallery counter does not update on web; (5) Share throws an unhandled error on web; plus minor UX and performance items.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "GET /api/auto/favourites", "issue": "'ids' includes favourites whose vehicles are no longer published, while 'items' filters them out (_base()), so ids and items can disagree. add_favourite only checks that the vehicle exists, not that it is active. Not checked: whether a DB unique constraint stops two concurrent adds from creating duplicate rows."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "mobile/src/app/auto/vehicles.tsx min/max price + max km inputs", "issue": "Uses onEndEditing, which react-native-web does not support (confirmed: no handler in node_modules/react-native-web TextInput). Entering 10000000 in max price and pressing Enter or blurring still showed 12 vehicles, including 21.5M+ prices. The filter never applies in the web preview. Fix: use onSubmitEditing + onBlur (or a debounced controlled value).", "selector": "[data-testid=auto-f-max_price]", "priority": "HIGH"},
+      {"component": "vehicles.tsx styles.num", "issue": "The three numeric inputs each render 190px wide on web (web TextInput has an intrinsic size), so max_km sits at x=412 on a 390px viewport (off-screen) and max price is clipped. Add minWidth:0 / width:0 with flex:1.", "selector": "[data-testid=auto-f-max_km]", "priority": "MEDIUM"},
+      {"component": "AutoBits FavButton / VehicleCard compare / vehicle detail compare", "issue": "Alert.alert is a no-op in react-native-web. On the web preview, tapping the heart while signed out does nothing (no prompt, no redirect), and a 5th compare tap does nothing silently. The 4-item limit itself is enforced. Works on native. Use a cross-platform fallback (window.confirm/alert on Platform.OS==='web', a toast, or navigate to /login).", "selector": "[data-testid^=auto-card-fav-], [data-testid^=auto-card-compare-]", "priority": "MEDIUM"},
+      {"component": "vehicle/[slug].tsx Gallery", "issue": "The counter relies on onMomentumScrollEnd, which react-native-web never fires. After scrolling the pager to image 2 it still shows '1/2' on web. Use onScroll (scrollEventThrottle) or onViewableItemsChanged.", "selector": "[data-testid=auto-gallery]", "priority": "LOW"},
+      {"component": "vehicle/[slug].tsx Share pill", "issue": "Share.share rejects on web without navigator.share, causing an uncaught pageerror 'Share is not supported in this browser'. Add .catch and fall back to the clipboard.", "selector": "[data-testid=auto-share]", "priority": "LOW"}
+    ],
+    "integration_issues": [
+      {"flow": "Favourites list", "issue": "Un-hearting a card on /auto/favourites does not remove it until the screen is reloaded. FavouritesScreen uses a one-off useFetch and does not subscribe to favIds.", "affected_selectors": ["[data-testid=auto-favourites]"]},
+      {"flow": "useFavourites (lib/auto.ts)", "issue": "Each mounted FavButton fires its own GET /auto/favourites while favIds is null (10+ parallel GETs seen on a single vehicles list load). Dedupe with a shared in-flight promise. toggle() also swallows API errors with no rollback of the optimistic state."},
+      {"flow": "bAUTO home 'Tout voir' on the Featured rail", "issue": "Opens /auto/vehicles with no featured filter (all 12). Also 'Vendre' and 'Reprise' both just go to /auto/dealers (acceptable placeholder, but worth noting)."}
+    ],
+    "design_issues": [
+      {"screen": "/auto/vehicles light theme", "issues": ["Selected chips (Filters, Latest) are pink text on a very light pink background: low contrast.", "The Filters chip icon is hard-coded '#fff' when active, so it is invisible on the light-theme chip."]},
+      {"screen": "/auto/vehicle EN", "issues": ["Seller data fields such as accident_history ('Aucun accident déclaré') and colour ('Argent') stay in French in EN mode."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_auto_phase2_favourites.py", "/app/backend/tests/test_auto_phase1.py", "/app/test_reports/pytest/pytest_auto_phase2.xml"],
+  "action_items": [
+    "vehicles.tsx: replace onEndEditing with onSubmitEditing + onBlur for min_price/max_price/max_km so price/km filters work on web",
+    "vehicles.tsx styles.num: add minWidth:0 (or width:0) so the 3 inputs fit at 390px",
+    "Add a web fallback for Alert.alert in FavButton (signed-out prompt) and the compare-limit alert",
+    "Gallery counter: use onScroll instead of onMomentumScrollEnd",
+    "Share: catch the rejection and fall back to the clipboard on web",
+    "FavouritesScreen: derive the list from favIds or refetch after toggle; dedupe the initial GET in useFavourites",
+    "Light theme: active chip contrast and the Filters icon colour",
+    "Rebuild the mobile web export (npm run export:web) after the fixes"
+  ],
+  "critical_code_review_comments": [
+    "lib/auto.ts useFavourites: favIds is a module-level global with no in-flight guard (N requests); optimistic toggle without rollback on error",
+    "Backend /favourites GET returns ids for vehicles that items filters out",
+    "AutoScreen back with no history replaces to '/' (main home), not the bAUTO module home",
+    "Share URL hardcodes https://baked.ci/auto/vehicles/{slug}; better taken from config/env"
+  ],
+  "updated_files": ["/app/backend/tests/test_auto_phase2_favourites.py"],
+  "success_rate": {"backend": "100% (14/14)", "frontend": "~85% (core flows pass; price/km filter broken on web; web-only alert/gallery/share issues)"},
+  "test_credentials": "Customer phone OTP +225 0700000392 (UI) and 0700000393 (API tests); dev code is shown on the OTP screen / returned as dev_code from POST /api/auth/otp/request.",
+  "seed_data_creation": "Customer accounts +225700000392 and +225700000393 were created by OTP sign-in. All favourites added during testing were removed. No sample data was modified.",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Mobile preview: set localStorage baked_onboarding_done='true' and baked.intro_seen='1' via add_init_script, then deep-link /api/app-preview/auto/*. The bAUTO module home has no route: go to the root, click welcome-guest if shown, then home-card-auto. Language: localStorage baked_language='\"en\"'. Theme: baked_theme_mode='\"light\"'. Open WA links by stubbing window.open. tel: uses window.location. There are only 12 sample vehicles (page_size 20), so infinite scroll was only verified through API pagination. Retest: price/km filters, the input row layout and the web alerts after the fix and rebuild."
+}

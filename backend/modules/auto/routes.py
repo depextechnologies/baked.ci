@@ -5,6 +5,7 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import and_, func, or_, select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from core.db import get_session
@@ -270,17 +271,21 @@ async def dealer(slug: str, session: AsyncSession = Depends(get_session)):
 @router.get("/favourites")
 async def my_favourites(c: Customer = Depends(get_current_customer), session: AsyncSession = Depends(get_session)):
     ids = select(AutoFavourite.vehicle_id).where(AutoFavourite.customer_id == c.id)
-    return {"items": await _cards(session, _base().where(AutoVehicle.id.in_(ids)).order_by(AutoVehicle.published_at.desc())),
-            "ids": list((await session.execute(ids)).scalars())}
+    items = await _cards(session, _base().where(AutoVehicle.id.in_(ids)).order_by(AutoVehicle.published_at.desc()))
+    return {"items": items, "ids": [v["id"] for v in items]}
 
 
 @router.post("/favourites/{vehicle_id}")
 async def add_favourite(vehicle_id: str, c: Customer = Depends(get_current_customer), session: AsyncSession = Depends(get_session)):
-    if not await session.get(AutoVehicle, vehicle_id):
+    v = await session.get(AutoVehicle, vehicle_id)
+    if not v or v.status not in AUTO_PUBLIC_STATUSES:
         raise HTTPException(404, "Vehicle not found")
     if not (await session.execute(select(AutoFavourite.id).where(AutoFavourite.customer_id == c.id, AutoFavourite.vehicle_id == vehicle_id))).first():
         session.add(AutoFavourite(customer_id=c.id, vehicle_id=vehicle_id))
-        await session.commit()
+        try:
+            await session.commit()
+        except IntegrityError:  # concurrent duplicate add; the unique constraint already holds the row
+            await session.rollback()
     return {"ok": True}
 
 
