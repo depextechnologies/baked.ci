@@ -68,6 +68,7 @@ export function AutoDealer() {
       <div className="relative overflow-hidden rounded-2xl bg-neutral-900 text-white">
         {p.cover ? <img src={img(p.cover, 1600)} alt="" className="absolute inset-0 h-full w-full object-cover opacity-40" /> : null}
         <div className="relative p-6 sm:p-10">
+          {p.logo ? <img src={img(p.logo)} alt="" className="mb-4 h-16 w-16 rounded-2xl bg-white object-cover" data-testid="auto-dealer-logo" /> : null}
           <div className="flex items-center gap-2 text-3xl font-extrabold" data-testid="auto-dealer-name">{p.display_name}{p.is_verified ? <BadgeCheck size={24} style={{ color: AUTO }} /> : null}</div>
           <div className="mt-1 text-sm text-white/75">{label(fr, "kind", p.kind)}{p.is_verified ? ` · ${t("Vérifié par BAKED", "Verified by BAKED")}` : ""}</div>
           <div className="mt-5 flex flex-wrap gap-2">
@@ -89,6 +90,7 @@ export function AutoDealer() {
           {p.email ? <div className="flex gap-2 break-all"><Mail size={16} className="shrink-0" />{p.email}</div> : null}
           {p.website ? <a href={p.website} target="_blank" rel="noreferrer" className="flex gap-2"><Globe size={16} />{p.website}</a> : null}
           {p.brands.length ? <div><div className="mb-1 text-xs font-medium text-muted-foreground">{t("Marques", "Brands")}</div><div className="flex flex-wrap gap-1.5">{p.brands.map((b) => <span key={b} className="rounded-full bg-muted px-2.5 py-1 text-xs capitalize">{b.replace(/-/g, " ")}</span>)}</div></div> : null}
+          {p.categories.length ? <div data-testid="auto-dealer-categories"><div className="mb-1 text-xs font-medium text-muted-foreground">{t("Catégories", "Categories")}</div><div className="flex flex-wrap gap-1.5">{p.categories.map((c) => <span key={c} className="rounded-full bg-muted px-2.5 py-1 text-xs capitalize">{c.replace(/-/g, " ")}</span>)}</div></div> : null}
           {p.service_areas.length ? <div><div className="mb-1 text-xs font-medium text-muted-foreground">{t("Zones desservies", "Service areas")}</div><div className="flex flex-wrap gap-1.5">{p.service_areas.map((a) => <span key={a} className="rounded-full bg-muted px-2.5 py-1 text-xs capitalize">{a.replace(/-/g, " ")}</span>)}</div></div> : null}
         </aside>
       </div>

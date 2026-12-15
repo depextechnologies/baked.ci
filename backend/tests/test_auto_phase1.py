@@ -59,7 +59,7 @@ def test_compare_max_four():
 def test_dealers_directory():
     rows = requests.get(f"{API}/auto/dealers", params={"kind": "broker"}, timeout=30).json()
     assert rows and all(r["kind"] == "broker" for r in rows)
-    d = requests.get(f"{API}/auto/dealers/{rows[0]['slug']}", timeout=30).json()
+    d = requests.get(f"{API}/auto/dealers/{next(r for r in rows if r['active_listings'])['slug']}", timeout=30).json()
     assert d["vehicles"] and "partner_id" not in d
 
 

@@ -27,7 +27,7 @@ export function Btn({ children, busy, variant = "primary", className = "", ...re
 
 export function Chip({ active, children, ...rest }) {
   return (
-    <button type="button" {...rest} className={`rounded-full px-4 h-9 text-sm border transition-colors ${active ? "text-white border-transparent" : "border-white/12 text-white/70 hover:bg-white/[0.06]"}`} style={active ? { background: RED } : undefined}>
+    <button type="button" {...rest} className={`shrink-0 whitespace-nowrap rounded-full px-4 h-9 text-sm border transition-colors ${active ? "text-white border-transparent" : "border-white/12 text-white/70 hover:bg-white/[0.06]"}`} style={active ? { background: RED } : undefined}>
       {children}
     </button>
   );

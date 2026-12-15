@@ -81,7 +81,7 @@ function validate(form, docs) {
   if (form.whatsapp.trim() && digits(form.whatsapp).length < 8) return t("WhatsApp : numéro invalide", "WhatsApp: invalid number");
   if (form.password.length < 8) return t("Mot de passe : au moins 8 caractères", "Password: at least 8 characters");
   const missing = REQUIRED_DOCS[form.kind].filter((k) => !docs[k]);
-  if (missing.length) return `${t("Documents manquants", "Missing documents")} : ${missing.map(docLabel).join(", ")}`;
+  if (missing.length) return `${t("Documents manquants :", "Missing documents:")} ${missing.map(docLabel).join(", ")}`;
   return null;
 }
 
@@ -162,7 +162,7 @@ export function RegisterPage() {
           <p className="text-xs text-white/50">{t("PDF ou photo, 10 Mo max. ", "PDF or photo, 10 MB max. ")}
             <Link to={`${BASE}/agreement`} target="_blank" className="inline-flex items-center gap-1 font-semibold" style={{ color: RED }} data-testid="auto-reg-agreement-link"><FileText size={12} />{t("Télécharger le contrat partenaire à signer", "Download the partner agreement to sign")}</Link>
           </p>
-          {REQUIRED_DOCS[form.kind].map((k) => <DocSlot key={`${form.kind}-${k}`} type={k} value={docs[k]} onChange={(v) => setDocs({ ...docs, [k]: v })} />)}
+          {REQUIRED_DOCS[form.kind].map((k) => <DocSlot key={`${form.kind}-${k}`} type={k} value={docs[k]} onChange={(v) => { setDocs({ ...docs, [k]: v }); setErr(""); }} />)}
         </div>
         <label className="flex items-start gap-3 text-sm text-white/70"><input type="checkbox" required checked={form.accept_terms} onChange={set("accept_terms")} className="mt-1 accent-[#FF4C52]" data-testid="auto-reg-terms" />{t("J'atteste que les véhicules publiés sont réels, disponibles et que je suis autorisé à les vendre.", "I confirm the vehicles I publish are real, available and that I am authorised to sell them.")}</label>
         {err ? <p className="text-sm text-red-300" data-testid="auto-register-error">{err}</p> : null}

@@ -73,14 +73,15 @@ export default function ApplicationPage() {
 
   const [Icon, color, title, sub] = STATUS[app.status] || STATUS.submitted;
   const editable = ["submitted", "under_review", "additional_info_required"].includes(app.status);
-  const have = new Set(app.documents.map((d) => d.type));
-  const todo = [...new Set([...app.requested_docs, ...app.missing_required])];
+  const asking = app.status === "additional_info_required";
+  const todo = asking ? [...new Set([...app.requested_docs, ...app.missing_required])] : app.missing_required;
+  const done = (k) => !app.outstanding.includes(k);
   const remove = async (id) => { try { setApp((await applicantApi.delete(`/auto/partner/application/documents/${id}`)).data); } catch (e) { setErr(errMsg(e)); } };
   const resubmit = async () => {
     setBusy(true); setErr("");
     try { setApp((await applicantApi.post("/auto/partner/application/resubmit", {})).data); } catch (e) {
       const miss = e?.response?.data?.detail?.missing;
-      setErr(miss?.length ? `${t("Documents manquants", "Missing documents")} : ${miss.map(docLabel).join(", ")}` : errMsg(e));
+      setErr(miss?.length ? `${t("Documents manquants :", "Missing documents:")} ${miss.map(docLabel).join(", ")}` : errMsg(e));
     } finally { setBusy(false); }
   };
   const logout = () => { applicantSession.clear(); nav(`${BASE}/login`, { replace: true }); };
@@ -103,12 +104,12 @@ export default function ApplicationPage() {
         <div className="mt-8" data-testid="auto-applicant-requested">
           <div className="text-xs font-semibold uppercase tracking-widest text-white/50">{t("Documents à fournir", "Documents to provide")}</div>
           <ul className="mt-3 space-y-2">{todo.map((k) => (
-            <li key={k} className="flex items-center gap-2 text-sm" data-testid={`auto-applicant-todo-${k}`}>{have.has(k) ? <CheckCircle2 size={16} className="text-emerald-300" /> : <AlertTriangle size={16} className="text-orange-300" />}{docLabel(k)}</li>))}</ul>
+            <li key={k} className="flex items-center gap-2 text-sm" data-testid={`auto-applicant-todo-${k}`}>{done(k) ? <CheckCircle2 size={16} className="text-emerald-300" /> : <AlertTriangle size={16} className="text-orange-300" />}{docLabel(k)}</li>))}</ul>
         </div>) : null}
       <div className="mt-8">
         <div className="text-xs font-semibold uppercase tracking-widest text-white/50">{t("Mes documents", "My documents")}</div>
         <DocList app={app} onRemove={remove} />
-        {editable ? <div className="mt-4"><UploadRow requested={app.requested_docs.filter((k) => !have.has(k))} onUploaded={(v) => { setErr(""); setApp(v); }} onError={setErr} /></div> : null}
+        {editable ? <div className="mt-4"><UploadRow requested={app.outstanding} onUploaded={(v) => { setErr(""); setApp(v); }} onError={setErr} /></div> : null}
       </div>
       {err ? <p className="mt-6 text-sm text-red-300" data-testid="auto-applicant-error">{err}</p> : null}
       {app.status === "additional_info_required" ? <Btn busy={busy} onClick={resubmit} className="mt-8 w-full" data-testid="auto-applicant-resubmit">{t("Renvoyer mon dossier à BAKED", "Send my file back to BAKED")}</Btn> : null}

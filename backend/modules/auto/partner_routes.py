@@ -279,7 +279,8 @@ async def list_vehicles(status: Optional[str] = None, pt: Partner = Depends(get_
     if status:
         stmt = stmt.where(AutoVehicle.status == status)
     rows = (await session.execute(stmt.order_by(AutoVehicle.updated_at.desc()))).all()
-    items = [{**vehicle_card(*r), "has_pending_changes": r[0].pending_changes is not None, "rejection_reason": r[0].rejection_reason,
+    items = [{**vehicle_card(*r), "has_pending_changes": r[0].pending_changes is not None,
+              "rejection_reason": r[0].rejection_reason if r[0].status in ("rejected", "suspended") else None,
               "view_count": r[0].view_count, "updated_at": r[0].updated_at.isoformat() if r[0].updated_at else None} for r in rows]
     return {"items": items, "total": len(items)}
 
@@ -335,6 +336,8 @@ async def update_vehicle(vid: str, body: VehicleIn, pt: Partner = Depends(get_au
         else:
             setattr(v, k, val)
     v.pending_changes = changes or None
+    if changes:
+        v.rejection_reason = None
     await session.commit()
     return await private_detail(session, v)
 

@@ -36,10 +36,20 @@ def missing_required(kind: str, docs: list) -> list:
     return [t for t in REQUIRED_DOCS.get(kind, ()) if t not in have]
 
 
+def outstanding(x: dict) -> list:
+    """Requested types need a document uploaded after the request; required types need any document."""
+    docs = x.get("documents") or []
+    since = x.get("requested_at") or ""
+    fresh = {d["type"] for d in docs if d["uploaded_at"] > since}
+    requested = x.get("requested_docs") or []
+    return [t for t in requested if t not in fresh] + [t for t in missing_required(x.get("kind") or "dealer", docs) if t not in requested]
+
+
 def docs_out(a: PartnerApplication) -> dict:
     x = a.extra or {}
     docs = [{k: d[k] for k in ("id", "type", "name", "content_type", "size", "uploaded_at")} for d in x.get("documents") or []]
-    return {"documents": docs, "requested_docs": x.get("requested_docs") or [], "missing_required": missing_required(x.get("kind") or "dealer", docs)}
+    return {"documents": docs, "requested_docs": x.get("requested_docs") or [], "missing_required": missing_required(x.get("kind") or "dealer", docs),
+            "outstanding": outstanding(x) if a.status == "additional_info_required" else missing_required(x.get("kind") or "dealer", docs)}
 
 
 async def _reference(session: AsyncSession) -> str:
@@ -102,6 +112,8 @@ async def apply(body: ApplyIn, request: Request, session: AsyncSession = Depends
             PartnerApplication.module == "auto", func.lower(PartnerApplication.primary_contact_email) == email,
             PartnerApplication.status.in_(OPEN_STATUSES)))).first():
         raise HTTPException(409, {"code": "application_pending", "message": "An application for this email is already under review. Sign in to follow it."})
+    if len({d["key"] for d in docs}) != len(docs) or len({d["type"] for d in docs}) != len(docs):
+        raise HTTPException(422, {"code": "duplicate_doc", "message": "Attach a separate file for each document"})
     missing = missing_required(body.kind, docs)
     if missing:
         raise HTTPException(422, {"code": "docs_missing", "missing": missing, "message": "Please attach the required documents"})
@@ -220,9 +232,7 @@ async def resubmit(body: ResubmitIn, a: PartnerApplication = Depends(get_applica
     if a.status != "additional_info_required":
         raise HTTPException(409, {"code": "not_requested", "message": "BAKED has not requested anything for this application"})
     x = dict(a.extra or {})
-    have = {d["type"] for d in x.get("documents") or []}
-    requested = x.get("requested_docs") or []
-    still = [t for t in requested if t not in have] + [t for t in missing_required(x.get("kind") or "dealer", x.get("documents") or []) if t not in requested]
+    still = outstanding(x)
     if still:
         raise HTTPException(422, {"code": "docs_missing", "missing": still, "message": "Please attach every requested document"})
     if body.note:

@@ -50,7 +50,8 @@ function Actions({ v, act, busy }) {
 
 function Banner({ v }) {
   if (v.pending_changes) return <div className="flex gap-2 rounded-2xl border border-amber-400/30 bg-amber-500/10 p-4 text-sm text-amber-100" data-testid="auto-ed-pending-banner"><AlertTriangle size={18} className="shrink-0" />{t("Vos dernières modifications sont en cours de vérification par BAKED. L'annonce en ligne garde les anciennes informations jusqu'à validation.", "Your latest edits are being reviewed by BAKED. The live listing keeps the previous details until approved.")}</div>;
-  if (["rejected", "suspended"].includes(v.status) && v.rejection_reason) return <div className="rounded-2xl border border-red-400/30 bg-red-500/10 p-4 text-sm text-red-100" data-testid="auto-ed-rejection"><b>{t("Motif BAKED", "BAKED's reason")} :</b> {v.rejection_reason}</div>;
+  if (["rejected", "suspended"].includes(v.status) && v.rejection_reason) return <div className="rounded-2xl border border-red-400/30 bg-red-500/10 p-4 text-sm text-red-100" data-testid="auto-ed-rejection"><b>{t("Motif BAKED :", "BAKED's reason:")}</b> {v.rejection_reason}</div>;
+  if (["active", "reserved", "unpublished"].includes(v.status) && v.rejection_reason) return <div className="rounded-2xl border border-red-400/30 bg-red-500/10 p-4 text-sm text-red-100" data-testid="auto-ed-edits-refused"><b>{t("BAKED a refusé vos dernières modifications :", "BAKED declined your latest edits:")}</b> {v.rejection_reason}</div>;
   if (v.status === "pending_review") return <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-sm text-white/70" data-testid="auto-ed-review-banner">{t("BAKED vérifie cette annonce. Elle sera visible dès son approbation.", "BAKED is reviewing this listing. It goes live once approved.")}</div>;
   return null;
 }

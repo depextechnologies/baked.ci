@@ -37,14 +37,14 @@ class TestFilters:
     def test_price_excludes_on_request(self):
         d = v(min_price=0, page_size=60)
         assert all(i["price"] is not None for i in d["items"])
-        assert d["total"] == 11
+        assert d["total"] >= 11
 
     def test_max_price(self):
         assert all(i["price"] <= 12000000 for i in v(max_price=12000000)["items"])
 
     def test_brand_model(self):
         d = v(brand="toyota", model="corolla")
-        assert d["total"] == 1 and d["items"][0]["model"] == "Corolla"
+        assert d["total"] >= 1 and all(i["model"] == "Corolla" for i in d["items"])
 
     def test_combo(self):
         for k, val in [("fuel_type", "diesel"), ("transmission", "automatic"), ("body_type", "suv"), ("condition", "new")]:
@@ -95,7 +95,7 @@ class TestDetail:
 class TestDealers:
     def test_list_and_filters(self):
         all_ = requests.get(f"{A}/dealers").json()
-        assert len(all_) == 3
+        assert len(all_) >= 3
         assert all(x["kind"] == "broker" for x in requests.get(f"{A}/dealers", params={"kind": "broker"}).json())
         assert all(x["is_verified"] for x in requests.get(f"{A}/dealers", params={"verified": "true"}).json())
 

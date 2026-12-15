@@ -227,7 +227,7 @@ async def decide_application(app_id: str, decision: str, body: DecisionIn, admin
         a.status, a.rejection_reason, a.reviewed_at = "rejected", body.reason.strip(), now()
     else:
         a.status, a.additional_info_message = "additional_info_required", body.reason.strip()
-        a.extra = {**(a.extra or {}), "requested_docs": list(dict.fromkeys(body.documents))}
+        a.extra = {**(a.extra or {}), "requested_docs": list(dict.fromkeys(body.documents)), "requested_at": now().isoformat()}
     a.reviewed_by_admin_id = admin.id
     await _audit(session, admin, f"auto.application.{decision}", a.id)
     await session.commit()
@@ -246,7 +246,8 @@ async def admin_vehicles(status: Optional[str] = None, q: Optional[str] = None, 
     if q:
         stmt = stmt.where(or_(AutoVehicle.reference.ilike(f"%{q}%"), AutoBrand.name.ilike(f"%{q}%"), AutoModel.name.ilike(f"%{q}%")))
     rows = (await session.execute(stmt.order_by(AutoVehicle.updated_at.desc()).limit(200))).all()
-    return [{**vehicle_card(*r), "has_pending_changes": r[0].pending_changes is not None, "rejection_reason": r[0].rejection_reason} for r in rows]
+    return [{**vehicle_card(*r), "has_pending_changes": r[0].pending_changes is not None,
+             "rejection_reason": r[0].rejection_reason if r[0].status in ("rejected", "suspended") else None} for r in rows]
 
 
 async def _veh(session: AsyncSession, vid: str) -> AutoVehicle:
@@ -274,9 +275,9 @@ async def approve_vehicle(vid: str, admin: AdminUser = Depends(get_current_admin
 
 
 @router.post("/vehicles/{vid}/{decision}")
-async def decide_vehicle(vid: str, decision: str, body: DecisionIn, admin: AdminUser = Depends(get_current_admin), session: AsyncSession = Depends(get_session)):
+async def decide_vehicle(vid: str, decision: str, body: Optional[DecisionIn] = None, admin: AdminUser = Depends(get_current_admin), session: AsyncSession = Depends(get_session)):
     v = await _veh(session, vid)
-    reason = (body.reason or "").strip()
+    reason = ((body.reason if body else None) or "").strip()
     if decision == "approve-changes":
         if not v.pending_changes:
             raise HTTPException(409, "No pending changes")
@@ -289,7 +290,7 @@ async def decide_vehicle(vid: str, decision: str, body: DecisionIn, admin: Admin
         if decision == "reject":
             if v.status not in ("pending_review", "active", "reserved"):
                 raise HTTPException(409, f"Cannot reject a {v.status} listing")
-            v.status = "rejected"
+            v.status, v.pending_changes = "rejected", None
         elif decision == "reject-changes":
             if not v.pending_changes:
                 raise HTTPException(409, "No pending changes")
