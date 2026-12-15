@@ -77,7 +77,7 @@ class PartnerApplication(Base, TimestampMixin):
         ),
         CheckConstraint(
             "business_type IN ('dark_store','supermarket','convenience_store',"
-            "'grocery','pharmacy','specialty','warehouse','fulfillment_center','real_estate_agency','real_estate_broker')",
+            "'grocery','pharmacy','specialty','warehouse','fulfillment_center','real_estate_agency','real_estate_broker','car_dealership','car_broker')",
             name="ck_partner_applications_business_type",
         ),
         CheckConstraint(

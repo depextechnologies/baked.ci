@@ -15,7 +15,7 @@ export const MODULES = [
   // Note: internal code stays `express` to avoid schema/API churn; user-facing brand is SEND (bSEND).
   { code: "express", label: "SEND", tagline: "Courier & Delivery", color: "#FCC44C", icon: Truck, status: "active", route: "/send" },
   { code: "immo", label: "IMMO", tagline: "Real Estate & Property", color: "#A659FF", icon: Home, status: "active", route: "/immo" },
-  { code: "auto", label: "AUTO", tagline: "Vehicles & Services", color: "#FF4C52", icon: Car, status: "coming_soon", route: "/auto" },
+  { code: "auto", label: "AUTO", tagline: "Vehicles & Services", color: "#FF4C52", icon: Car, status: "active", route: "/auto" },
 ];
 
 // Display name: b + label (bMART, bFOOD, bSHOP, bSEND, bIMMO, bAUTO).
