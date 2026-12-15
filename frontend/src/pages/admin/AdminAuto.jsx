@@ -5,9 +5,10 @@ import { toast } from "sonner";
 
 import { adminApi } from "../../contexts/AdminContext";
 import AdminAutoVehicle from "./AdminAutoVehicle";
+import AdminAutoLeads from "./AdminAutoLeads";
 
 export const RED = "#FF4C52";
-const TABS = [["", "Dashboard"], ["applications", "Dealer applications"], ["approvals", "Pending vehicles"], ["changes", "Pending edits"], ["vehicles", "All vehicles"], ["partners", "Dealers & brokers"]];
+const TABS = [["", "Dashboard"], ["applications", "Dealer applications"], ["approvals", "Pending vehicles"], ["changes", "Pending edits"], ["owner-leads", "Owner requests"], ["vehicles", "All vehicles"], ["partners", "Dealers & brokers"]];
 const DOC_NAMES = { id_document: "ID card / passport", rccm: "RCCM / business registration", tax_id: "Tax ID (DFE / NCC)", address_proof: "Proof of address", licence: "Professional licence", partner_agreement: "Signed BAKED partner agreement", other: "Other document" };
 export const fmt = (v) => (v.price_type === "on_request" || v.price == null ? "Price on request" : `${Number(v.price).toLocaleString("fr-FR")} FCFA`);
 export const abs = (u) => (u?.startsWith("/") ? `${process.env.REACT_APP_BACKEND_URL}${u}` : u);
@@ -35,11 +36,12 @@ function Dashboard() {
   if (!d) return <Loader2 className="animate-spin" />;
   const s = d.vehicles_by_status;
   return (
-    <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+    <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-5">
       <Stat label="Live vehicles" value={(s.active || 0) + (s.reserved || 0)} testid="auto-stat-live" />
       <Stat label="Pending approval" value={s.pending_review} testid="auto-stat-pending" />
       <Stat label="Pending edits" value={d.pending_changes} testid="auto-stat-changes" />
       <Stat label="New applications" value={d.pending_applications} testid="auto-stat-applications" />
+      <Stat label="Owner requests to assign" value={d.new_owner_leads} testid="auto-stat-owner-leads" />
       <Stat label="Sold" value={s.sold} testid="auto-stat-sold" />
       <Stat label="Dealerships" value={d.dealers} testid="auto-stat-dealers" />
       <Stat label="Brokers" value={d.brokers} testid="auto-stat-brokers" />
@@ -186,6 +188,7 @@ export default function AdminAuto() {
         <Route path="vehicles" element={<Vehicles />} />
         <Route path="vehicles/:vid" element={<AdminAutoVehicle />} />
         <Route path="partners" element={<Partners />} />
+        <Route path="owner-leads" element={<AdminAutoLeads />} />
         <Route path="*" element={<Navigate to="/admin/auto" replace />} />
       </Routes>
     </div>

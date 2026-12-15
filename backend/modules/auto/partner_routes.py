@@ -16,7 +16,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from core.db import get_session
-from core.models import AutoBrand, AutoCategory, AutoFeature, AutoModel, AutoPartnerProfile, AutoVehicle, ImmoLocation, Partner
+from core.models import AutoBrand, AutoCategory, AutoFeature, AutoModel, AutoOwnerLead, AutoPartnerProfile, AutoVehicle, ImmoLocation, Partner
 from core.providers import object_storage as storage
 from core.utils.rate_limit import check_rate_limit
 from modules.immo.common import slugify
@@ -124,7 +124,9 @@ async def dashboard(pt: Partner = Depends(get_auto_partner), session: AsyncSessi
     pending = (await session.execute(select(func.count()).select_from(AutoVehicle).where(
         AutoVehicle.partner_id == pt.id, AutoVehicle.pending_changes.is_not(None)))).scalar_one()
     prof = await _profile(session, pt)
-    return {"by_status": by_status, "views": int(views), "pending_changes": pending, "profile_views": prof.view_count}
+    leads = (await session.execute(select(func.count()).select_from(AutoOwnerLead).where(
+        AutoOwnerLead.assigned_partner_id == pt.id, AutoOwnerLead.status == "assigned"))).scalar_one()
+    return {"by_status": by_status, "views": int(views), "pending_changes": pending, "profile_views": prof.view_count, "new_owner_leads": leads}
 
 
 # ── Photos ───────────────────────────────────────────────────────────────────

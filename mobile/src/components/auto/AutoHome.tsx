@@ -41,12 +41,12 @@ function Rail({ items, testID }: { items: AutoCard[]; testID: string }) {
 function Actions() {
   const { lang } = useApp();
   const go = (p: string) => router.push(p as any);
-  const small = [[Store, tr(lang, 'Pros', 'Dealers'), '/auto/dealers', 'dealers'], [Repeat, tr(lang, 'Reprise', 'Trade-in'), '/auto/dealers', 'tradein'],
+  const small = [[Store, tr(lang, 'Pros', 'Dealers'), '/auto/dealers', 'dealers'], [Repeat, tr(lang, 'Reprise', 'Trade-in'), '/auto/sell?kind=trade_in', 'tradein'],
     [Calculator, tr(lang, 'Mensualités', 'Payments'), '/auto/finance', 'finance'], [Heart, tr(lang, 'Favoris', 'Saved'), '/auto/favourites', 'favs']] as const;
   return (
     <View style={{ paddingHorizontal: 16, gap: 10 }}>
       <View style={{ flexDirection: 'row', gap: 10 }}>
-        {[[Car, tr(lang, 'Acheter', 'Buy a vehicle'), '/auto/vehicles', 'buy'], [Handshake, tr(lang, 'Vendre', 'Sell my vehicle'), '/auto/dealers', 'sell']].map(([I, l, p, id]: any) => (
+        {[[Car, tr(lang, 'Acheter', 'Buy a vehicle'), '/auto/vehicles', 'buy'], [Handshake, tr(lang, 'Vendre', 'Sell my vehicle'), '/auto/sell', 'sell']].map(([I, l, p, id]: any) => (
           <Touchable key={id} onPress={() => go(p)} testID={`auto-action-${id}`} style={styles.big} scale={0.97}>
             <View style={styles.bigIcon}><I size={20} color="#fff" /></View><AppText weight="bold" size={15}>{l}</AppText>
           </Touchable>))}

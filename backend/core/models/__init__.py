@@ -100,7 +100,7 @@ from core.models.immo import (  # noqa: E402
     ImmoCategory, ImmoAmenity, ImmoLocation, ImmoPartnerProfile, ImmoProperty, ImmoPropertyRevision, ImmoEnquiry, ImmoOwnerLead, ImmoAgencyReview, ImmoContactEvent,
 )
 from core.models.auto import (  # noqa: E402
-    AutoCategory, AutoBrand, AutoModel, AutoFeature, AutoBanner, AutoPartnerProfile, AutoVehicle, AutoFavourite,
+    AutoCategory, AutoBrand, AutoModel, AutoFeature, AutoBanner, AutoPartnerProfile, AutoVehicle, AutoFavourite, AutoOwnerLead,
 )
 from core.models.shop import (
     SHOP_PRODUCT_STATUSES, SHOP_VARIANT_CONDITIONS, SHOP_ORDER_STATUSES,

@@ -76,7 +76,11 @@ export function AutoDealer() {
           <div className="mt-5 flex flex-wrap gap-2">
             {wa ? <a href={wa} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-full bg-[#25D366] px-5 py-2.5 text-sm font-semibold" data-testid="auto-dealer-whatsapp"><MessageCircle size={16} />WhatsApp</a> : null}
             {p.phone ? <a href={`tel:${p.phone}`} className="inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold" style={{ background: AUTO }} data-testid="auto-dealer-call"><Phone size={16} />{t("Appeler", "Call")}</a> : null}
-            <Link to={`/auto/sell?partner=${p.slug}`} className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-black" data-testid="auto-dealer-sell">{t("Vendre mon véhicule via ce partenaire", "Sell my vehicle through this partner")}</Link>
+            {p.accepts_requests ? <>
+              <Link to={`/auto/sell?partner=${p.slug}`} className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-black" data-testid="auto-dealer-sell">{t("Vendre mon véhicule via ce partenaire", "Sell my vehicle through this partner")}</Link>
+              <Link to={`/auto/trade-in?partner=${p.slug}`} className="inline-flex items-center gap-2 rounded-full border border-white/40 px-5 py-2.5 text-sm font-semibold" data-testid="auto-dealer-tradein">{t("Reprise", "Trade-in")}</Link>
+              <Link to={`/auto/sell?partner=${p.slug}&contact=callback`} className="inline-flex items-center gap-2 rounded-full border border-white/40 px-5 py-2.5 text-sm font-semibold" data-testid="auto-dealer-callback">{t("Être rappelé", "Request a callback")}</Link>
+            </> : <Link to="/auto/sell?start=1" className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-black" data-testid="auto-dealer-sell-baked">{t("Vendre via BAKED", "Sell through BAKED")}</Link>}
           </div>
         </div>
       </div>

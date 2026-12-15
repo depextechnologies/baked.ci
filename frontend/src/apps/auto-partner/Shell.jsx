@@ -1,13 +1,13 @@
 import React from "react";
 import { Link, NavLink } from "react-router-dom";
-import { BadgeCheck, ExternalLink, LayoutGrid, LogOut, Plus, UserRound } from "lucide-react";
+import { BadgeCheck, ExternalLink, Handshake, LayoutGrid, LogOut, Plus, UserRound } from "lucide-react";
 
 import { BASE, LOGO, RED, t } from "./api";
 import { useAutoPartner } from "./AutoPartnerApp";
 
 export function Shell({ children }) {
   const { me, logout, toggleLang } = useAutoPartner();
-  const links = [[BASE, LayoutGrid, t("Mes véhicules", "My vehicles"), "nav-vehicles"], [`${BASE}/vehicles/new`, Plus, t("Ajouter un véhicule", "Add a vehicle"), "nav-new"], [`${BASE}/profile`, UserRound, t("Profil", "Profile"), "nav-profile"]];
+  const links = [[BASE, LayoutGrid, t("Mes véhicules", "My vehicles"), "nav-vehicles"], [`${BASE}/vehicles/new`, Plus, t("Ajouter un véhicule", "Add a vehicle"), "nav-new"], [`${BASE}/owner-leads`, Handshake, t("Propriétaires", "Owners"), "nav-owner-leads"], [`${BASE}/profile`, UserRound, t("Profil", "Profile"), "nav-profile"]];
   return (
     <div className="min-h-screen">
       <header className="sticky top-0 z-30 border-b border-white/[0.06] bg-[#0D0A0B]/80 backdrop-blur-xl">

@@ -83,6 +83,7 @@ export default function AutoVehicleScreen() {
             <View style={styles.avatar}><AppText weight="bold" color="#fff">{p.display_name[0]}</AppText></View>
             <View style={{ flex: 1 }}><View style={styles.row}><AppText weight="semibold" numberOfLines={1}>{p.display_name}</AppText>{p.is_verified ? <BadgeCheck size={15} color={AUTO_COLOR} /> : null}</View>
               <AppText size={12} color={colors.textMuted}>{lbl(lang, 'kind', p.kind)} · {p.address_text}</AppText></View></Touchable> : null}
+          <Button label={tr(lang, 'Échanger ma voiture contre celle-ci', 'Trade in my car for this one')} variant="secondary" onPress={() => router.push(`/auto/sell?kind=trade_in&vehicle=${v.slug}${p && !v.is_sample ? `&partner=${p.slug}` : ''}` as any)} testID="auto-tradein-link" />
           <View style={styles.note}><Info size={15} color={colors.textMuted} /><AppText size={12} color={colors.textMuted} style={{ flex: 1 }}>{tr(lang, "Vente conclue directement avec le vendeur. Ne versez jamais d'acompte avant d'avoir vu le véhicule.", 'The sale is completed with the seller. Never pay a deposit before seeing the vehicle.')}</AppText></View>
           {v.similar?.length ? <View style={{ gap: 10 }}><AppText weight="bold" size={17}>{tr(lang, 'Similaires', 'Similar vehicles')}</AppText>{v.similar.slice(0, 3).map((s) => <VehicleCard key={s.id} v={s} />)}</View> : null}
         </View>

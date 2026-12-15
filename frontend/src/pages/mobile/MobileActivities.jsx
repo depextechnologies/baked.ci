@@ -9,6 +9,7 @@ import { Button } from "../../components/ui/button";
 import { ArrowLeft, Search, Truck, ShoppingBag, Home as HomeIcon, Car, ShieldCheck, ChevronRight, Sparkles, Package, Utensils, ShoppingCart } from "lucide-react";
 import { GuestSignInPrompt } from "../../components/auth/GuestSignInPrompt";
 import { getModule } from "../../lib/modules";
+import MyVehicleRequests from "../../apps/autobaked/MyVehicleRequests";
 
 const TABS_META = [
   { code: "deliveries", icon: Truck },
@@ -241,7 +242,7 @@ export const MobileActivities = () => {
 
       {/* Property empty state */}
       {tab === "property" && <EmptyModule module="IMMO" icon={HomeIcon} tabs={["Saved Properties", "Viewing Requests", "Agent Contacts", "Submitted Offers"]} desc="Save properties, schedule visits, connect with agents and submit offers — all from your profile." />}
-      {tab === "vehicle" && <EmptyModule module="AUTO" icon={Car} tabs={["Saved Vehicles", "Dealer Contacts", "Test Drive Requests", "Purchase Requests"]} desc="Save vehicles, request test drives, connect with dealers and manage purchase requests." />}
+      {tab === "vehicle" && <MyVehicleRequests />}
     </div>
   );
 };

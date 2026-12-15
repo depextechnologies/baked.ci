@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { BadgeCheck, Clock, MapPin, MessageCircle, Phone } from 'lucide-react-native';
 import React from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
@@ -36,6 +36,11 @@ export default function AutoDealer() {
           {p.phone ? <View style={{ flex: 1 }}><Button label={tr(lang, 'Appeler', 'Call')} variant="secondary" icon={<Phone size={16} color={colors.text} />} onPress={() => Linking.openURL(`tel:${p.phone}`)} testID="auto-dealer-call" /></View> : null}
           {p.whatsapp ? <View style={{ flex: 1 }}><Button label="WhatsApp" color="#25D366" textColor="#fff" icon={<MessageCircle size={16} color="#fff" />} onPress={() => Linking.openURL(`https://wa.me/${p.whatsapp!.replace(/\D/g, '')}?text=${encodeURIComponent(tr(lang, 'Bonjour, je vous contacte depuis bAUTO.', "Hello, I'm contacting you from bAUTO."))}`)} testID="auto-dealer-whatsapp" /></View> : null}
         </View>
+        {(p as any).accepts_requests ? <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+          <Button label={tr(lang, 'Vendre via ce pro', 'Sell via this pro')} color={AUTO_COLOR} textColor="#fff" onPress={() => router.push(`/auto/sell?partner=${p.slug}` as any)} testID="auto-dealer-sell" />
+          <Button label={tr(lang, 'Reprise', 'Trade-in')} variant="secondary" onPress={() => router.push(`/auto/sell?kind=trade_in&partner=${p.slug}` as any)} testID="auto-dealer-tradein" />
+          <Button label={tr(lang, 'Être rappelé', 'Callback')} variant="secondary" onPress={() => router.push(`/auto/sell?partner=${p.slug}&contact=callback` as any)} testID="auto-dealer-callback" />
+        </View> : null}
         {p.bio_fr ? <AppText size={14} color={colors.textSoft}>{tr(lang, p.bio_fr, p.bio_en || p.bio_fr)}</AppText> : null}
         <View style={{ gap: 6 }}>
           {p.address_text ? <View style={styles.line}><MapPin size={15} color={colors.textMuted} /><AppText size={13}>{p.address_text}</AppText></View> : null}

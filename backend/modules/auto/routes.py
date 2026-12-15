@@ -261,14 +261,15 @@ async def dealers(kind: Optional[str] = None, location: Optional[str] = None, br
 
 @router.get("/dealers/{slug}")
 async def dealer(slug: str, session: AsyncSession = Depends(get_session)):
-    p = (await session.execute(select(AutoPartnerProfile).join(Partner, Partner.id == AutoPartnerProfile.partner_id)
-                               .where(AutoPartnerProfile.slug == slug, Partner.is_active.is_(True)))).scalar_one_or_none()
-    if not p:
+    row = (await session.execute(select(AutoPartnerProfile, Partner.temp_password_hash).join(Partner, Partner.id == AutoPartnerProfile.partner_id)
+                                 .where(AutoPartnerProfile.slug == slug, Partner.is_active.is_(True)))).first()
+    if not row:
         raise HTTPException(404, "Dealer not found")
+    p, has_login = row
     await session.execute(update(AutoPartnerProfile).where(AutoPartnerProfile.partner_id == p.partner_id).values(view_count=AutoPartnerProfile.view_count + 1))
     await session.commit()
     vehicles = await _cards(session, _base().where(AutoVehicle.partner_id == p.partner_id).order_by(AutoVehicle.published_at.desc()).limit(60))
-    return {**partner_out(p, full=True), "vehicles": vehicles, "active_listings": len(vehicles)}
+    return {**partner_out(p, full=True), "vehicles": vehicles, "active_listings": len(vehicles), "accepts_requests": bool(p.is_verified and has_login)}
 
 
 @router.get("/favourites")

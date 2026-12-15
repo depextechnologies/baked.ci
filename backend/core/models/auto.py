@@ -177,3 +177,42 @@ class AutoFavourite(Base, TimestampMixin):
     id: Mapped[str] = mapped_column(String, primary_key=True, default=lambda: new_id("afav"))
     customer_id: Mapped[str] = mapped_column(String, ForeignKey("customers.id", ondelete="CASCADE"), nullable=False, index=True)
     vehicle_id: Mapped[str] = mapped_column(String, ForeignKey("auto_vehicles.id", ondelete="CASCADE"), nullable=False)
+
+
+class AutoOwnerLead(Base, TimestampMixin):
+    """Owner wants to sell / trade in a car: via BAKED (admin assigns) or sent directly to a chosen dealer. Never public."""
+    __tablename__ = "auto_owner_leads"
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=lambda: new_id("alead"))
+    reference: Mapped[str] = mapped_column(String(20), unique=True, nullable=False)
+    customer_id: Mapped[str] = mapped_column(String, nullable=False, index=True)
+    route: Mapped[str] = mapped_column(String(10), nullable=False, default="baked")  # baked|direct
+    kind: Mapped[str] = mapped_column(String(10), nullable=False, default="sell")  # sell|trade_in
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    phone: Mapped[str] = mapped_column(String(40), nullable=False)
+    whatsapp: Mapped[Optional[str]] = mapped_column(String(40))
+    email: Mapped[Optional[str]] = mapped_column(String(200))
+    contact_method: Mapped[str] = mapped_column(String(10), nullable=False, default="phone")  # phone|whatsapp|email|callback
+    callback_time: Mapped[Optional[str]] = mapped_column(String(80))
+    brand_id: Mapped[str] = mapped_column(String, ForeignKey("auto_brands.id"), nullable=False)
+    model_id: Mapped[Optional[str]] = mapped_column(String, ForeignKey("auto_models.id"))
+    model_text: Mapped[Optional[str]] = mapped_column(String(120))
+    category_id: Mapped[Optional[str]] = mapped_column(String, ForeignKey("auto_categories.id"))
+    year: Mapped[int] = mapped_column(Integer, nullable=False)
+    mileage_km: Mapped[int] = mapped_column(Integer, nullable=False)
+    fuel_type: Mapped[Optional[str]] = mapped_column(String(12))
+    transmission: Mapped[Optional[str]] = mapped_column(String(12))
+    location_id: Mapped[str] = mapped_column(String, ForeignKey("immo_locations.id"), nullable=False)
+    asking_price: Mapped[Optional[float]] = mapped_column(Numeric(16, 2))
+    description: Mapped[str] = mapped_column(Text, nullable=False)
+    images: Mapped[list] = mapped_column(JSONB, nullable=False, default=list, server_default="[]")
+    documents: Mapped[list] = mapped_column(JSONB, nullable=False, default=list, server_default="[]")  # private registration card
+    trade_in_vehicle_id: Mapped[Optional[str]] = mapped_column(String, ForeignKey("auto_vehicles.id", ondelete="SET NULL"))
+    trade_in_wish: Mapped[Optional[str]] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(12), nullable=False, default="new", index=True)
+    assigned_partner_id: Mapped[Optional[str]] = mapped_column(String, ForeignKey("partners.id"), index=True)
+    assigned_at: Mapped[Optional[datetime]] = mapped_column(TIMESTAMP(timezone=True))
+    offer_amount: Mapped[Optional[float]] = mapped_column(Numeric(16, 2))
+    offer_note: Mapped[Optional[str]] = mapped_column(Text)
+    admin_note: Mapped[Optional[str]] = mapped_column(Text)
+    partner_note: Mapped[Optional[str]] = mapped_column(Text)
+    source: Mapped[str] = mapped_column(String(10), nullable=False, default="web")

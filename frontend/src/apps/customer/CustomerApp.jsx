@@ -28,7 +28,8 @@ import AutoHome from "@/apps/autobaked/AutoHome";
 import AutoSearch from "@/apps/autobaked/AutoSearch";
 import AutoVehicle from "@/apps/autobaked/AutoVehicle";
 import { AutoDealer, AutoDealers } from "@/apps/autobaked/AutoDealers";
-import { AutoCompare, AutoFinance, AutoSoon } from "@/apps/autobaked/AutoTools";
+import { AutoCompare, AutoFinance } from "@/apps/autobaked/AutoTools";
+import AutoSell from "@/apps/autobaked/AutoSell";
 import ImmoSearch from "@/apps/immobaked/ImmoSearch";
 import ImmoProperty from "@/apps/immobaked/ImmoProperty";
 import { ImmoAgencies, ImmoAgency } from "@/apps/immobaked/ImmoAgency";
@@ -231,8 +232,8 @@ const DesktopCustomerShell = () => (
       <Route path="/auto/dealers/:slug" element={<AutoDealer />} />
       <Route path="/auto/compare" element={<AutoCompare />} />
       <Route path="/auto/finance" element={<AutoFinance />} />
-      <Route path="/auto/sell" element={<AutoSoon kind="sell" />} />
-      <Route path="/auto/trade-in" element={<AutoSoon kind="tradein" />} />
+      <Route path="/auto/sell" element={<AutoSell kind="sell" />} />
+      <Route path="/auto/trade-in" element={<AutoSell kind="tradein" />} />
       <Route path="/immo" element={<ImmoHome />} />
       <Route path="/immo/search" element={<ImmoSearch />} />
       <Route path="/immo/property/:slug" element={<ImmoProperty />} />
@@ -347,8 +348,8 @@ const MobileCustomerShell = () => (
       <Route path="/auto/dealers/:slug" element={<AutoDealer />} />
       <Route path="/auto/compare" element={<AutoCompare />} />
       <Route path="/auto/finance" element={<AutoFinance />} />
-      <Route path="/auto/sell" element={<AutoSoon kind="sell" />} />
-      <Route path="/auto/trade-in" element={<AutoSoon kind="tradein" />} />
+      <Route path="/auto/sell" element={<AutoSell kind="sell" />} />
+      <Route path="/auto/trade-in" element={<AutoSell kind="tradein" />} />
       <Route path="/immo" element={<ImmoHome />} />
       <Route path="/immo/search" element={<ImmoSearch />} />
       <Route path="/immo/property/:slug" element={<ImmoProperty />} />
