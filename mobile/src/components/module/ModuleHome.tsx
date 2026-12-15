@@ -19,6 +19,7 @@ import { AppText } from '../ui/AppText';
 import { ErrorView, Skeleton } from '../ui/StateView';
 import { ModuleIcon } from '../ModuleIcon';
 import { ImmoHome } from '../immo/ImmoHome';
+import { AutoHome } from '../auto/AutoHome';
 import { ModuleLogo } from '../ModuleLogo';
 import { CartBar, CartButton } from '../commerce/CartBar';
 import { Touchable } from '../ui/Button';
@@ -31,6 +32,7 @@ const CMS_MODULES: ModuleCode[] = ['shop', 'mart', 'food', 'express'];
 
 // bIMMO has its own native home (listings, not a CMS/catalogue grid).
 export function ModuleHome({ code }: { code: ModuleCode }) {
+  if (code === 'auto') return <AutoHome />;
   return code === 'immo' ? <ImmoHome /> : <CatalogueModuleHome code={code} />;
 }
 

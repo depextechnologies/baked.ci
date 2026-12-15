@@ -168,3 +168,11 @@ class AutoVehicle(Base, TimestampMixin):
     reviewed_by_admin_id: Mapped[Optional[str]] = mapped_column(String)
     view_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     is_sample: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
+
+
+class AutoFavourite(Base, TimestampMixin):
+    __tablename__ = "auto_favourites"
+    __table_args__ = (UniqueConstraint("customer_id", "vehicle_id", name="uq_auto_fav"),)
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=lambda: new_id("afav"))
+    customer_id: Mapped[str] = mapped_column(String, ForeignKey("customers.id", ondelete="CASCADE"), nullable=False, index=True)
+    vehicle_id: Mapped[str] = mapped_column(String, ForeignKey("auto_vehicles.id", ondelete="CASCADE"), nullable=False)

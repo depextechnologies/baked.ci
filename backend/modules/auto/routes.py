@@ -8,8 +8,9 @@ from sqlalchemy import and_, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from core.db import get_session
+from core.deps import get_current_customer
 from core.models import (
-    AutoBanner, AutoBrand, AutoCategory, AutoFeature, AutoModel, AutoPartnerProfile, AutoVehicle, ImmoLocation, Partner,
+    AutoBanner, AutoBrand, AutoFavourite, Customer, AutoCategory, AutoFeature, AutoModel, AutoPartnerProfile, AutoVehicle, ImmoLocation, Partner,
 )
 from core.models.auto import AUTO_PUBLIC_STATUSES
 
@@ -264,3 +265,29 @@ async def dealer(slug: str, session: AsyncSession = Depends(get_session)):
     await session.commit()
     vehicles = await _cards(session, _base().where(AutoVehicle.partner_id == p.partner_id).order_by(AutoVehicle.published_at.desc()).limit(60))
     return {**partner_out(p, full=True), "vehicles": vehicles, "active_listings": len(vehicles)}
+
+
+@router.get("/favourites")
+async def my_favourites(c: Customer = Depends(get_current_customer), session: AsyncSession = Depends(get_session)):
+    ids = select(AutoFavourite.vehicle_id).where(AutoFavourite.customer_id == c.id)
+    return {"items": await _cards(session, _base().where(AutoVehicle.id.in_(ids)).order_by(AutoVehicle.published_at.desc())),
+            "ids": list((await session.execute(ids)).scalars())}
+
+
+@router.post("/favourites/{vehicle_id}")
+async def add_favourite(vehicle_id: str, c: Customer = Depends(get_current_customer), session: AsyncSession = Depends(get_session)):
+    if not await session.get(AutoVehicle, vehicle_id):
+        raise HTTPException(404, "Vehicle not found")
+    if not (await session.execute(select(AutoFavourite.id).where(AutoFavourite.customer_id == c.id, AutoFavourite.vehicle_id == vehicle_id))).first():
+        session.add(AutoFavourite(customer_id=c.id, vehicle_id=vehicle_id))
+        await session.commit()
+    return {"ok": True}
+
+
+@router.delete("/favourites/{vehicle_id}")
+async def remove_favourite(vehicle_id: str, c: Customer = Depends(get_current_customer), session: AsyncSession = Depends(get_session)):
+    fav = (await session.execute(select(AutoFavourite).where(AutoFavourite.customer_id == c.id, AutoFavourite.vehicle_id == vehicle_id))).scalar_one_or_none()
+    if fav:
+        await session.delete(fav)
+        await session.commit()
+    return {"ok": True}

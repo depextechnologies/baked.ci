@@ -75,3 +75,18 @@ def test_admin_master_data_crud(admin_h):
     assert requests.delete(f"{API}/admin/auto/brands/{bid}", headers=admin_h, timeout=30).status_code == 200
     toyota = next(b for b in requests.get(f"{API}/admin/auto/brands", headers=admin_h, timeout=30).json() if b["slug"] == "toyota")
     assert requests.delete(f"{API}/admin/auto/brands/{toyota['id']}", headers=admin_h, timeout=30).status_code == 409
+
+
+def test_favourites_require_login_and_roundtrip():
+    assert requests.get(f"{API}/auto/favourites", timeout=30).status_code == 401
+    d = requests.post(f"{API}/auth/otp/request", json={"country_code": "+225", "phone": "0700000391"}, timeout=30).json()
+    tok = requests.post(f"{API}/auth/otp/verify", json={"challenge_id": d["challenge_id"], "code": d["dev_code"]}, timeout=30).json()["access_token"]
+    h = {"Authorization": f"Bearer {tok}"}
+    vid = requests.get(f"{API}/auto/vehicles", params={"page_size": 1}, timeout=30).json()["items"][0]["id"]
+    assert requests.post(f"{API}/auto/favourites/{vid}", headers=h, timeout=30).status_code == 200
+    assert requests.post(f"{API}/auto/favourites/{vid}", headers=h, timeout=30).status_code == 200
+    f = requests.get(f"{API}/auto/favourites", headers=h, timeout=30).json()
+    assert f["ids"].count(vid) == 1 and f["items"][0]["id"] == vid
+    assert requests.post(f"{API}/auto/favourites/nope", headers=h, timeout=30).status_code == 404
+    requests.delete(f"{API}/auto/favourites/{vid}", headers=h, timeout=30)
+    assert vid not in requests.get(f"{API}/auto/favourites", headers=h, timeout=30).json()["ids"]
