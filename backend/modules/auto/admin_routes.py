@@ -1,9 +1,12 @@
 """bAUTO Super Admin: master data (categories, brands, models, features, banners) + overview."""
 
+import io
+import uuid
 from datetime import datetime, timezone
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException
+from PIL import Image
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from pydantic import BaseModel, Field
 from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
@@ -11,12 +14,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from core.db import get_session
 from core.models import AdminUser, AutoBanner, AutoBrand, AutoCategory, AutoFeature, AutoModel, AutoOwnerLead, AutoPartnerProfile, AutoVehicle, Partner, PartnerApplication
+from core.providers import object_storage as storage
 from shared.admin.routes import _audit, get_current_admin
 from modules.immo.application_docs import serve_doc
 from modules.immo.common import slugify
 
 from .applications import DOC_TYPES, docs_out
-from .partner_routes import private_detail
+from .partner_routes import MEDIA_PREFIX, PHOTO_TYPES, private_detail
 from .routes import base_any, vehicle_card
 
 router = APIRouter(prefix="/admin/auto", tags=["admin-auto"])
@@ -355,3 +359,22 @@ async def partner_flags(partner_id: str, body: PartnerFlagsIn, admin: AdminUser 
     await _audit(session, admin, "auto.partner.flags", partner_id, body.model_dump(exclude_none=True))
     await session.commit()
     return {"ok": True}
+
+
+# ── Catalogue images (brand logos, category images, banners) ────────────────
+@router.post("/uploads")
+async def admin_upload(file: UploadFile = File(...), admin: AdminUser = Depends(get_current_admin)):
+    ext = PHOTO_TYPES.get((file.content_type or "").lower())
+    data = await file.read()
+    if not ext or not data:
+        raise HTTPException(400, "Images must be JPG, PNG or WEBP")
+    if len(data) > 8 * 1024 * 1024:
+        raise HTTPException(413, "Each image must be 8 MB or less")
+    try:
+        with Image.open(io.BytesIO(data)) as im:
+            im.verify()
+    except Exception:  # noqa: BLE001
+        raise HTTPException(400, "Images must be JPG, PNG or WEBP")
+    key = f"{storage.APP_NAME}/auto/admin/{uuid.uuid4().hex}.{ext}"
+    storage.put_object(key, data, file.content_type)
+    return {"url": MEDIA_PREFIX + key}

@@ -6,9 +6,10 @@ import { toast } from "sonner";
 import { adminApi } from "../../contexts/AdminContext";
 import AdminAutoVehicle from "./AdminAutoVehicle";
 import AdminAutoLeads from "./AdminAutoLeads";
+import AdminAutoCatalog from "./AdminAutoCatalog";
 
 export const RED = "#FF4C52";
-const TABS = [["", "Dashboard"], ["applications", "Dealer applications"], ["approvals", "Pending vehicles"], ["changes", "Pending edits"], ["owner-leads", "Owner requests"], ["vehicles", "All vehicles"], ["partners", "Dealers & brokers"]];
+const TABS = [["", "Dashboard"], ["applications", "Dealer applications"], ["approvals", "Pending vehicles"], ["changes", "Pending edits"], ["owner-leads", "Owner requests"], ["vehicles", "All vehicles"], ["partners", "Dealers & brokers"], ["catalog", "Brands & banners"]];
 const DOC_NAMES = { id_document: "ID card / passport", rccm: "RCCM / business registration", tax_id: "Tax ID (DFE / NCC)", address_proof: "Proof of address", licence: "Professional licence", partner_agreement: "Signed BAKED partner agreement", other: "Other document" };
 export const fmt = (v) => (v.price_type === "on_request" || v.price == null ? "Price on request" : `${Number(v.price).toLocaleString("fr-FR")} FCFA`);
 export const abs = (u) => (u?.startsWith("/") ? `${process.env.REACT_APP_BACKEND_URL}${u}` : u);
@@ -189,6 +190,7 @@ export default function AdminAuto() {
         <Route path="vehicles/:vid" element={<AdminAutoVehicle />} />
         <Route path="partners" element={<Partners />} />
         <Route path="owner-leads" element={<AdminAutoLeads />} />
+        <Route path="catalog" element={<AdminAutoCatalog />} />
         <Route path="*" element={<Navigate to="/admin/auto" replace />} />
       </Routes>
     </div>
