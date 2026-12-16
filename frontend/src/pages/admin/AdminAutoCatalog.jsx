@@ -39,12 +39,15 @@ function ImageField({ value, onChange, testid, wide }) {
 
 function Editor({ res, initial, extra, onSaved, onCancel }) {
   const { fields } = RES[res];
-  const [f, setF] = useState(initial || blank(fields));
+  const [f, setF] = useState(() => { const v = initial || blank(fields); return { ...v, variants_raw: (v.variants || []).join(", ") }; });
   const [busy, setBusy] = useState(false);
   const id = initial?.id;
   const save = async (e) => {
-    e.preventDefault(); setBusy(true);
-    const body = { ...Object.fromEntries(fields.map(([k, , type]) => [k, type === "number" ? Number(f[k]) || 0 : type === "text" || type === "image" ? (f[k] || "").trim() || null : f[k]])), ...extra };
+    e.preventDefault();
+    const missingImg = fields.find(([k, , type, req]) => type === "image" && req && !f[k]);
+    if (missingImg) { toast.error("Please upload an image"); return; }
+    setBusy(true);
+    const body = { ...Object.fromEntries(fields.map(([k, , type]) => [k, type === "number" ? Number(f[k]) || 0 : type === "text" || type === "image" ? (f[k] || "").trim() || null : type === "tags" ? f.variants_raw.split(",").map((x) => x.trim()).filter(Boolean) : f[k]])), ...extra };
     fields.filter(([, , , req]) => req).forEach(([k]) => { if (body[k] === null) body[k] = ""; });
     try { id ? await adminApi.patch(`/admin/auto/${res}/${id}`, body) : await adminApi.post(`/admin/auto/${res}`, body); toast.success("Saved"); onSaved(); } catch (e2) { err(e2); } finally { setBusy(false); }
   };
@@ -55,7 +58,7 @@ function Editor({ res, initial, extra, onSaved, onCancel }) {
           <span className="mb-1 block font-medium text-muted-foreground">{label}{req ? " *" : ""}</span>
           {type === "bool" ? <input type="checkbox" checked={!!f[k]} onChange={(e) => setF({ ...f, [k]: e.target.checked })} data-testid={`auto-cat-field-${k}`} />
             : type === "image" ? <ImageField value={f[k]} onChange={(v) => setF({ ...f, [k]: v })} testid={`auto-cat-field-${k}`} wide={res === "banners"} />
-            : type === "tags" ? <input className={inp} value={(f[k] || []).join(", ")} onChange={(e) => setF({ ...f, [k]: e.target.value.split(",").map((x) => x.trim()).filter(Boolean) })} data-testid={`auto-cat-field-${k}`} />
+            : type === "tags" ? <input className={inp} value={f.variants_raw} onChange={(e) => setF({ ...f, variants_raw: e.target.value })} placeholder="LX, GX, VX" data-testid={`auto-cat-field-${k}`} />
             : <input className={inp} type={type === "number" ? "number" : "text"} required={req} value={f[k] ?? ""} onChange={(e) => setF({ ...f, [k]: e.target.value })} data-testid={`auto-cat-field-${k}`} />}
         </label>
       ))}
@@ -78,7 +81,7 @@ function Row({ res, o, reload, children, expand }) {
     <div className="rounded-xl border border-border" data-testid={`auto-cat-row-${res}-${o.slug || o.id}`}>
       <div className="flex items-center gap-3 p-3">
         {expand}
-        {res !== "features" && res !== "models" ? <div className={`shrink-0 overflow-hidden rounded-lg bg-muted ${res === "banners" ? "h-12 w-24" : "h-10 w-10"}`}>{img ? <img src={abs(img)} alt="" className={`h-full w-full ${res === "brands" ? "object-contain p-1" : "object-cover"}`} /> : null}</div> : null}
+        {res !== "features" && res !== "models" ? <div className={`shrink-0 overflow-hidden rounded-lg bg-muted ${res === "banners" ? "h-12 w-24" : "h-10 w-10"}`}>{img ? <img src={abs(img)} alt="" className={`h-full w-full ${res === "brands" ? "object-contain p-1" : "object-cover"}`} /> : <div className="flex h-full w-full items-center justify-center text-xs font-bold text-muted-foreground">{(label || "?").slice(0, 2).toUpperCase()}</div>}</div> : null}
         <div className="min-w-0 flex-1">
           <div className="truncate text-sm font-medium">{label}{o.is_popular ? <span className="ml-2 text-xs" style={{ color: RED }}>★ popular</span> : null}</div>
           <div className="truncate text-xs text-muted-foreground">{o.slug ? `${o.slug} · ` : ""}order {o.sort_order}{o.name_fr && o.name_en ? ` · ${o.name_fr}` : ""}{o.variants?.length ? ` · ${o.variants.join(", ")}` : ""}{o.cta_url ? ` · → ${o.cta_url}` : ""}</div>

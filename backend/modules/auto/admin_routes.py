@@ -99,7 +99,9 @@ def _register(path: str, Model, Schema, slug_from: Optional[str]):
     async def create(body: Schema, admin: AdminUser = Depends(get_current_admin), session: AsyncSession = Depends(get_session)):  # type: ignore[valid-type]
         o = Model(**body.model_dump())
         if slug_from:
-            o.slug = slugify(getattr(body, slug_from))
+            src = getattr(body, slug_from)
+            limit = Model.__table__.c.slug.type.length
+            o.slug = slugify(src)[:limit].strip("-") if any(ch.isalnum() for ch in src) else f"{path[:-1]}-{uuid.uuid4().hex[:6]}"
         session.add(o)
         await _commit(session)
         return _row(o)
@@ -109,7 +111,7 @@ def _register(path: str, Model, Schema, slug_from: Optional[str]):
         o = await session.get(Model, item_id)
         if not o:
             raise HTTPException(404, "Not found")
-        for k, v in body.model_dump().items():
+        for k, v in body.model_dump(exclude_unset=True).items():
             setattr(o, k, v)
         await _commit(session)
         return _row(o)

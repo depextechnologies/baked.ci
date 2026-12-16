@@ -2128,3 +2128,9 @@ Spec: user's Fixing_Prompt.docx (bAUTO automotive marketplace, 7 phases). User c
 - Mobile (Expo): app/auto/sell.tsx, app/auto/my-requests.tsx; bAUTO home Sell/Trade-in, dealer and vehicle pages link to it; Profile + Activity entries. Added expo-document-picker.
 - Tests: iteration_153 (backend 18/18, frontend ~97%), fixes applied after; tests/test_auto_owner_leads.py (run with -n 0; tests share state).
 - Backlog: dealer ratings/reviews for bAUTO (filter by rating), partner notification when owner cancels, native Expo Go check of sell form.
+
+## 2026-12-16 — bAUTO Super Admin catalogue ("Brands & banners") — DONE
+- /admin/auto/catalog (AdminAutoCatalog.jsx): brands (logo, popular, order, active) with nested models (variants), categories (FR/EN + image), equipment/features, home banners (FR/EN titles, subtitle, wide image, CTA text + link, order, active). Add/edit/hide/delete; items used by vehicles can't be deleted (409).
+- Backend: POST /api/admin/auto/uploads (admin-only images → /api/auto/media/.../auto/admin/); generic CRUD slugs now truncated to column length with random fallback; PATCH applies only sent fields.
+- Tests: iteration_154 (14/14 backend pytest tests/test_auto_admin_catalog.py, frontend ~95%) + fixes (variants typing, long-name 500, banner image check, brand initials fallback).
+- Note: seeded brands have no logos yet (initials shown) — upload logos in the catalogue.
