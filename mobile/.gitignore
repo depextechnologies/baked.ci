@@ -42,3 +42,7 @@ example
 /ios
 /android
 .toolchain.log
+
+# EAS local signing (generated at build time)
+credentials.json
+.expo-live

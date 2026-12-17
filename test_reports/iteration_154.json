@@ -1,0 +1,41 @@
+{
+  "summary": "Tested the bAUTO Super Admin 'Brands & banners' catalogue (AdminAutoCatalog) on both the backend and the frontend. Backend: wrote a new pytest suite with 14 tests, all passing. It covers CRUD for brands, models, categories, features and banners; 409 on a duplicate name with the exact message; 409 'In use by vehicles' when deleting toyota; cascade delete of a brand's models; uploads returning 401 without a token, 401/403 with a dealer token, 400 for non-images and fake PNGs, and serving the uploaded file; and hidden items disappearing from /api/auto/brands, /categories, /features, /home and the dealer /api/auto/partner/brands. Ad-hoc check: long names cause a 500. Frontend (Playwright): the catalogue tab and its 4 sub-tabs load; brand search, add with logo upload, popular and order, edit, Active/Hidden toggle and delete all work; deleting Toyota shows the error toast and keeps the brand; a duplicate name shows a 409 toast; models expand, add, edit, hide and delete work; categories accept image upload and show a toast for a bad file; features add, edit, hide and delete work; a banner with a wide image, CTA and order -1 appeared first in the /auto hero with the right title, subtitle, CTA link and 3 dots, and dot navigation works; hiding the banner removes it from /auto (2 dots); hiding the TEST category removes it from /auto; hiding Honda removes it from the dealer portal vehicle editor brand select and restoring it brings it back. Two real bugs found: typing variants with the keyboard drops the commas, and long names return a 500.",
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "POST/PATCH /api/admin/auto/brands | categories | features (and models when the name is over 80 chars)", "issue": "Pydantic allows names up to 120 chars and slugify() truncates to 150, but the slug columns are String(60) (models String(80)). A long name raises asyncpg StringDataRightTruncationError (a DBAPIError, not an IntegrityError), so _commit doesn't catch it and the API returns 500 Internal Server Error. Reproduced with a 95-char brand name and a 95-char feature name. Fix: slice the slug to the column length (e.g. slugify(x)[:60]) or lower the name max_length.", "priority": "HIGH"}
+    ],
+    "minor": [
+      {"endpoint": "POST /api/admin/auto/{res}", "issue": "A name with no slug-able characters (e.g. '!!!') gets slug 'bien', the fallback inherited from IMMO's slugify. A second such name then fails with a misleading 'An item with this name already exists'. Use a resource-appropriate fallback or a random suffix."},
+      {"endpoint": "PATCH /api/admin/auto/{res}/{id}", "issue": "PATCH behaves like PUT: it applies the full Schema with defaults, so a partial body resets is_popular, sort_order, logo and so on. The current UI always sends full bodies so it's OK, but it's a trap for future callers. Consider model_dump(exclude_unset=True)."},
+      {"endpoint": "POST /api/admin/auto/banners", "issue": "Saving a banner without an image shows the raw Pydantic toast 'image: String should have at least 5 characters'. Show a friendly 'Please upload an image' check on the frontend instead."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "AdminAutoCatalog Editor – models 'Variants / trims (comma separated)'", "issue": "This is a controlled input whose value is rebuilt on every keystroke from value.split(',').map(trim).filter(Boolean).join(', '). When you type a comma it is dropped right away, so a user typing 'LX, GX, VX' ends up with 'LXGXVX', saved as one variant. Reproduced with press_sequentially. Only paste works. Fix: keep the raw string in local state and split it into an array on save.", "selector": "[data-testid='auto-cat-field-variants']", "priority": "HIGH"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Admin › bAUTO › Brands & banners", "issues": ["None of the 16 seeded brands has a logo, so every row shows an empty grey square. Seed logos or show initials as a fallback.", "On mobile (390px) the admin sidebar doesn't collapse and squeezes the catalogue into about 120px. This is a platform-wide admin layout issue, not specific to this page."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_auto_admin_catalog.py", "/app/test_reports/pytest/auto_admin_catalog.xml"],
+  "action_items": [
+    "Fix the models variants input in AdminAutoCatalog.jsx so commas can be typed: keep a raw text state and split it on save.",
+    "Cap the generated slug to the column length in admin_routes.create (brands, categories and features: 60; models: 80), or lower the name max_length, so long names don't return a 500.",
+    "Optional: catch DataError in _commit and return 422; use a better slug fallback than 'bien'; validate the banner image on the frontend with a friendly message."
+  ],
+  "critical_code_review_comments": [
+    "admin_routes._commit only catches IntegrityError; DataError (truncation) bubbles up as a 500.",
+    "slugify is borrowed from IMMO: fallback 'bien' and 150-char truncation both mismatch the bAUTO columns.",
+    "Generic PATCH = full replace (no exclude_unset).",
+    "Feature delete doesn't check whether vehicles reference the feature slug (features are stored as slugs on vehicles). Deleting one silently orphans it, which is lower risk than for brands but inconsistent.",
+    "AutoHome Banner: index i is not reset when the banners array shrinks. Harmless today because the home page loads once."
+  ],
+  "updated_files": ["/app/backend/tests/test_auto_admin_catalog.py"],
+  "success_rate": {"backend": "14/14 pytest passed (the 500 on long names was a separate ad-hoc check)", "frontend": "~95%: all flows work; the variants typing bug is the one failure"},
+  "seed_data_creation": "None kept. All TEST_ brands, models, categories, features and banners (API and UI) were deleted. Honda was hidden temporarily and then reactivated. Final counts match the start: brands 16, models 48, categories 11, features 15, banners 2, all active. One orphan file each for the uploaded logo, category image and banner image remains in object storage.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Admin catalogue route: /admin/auto/catalog. Row testids use the slug (or id for banners), e.g. auto-cat-row-brands-test-uibrand. Run `pytest tests/test_auto_admin_catalog.py -n0`. To retest the variants bug, type with press_sequentially rather than fill. To retest the 500, POST a brand with a name longer than 60 slug characters."
+}

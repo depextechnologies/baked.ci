@@ -4,6 +4,7 @@ import { Bike, Clock, Star } from 'lucide-react-native';
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { sizedUri } from '@/lib/img';
 import { formatMoney } from '@/lib/format';
 import { MODULES } from '@/lib/modules';
 import { useApp } from '@/state/AppContext';
@@ -17,14 +18,14 @@ export type Restaurant = {
   distance_km?: number | null; mode_eligible?: boolean; delivery_unavailable_reason?: string | null; currency?: string;
 };
 
-export function RestaurantCard({ r, mode }: { r: Restaurant; mode?: string }) {
+function RestaurantCardView({ r, mode }: { r: Restaurant; mode?: string }) {
   const { t, lang } = useApp();
   const dim = r.is_open === false || r.mode_eligible === false;
   const a = r.eta_min ?? r.prep_time_min; const b = r.eta_max ?? r.prep_time_max;
   return (
     <Touchable testID={`restaurant-card-${r.id}`} onPress={() => router.push(`/food/restaurant/${r.id}`)} style={[styles.card, dim && { opacity: 0.55 }]} scale={0.98}>
       <View style={styles.img}>
-        {r.image ? <Image source={r.image} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} /> : null}
+        {r.image ? <Image source={sizedUri(r.image)} recyclingKey={r.id} style={StyleSheet.absoluteFill} contentFit="cover" transition={120} /> : null}
         {r.is_open === false ? <View style={styles.flag}><AppText weight="bold" size={11}>{t('food.closed')}</AppText></View>
           : r.mode_eligible === false && mode ? <View style={styles.flag}><AppText weight="bold" size={11}>{t('food.unavailable_mode', { mode: t(`mode.${mode}` as any) })}</AppText></View> : null}
       </View>
@@ -58,3 +59,6 @@ const styles = themed(() => StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },
   rating: { flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: MODULES.food.color, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 8 },
 }));
+
+// Memoised so list re-renders (cart badge, filters) don't redraw every visible card.
+export const RestaurantCard = React.memo(RestaurantCardView);

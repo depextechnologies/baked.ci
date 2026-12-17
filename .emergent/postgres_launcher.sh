@@ -19,7 +19,9 @@
 
 set -u
 PG_BIN=/usr/lib/postgresql/15/bin
-PGDATA=/var/lib/postgresql/15/main
+IMAGE_PGDATA=/var/lib/postgresql/15/main
+# Data lives on the persistent /app volume so preview accounts survive pod restarts.
+PGDATA=/app/.pgdata/main
 PGCONF=/etc/postgresql/15/main/postgresql.conf
 APP_USER=baked
 APP_PASS=baked_local_dev
@@ -42,6 +44,15 @@ for i in $(seq 1 30); do
   fi
   sleep 1
 done
+
+# ---- 0b) Seed the persistent data dir from the image's fresh cluster once. ----
+if [ ! -f "${PGDATA}/PG_VERSION" ]; then
+  log "seeding persistent PGDATA at ${PGDATA} from ${IMAGE_PGDATA}"
+  mkdir -p "${PGDATA}"
+  cp -a "${IMAGE_PGDATA}/." "${PGDATA}/"
+fi
+chown -R postgres:postgres /app/.pgdata
+chmod 700 "${PGDATA}"
 
 # ---- 1) Kick off the bootstrap in the background so we can then exec PG. ----
 # The bootstrap waits for the socket, then upserts role + DB + migrations.
@@ -104,4 +115,4 @@ SQL
 
 # ---- 2) Foreground postgres — supervisor owns the lifecycle. ----
 log "starting postgres in foreground"
-exec sudo -u postgres "${PG_BIN}/postgres" -D "${PGDATA}" -c config_file="${PGCONF}"
+exec sudo -u postgres "${PG_BIN}/postgres" -D "${PGDATA}" -c config_file="${PGCONF}" -c data_directory="${PGDATA}"

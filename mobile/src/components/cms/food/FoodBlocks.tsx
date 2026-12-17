@@ -1,3 +1,4 @@
+import { sizedUri } from '@/lib/img';
 import { MODULES } from '@/lib/modules';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -29,7 +30,7 @@ export function FoodPromos({ section }: SectionProps) {
         const img = absUrl(b.image); const cta = biItem(b, 'cta_label', lang); const desc = biItem(b, 'description', lang);
         return (
           <View key={i} style={[styles.promo, width >= 768 && { flex: 1 }]} testID={`food-promo-${section.id}-${i}`}><OnDark>
-            {img ? <Image source={img} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" /> : null}
+            {img ? <Image source={sizedUri(img, 220)} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" /> : null}
             <LinearGradient colors={['rgba(0,0,0,0.8)', 'rgba(0,0,0,0.35)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
             <View style={{ padding: 24, maxWidth: 420 }}>
               <AppText weight="bold" size={21}>{biItem(b, 'headline', lang)}</AppText>

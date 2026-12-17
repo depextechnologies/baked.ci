@@ -1,0 +1,52 @@
+{
+  "summary": "bIMMO Phase 2 Partner Portal tested end-to-end. Backend: new pytest suite test_immo_partner_portal.py (26 tests): 24/24 requested-feature tests PASS (apply/duplicate 409/terms 422/phone 422, login pending/rejected/401/approved, admin applications list/approve/2nd approve 409/reject & request-info need reason, me/profile/dashboard, uploads jpg/png/webp only + 8MB 413 + public media GET 200, foreign images 422, draft->submit incomplete 422->pending_review, other partner 404, MART token 403, admin approve -> public, active price edit -> pending revision (live price unchanged, only 'price' in changes) -> approve applies, availability rules, archive, delete draft only). 2 FAIL on an extra cross-module isolation probe (bIMMO broker accepted by the MART partner portal). Frontend: /immo/agent & /immo/broker redirect OK; register (kind chips change label, submit -> success w/ reference IMMO-CI-2026-0004) OK; login pending notice + invalid creds error OK; Super Admin Broker applications tab approve OK (moves to Approved filter); broker flow: dashboard stats/filters/cards, new listing (rent, category chips, attributes, furnished, amenities, location select, 4 photo uploads, reorder changes cover, remove) -> submit -> 'En vérification'; rejected banner with reason; resubmit; active -> availability chips (available/under_offer/rented for rent), price edit -> 'Modifications en vérification' banner; profile edit + logo upload persisted; FR/EN toggle works; logout OK. Found 1 frontend logic bug (duplicate orphan drafts) and mobile layout overflow on dashboard.",
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "GET /api/partner/auth/me (and every MART partner endpoint using get_current_partner) + POST /api/partner/auth/login", "issue": "No module isolation: a bIMMO broker token (role=partner, Partner.module='immo') is accepted by the MART partner portal (GET /api/partner/auth/me -> 200 with the immo partner), and bIMMO broker email+password logs in successfully at POST /api/partner/auth/login (200 access_token). get_current_partner (modules/mart_partner/routes.py:658) and partner_login never check Partner.module. Brokers can therefore reach MART/SHOP partner APIs. The reverse direction (MART token on /api/immo/partner/*) is correctly 403.", "priority": "HIGH"}
+    ],
+    "minor": [
+      {"endpoint": "core/utils/rate_limit._client_ip", "issue": "Rate limit keys on the left-most X-Forwarded-For value, which the client controls, so the 10/hour apply and 20/5min login limits can be bypassed by sending a random X-Forwarded-For header (the test suite does this on purpose to avoid burning shared quota). Use the right-most / ingress-appended hop."},
+      {"endpoint": "POST /api/immo/partner/login", "issue": "No per-account lockout after repeated failed passwords (only per-IP limit, which is spoofable)."},
+      {"endpoint": "POST /api/immo/partner/apply", "issue": "Applicant in 'additional_info_required' cannot respond: re-applying returns 409 application_pending and there is no endpoint to update/attach info. Reference numbers come from a count() (_next_reference) so concurrent applies can produce duplicates."},
+      {"endpoint": "POST /api/immo/partner/uploads", "issue": "File type is trusted from the client Content-Type header; no magic-byte/Pillow check of the content."},
+      {"endpoint": "PUT /api/immo/partner/properties/{id} (active)", "issue": "Revision path does not re-check _missing(): a live listing can submit a revision that drops description below 30 chars or photos below 3; approving it applies it."},
+      {"endpoint": "POST /api/admin/immo/properties/{id}/approve", "issue": "Admin can approve an 'archived' listing (partner-archived listing goes back live); admin reject accepts any status incl. draft/active."},
+      {"endpoint": "Backend error messages", "issue": "Detail messages are English-only (e.g. 'Invalid email or password', 'Add a description (30+ characters)...') and show in English on the FR portal."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "ListingEditor.save(andSubmit) on /immo/partner/listings/new", "issue": "Clicking 'Envoyer pour vérification' on a new listing that is incomplete creates the draft (POST), then submit 422s; because the throw happens before nav(), the user stays on /listings/new and every retry POSTs another draft. Reproduced: orphan draft IM-E8AC18 was created alongside IM-6DD45C. Fix: navigate / set id right after the POST succeeds (before calling /submit), or validate missing fields client-side first.", "selector": "[data-testid='immo-ed-submit']", "priority": "HIGH"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Partner dashboard @390px", "issues": ["Horizontal overflow (document scrollWidth 421 > 390): status filter chips wrap text onto 2 lines ('En vérification', 'En ligne') and the listing card overflows (title and reference cut off at right edge). Add whitespace-nowrap + overflow-x-auto on the filter row and min-w-0/truncate on the card text column."]},
+      {"screen": "Listing editor @390px", "issues": ["Sticky action bar (Save draft + Submit) wraps into a ~120px tall rounded pill covering form fields while scrolling; make it full-width single row or stack compactly."]},
+      {"screen": "Listing editor (pending_review)", "issues": ["Save button label still says 'Enregistrer le brouillon' while listing is in review."]},
+      {"screen": "Admin Broker applications (Approved filter)", "issues": ["Approved applications still show the old orange 'Info requested: ...' line."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_immo_partner_portal.py", "/app/test_reports/pytest/immo_partner.xml"],
+  "action_items": [
+    "HIGH: Enforce Partner.module in MART partner auth (get_current_partner + /api/partner/auth/login) so bIMMO brokers cannot use the MART/SHOP partner portal (or issue role='immo_partner' tokens).",
+    "HIGH: Fix ListingEditor new-listing 'Submit for review' creating duplicate drafts on validation failure.",
+    "Fix mobile (390px) dashboard horizontal overflow (filter chips + listing card) and bulky sticky action bar in editor.",
+    "Rate limiter: don't trust client-supplied left-most X-Forwarded-For.",
+    "Optional: validate revisions with _missing(), block admin approve of archived listings, magic-byte check uploads, localize backend messages, let applicants answer 'request info'."
+  ],
+  "critical_code_review_comments": [
+    "modules/mart_partner/routes.py get_current_partner is shared by immo routes but has no module check; immo guards it via get_immo_partner, MART routes have no equivalent guard.",
+    "ListingEditor.save combines create+submit in one try block -> non-idempotent on partial failure.",
+    "PhotoUploader.pick builds `next` from the images snapshot at pick time; removing/reordering a photo while uploads are in flight gets overwritten.",
+    "Deleting a draft does not delete its uploaded media objects (storage leak).",
+    "No admin/partner API to delete applications or immo partners, so test data cannot be cleaned up."
+  ],
+  "updated_files": ["/app/backend/tests/test_immo_partner_portal.py"],
+  "success_rate": {"backend": "92% (24/26; 100% of requested features, 2 failing isolation probes)", "frontend": "~88% (all requested flows work; 1 logic bug + mobile overflow)"},
+  "test_credentials": "Used credentials from /app/memory/test_credentials.md (Super Admin, qa-broker-27582, partner-alpha-store). Created TEST broker (approved, reusable): test_immo_ui_23186@test.example / TestBroker123! (listing IM-6DD45C active/rented with pending price revision 375000).",
+  "seed_data_creation": "Created (no delete API exists, left in DB, all TEST_-prefixed): applications IMMO-CI-2026-0002 (approved, partner TEST_Broker <run>, email test_immo_<run>@test.example), IMMO-CI-2026-0003 (rejected), IMMO-CI-2026-0004 (approved, TEST_UI Broker). Listings: backend-test TEST_Villa (archived), TEST_Appart draft (deleted), UI orphan draft IM-E8AC18 (deleted), IM-6DD45C (active, rented, hidden from public). No seed/original data modified.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run backend suite with: cd /app/backend && REACT_APP_BACKEND_URL=... python -m pytest tests/test_immo_partner_portal.py -n 0 (state shared across classes, must be serial). Suite sends random X-Forwarded-For to dodge per-IP rate limits; if XFF trust is fixed, apply limit (10/h) may hit. Each run creates 2 applications + 1 approved partner (no cleanup API). TestIsolation tests are expected to pass once MART auth checks module. Re-check ListingEditor duplicate-draft fix and 390px dashboard overflow.",
+  "rca of the issue": "Duplicate drafts: ListingEditor.save() runs POST /properties then POST /{id}/submit in the same try; on 422 incomplete, catch only toasts, and nav(`${BASE}/listings/${row.id}`) (inside try after submit) never runs, so `id` stays undefined and next click POSTs again. Cross-module auth: Partner tokens for every module are role='partner' and get_current_partner/partner_login look up Partner by id/email without filtering module='mart'."
+}

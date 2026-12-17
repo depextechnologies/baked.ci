@@ -96,6 +96,12 @@ from core.models.supplier_invoices import (
     SupplierInvoice, SupplierInvoiceLine, SupplierInvoiceAudit,
 )
 from core.models.notifications import RECIPIENT_KINDS, Notification
+from core.models.immo import (  # noqa: E402
+    ImmoCategory, ImmoAmenity, ImmoLocation, ImmoPartnerProfile, ImmoProperty, ImmoPropertyRevision, ImmoEnquiry, ImmoOwnerLead, ImmoAgencyReview, ImmoContactEvent,
+)
+from core.models.auto import (  # noqa: E402
+    AutoCategory, AutoBrand, AutoModel, AutoFeature, AutoBanner, AutoPartnerProfile, AutoVehicle, AutoFavourite, AutoOwnerLead,
+)
 from core.models.shop import (
     SHOP_PRODUCT_STATUSES, SHOP_VARIANT_CONDITIONS, SHOP_ORDER_STATUSES,
     ShopBrand, ShopCategory, ShopSubcategory, ShopProduct, ShopVariant,
@@ -212,4 +218,5 @@ __all__ = [
     "DriverVehicleCapability",
     "EARNING_KINDS", "WITHDRAWAL_STATUSES", "MESSAGE_SENDERS",
     "DRIVER_STATUSES", "KYC_STEPS", "VEHICLE_TYPES", "JOB_STATUSES",
+    "ImmoCategory", "ImmoAmenity", "ImmoLocation", "ImmoPartnerProfile", "ImmoProperty", "ImmoPropertyRevision", "ImmoEnquiry", "ImmoOwnerLead", "ImmoAgencyReview", "ImmoContactEvent",
 ]

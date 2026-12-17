@@ -2002,3 +2002,135 @@ All 8 slices (Foundation → Catalogue → Attributes → Seller Portal → Admi
 - Expo Go: supervisor expo-mobile now runs with CI=false (live reload). metro.config.js blockList prunes ONLY top-level package native dirs (node_modules/<pkg>/ios etc.) + __tests__ — never block nested ios/ dirs (react-native-screens has JS in src/.../ios) to stay under inotify limit (12288) — ENOSPC on `watch` means inotify, not disk.
 - Tunnel: exp://wioq6zo-depex19jan-8081.exp.direct
 - Native splash image is a blank 8x8 PNG on #000 (splash-blank.png) so the JS intro starts cleanly.
+
+## 2026-11-24 — Own Google sign-in for the app + low-end APK
+- Mobile Google sign-in now uses BAKED's own Google OAuth client via backend redirect: GET /api/auth/google/mobile/start?return_to=(baked://|exp://|same-origin) → Google → /api/auth/google/mobile/callback → `return_to#access_token=`. Emergent session endpoint removed. Website already used own client (/api/auth/google/verify).
+- Google Console must list redirect URIs: https://baked.ci/api/auth/google/mobile/callback and https://baked-platform.preview.emergentagent.com/api/auth/google/mobile/callback.
+- Live APK v8 (32.9 MB, ARMv7+ARM64, Android 7+): /downloads/baked-live-v8-f1f79f04ea6b2cd8.apk
+- 2026-11-24 Low-end speed pass: lib/img.ts `sizedUri(url, dp)` requests Unsplash/Pexels at on-screen size (≤2x density, ≤1080px, webp) used by SafeImage(w), ProductCard, RestaurantCard, Thumb, CMS tiles, menus, cart; `LIST_PERF` FlatList windowing on mart/shop/food lists; ProductCard/RestaurantCard/ShopCard memoised; recyclingKey on list images.
+- Expo Go target switch: touch /app/mobile/.expo-live → supervisor expo-mobile exports EXPO_PUBLIC_API_URL/WEB_ORIGIN=https://baked.ci (live). rm the file + supervisorctl restart expo-mobile → back to preview. Currently: LIVE (since 2026-11-24).
+
+## 2026-12-02 — bIMMO Phase 1 (backend + Super Admin foundation)
+- Spec: Fixing_Prompt.docx (bIMMO MVP, phases 0-7). Phase 0 audit approved; user: visible to everyone as built; sample data labelled [EXEMPLE]/[SAMPLE].
+- Models core/models/immo.py; migrations 0077 (tables) + 0078 (partner_applications business_type += real_estate_agency/broker).
+- APIs: modules/immo/routes.py (/api/immo categories, amenities, locations, properties [filters transaction/category/location tree/q/price/bedrooms/furnished/featured/agency/sort], properties/{slug}, agencies, agencies/{slug}); admin_routes.py (/api/admin/immo dashboard, properties moderate approve/reject(reason)/feature/archive, revisions approve/reject, categories/amenities/locations CRUD, partners + verify). Public coords rounded unless show_exact_location.
+- Seed modules/immo/seed.py: 9 categories, 10 amenities, Abidjan + 10 communes + neighbourhoods, 2 sample partners (is_sample), 12 sample listings IM-S001..012.
+- Admin UI /admin/immo/* (pages/admin/AdminImmo.jsx); /admin/modules/immo redirects there.
+- NEXT Phase 2: partner portal /immo/partner (register via PartnerApplication module=immo, login reuse partner auth get_current_partner, listing CRUD + uploads, submit for approval, edits on active → ImmoPropertyRevision), admin "Applications" tab for immo.
+- Phase 1 fixes (iter 140): 409 on duplicate taxonomy/location names, parent level + cycle checks, location tree visited-set, locations form level/parent selects, activate/deactivate toggles, property table header, admin sidebar no SOON badge for immo. Tests: backend/tests/test_immo_phase1.py (50 pass).
+- Sample listings gated by IMMO_SAMPLE_DATA=true (backend/.env, preview) AND APP_ENV != production.
+
+## 2026-12-02 — bIMMO Phase 3 (native customer app)
+- MODULES.immo status 'active'. ModuleHome('immo') → components/immo/ImmoHome.tsx (header logo, Rent/Buy switch, search entry, category chips, popular communes, Featured carousel, latest by tx).
+- app/immo/search.tsx: text q (debounced), FilterSheet (tx, category, commune, budget, bedrooms, furnished, sort), list (FlatList + LIST_PERF, infinite scroll offset) / map toggle (components/immo/ImmoMap.tsx native price pins; .web.tsx placeholder).
+- app/immo/property/[slug].tsx: gallery w/ counter, price, facts, description, amenities, approximate-area map circle, agency card (verified), safety note, Call + WhatsApp CTAs (prefilled message with reference), share link https://baked.ci/immo/property/<slug>.
+- lib/immo.ts types + fmtPrice/tr/immoQuery. Enquiry form / visits / favourites = Phase 4.
+- Phase 3 fixes (iter 141): budget inputs minWidth 0, web outline none, gallery counter onScroll, commune cover images (seed COMMUNE_IMG). NOTE: Expo Go is in LIVE mode (baked.ci) — bIMMO needs baked.ci redeploy for /api/immo.
+
+## 2026-12-02 — bIMMO Phase 2 (broker/agency partner portal) — COMPLETE (iterations 142–143)
+- Web portal /immo/partner (frontend/src/apps/immo-partner/*): register (agency|broker, password chosen at signup, terms), login (pending/rejected notices), dashboard (stats, status filters, cards), listing editor (rent/sale, category-driven attributes, amenities, commune/neighbourhood, address privacy, photo uploader 3–20 photos, reorder/cover/remove), availability chips, archive, delete draft, public profile (logo, contacts, bio FR/EN). FR/EN toggle. /immo/agent & /immo/broker → /immo/partner/register.
+- Backend modules/immo/partner_routes.py (/api/immo/partner/*): apply, login (token role=immo_partner, own dependency get_immo_partner), me, profile, dashboard, uploads (object storage, Pillow-verified, 8 MB) served at /api/immo/media/{key}, properties CRUD, submit (needs 30+ char FR description + 3 photos), availability, archive. Edits on live listings → ImmoPropertyRevision (live row unchanged until admin approves).
+- Admin: /admin/immo/applications tab (approve → Partner+ImmoPartnerProfile, not verified; reject / request info with message); dashboard stat "New broker applications". Applicant asked for info can re-send the register form (same reference).
+- MART partner login/get_current_partner now exclude module=immo (isolation).
+- Mobile sizedUri resolves relative /api/... image URLs (uploaded photos).
+- Tests: backend/tests/test_immo_partner_portal.py (26, run with -n0) + test_immo_phase1.py (50).
+- Not done: approval/rejection emails to applicants; Phase 4 enquiries/visits/favourites.
+
+## 2026-12-08 — bIMMO customer website + enquiries — COMPLETE (iteration 144 + fixes)
+- Website (desktop + mobile web, both shells in CustomerApp.jsx): /immo home, /immo/search (filters, sort, list/Google map, load more), /immo/property/:slug (gallery, facts, amenities, area map, call/WhatsApp, enquiry form, similar), /immo/agencies, /immo/agency/:slug. Files frontend/src/apps/immobaked/*. modules.js immo status → active (no more Coming Soon).
+- Enquiries: model ImmoEnquiry (migration 0079), POST /api/immo/properties/{slug}/enquiries (409 on samples, date validated, rate-limited), broker inbox /immo/partner/enquiries (+ dashboard stat), status new/contacted/closed.
+- Mobile app: Message button → EnquirySheet (hidden on samples), agency screen app/immo/agency/[slug].tsx, agency card tappable. WhatsApp numbers with 10 digits get 225 prefix.
+- Samples: seed now runs wherever IMMO_SAMPLE_DATA=true (incl. production). Super Admin dashboard "Sample properties" Hide/Show (marker rejection_reason="__samples_hidden__"). /api/immo/agencies lists only agencies with live listings.
+- Tests: backend/tests/test_immo_customer_enquiries.py (13). All immo suites: 88 passed (-n0).
+- Known: rate limiter trusts X-Forwarded-For (shared util, pre-existing). Production needs redeploy; production needs IMMO_SAMPLE_DATA=true for samples.
+- Expo web export for preview MUST use: EXPO_WEB_BASE_URL=/api/app-preview npx expo export -p web
+
+## 2026-12-08 — bIMMO location search (web + app) — COMPLETE (iteration 145)
+- GET /api/immo/properties accepts lat, lng, radius_km (1–100, default 5), sort=distance; returns distance_km (0.5 km rounding for hidden-location listings) and nearest_fallback (closest 6 when none in radius).
+- Web: LocationSearch (Google Places autocomplete + Près de moi geolocation) on /immo hero and /immo/search, radius chips 1/3/5/10/20, distance badges, fallback note, map centred on place. ImmoMapsProvider (places+geocoding) wraps immo pages.
+- App: NearbyPicker on bIMMO home + search, radius chips, distance badges, fallback note, map centre marker, 'Plus proches' sort when a place is set.
+- Tests: backend/tests/test_immo_nearby_search.py (12).
+
+## 2026-12-09 — bIMMO "List your property" + owner journey + agency directory — COMPLETE (iteration 146 + fixes)
+- Web hero now max-w-7xl (same as other modules) with "Publier mon bien" button top-right → /immo/list-property (Owner / Broker / Agency; broker & agency → /immo/partner/register?kind=…).
+- Owner: /immo/owner → (1) /immo/owner/submit form (ImmoOwnerLead, photos via /api/immo/owner-leads/uploads, ref PRO-XXXXXX, never public) (2) /immo/agencies directory.
+- Tracking: /profile/property-requests (web) & app /immo/my-requests (profile tab row). GET /api/immo/owner-leads/mine.
+- Super Admin: Owner requests tab (assign to verified non-sample partner → status assigned + best-effort email, decline/close), Reviews tab (hide/publish), dashboard stat.
+- Partner portal: Propriétaires page (status in_progress/listed/closed + note), dashboard owners/taps/rating, profile service areas & specialities; enquiries inbox handles agency-level messages/appointments.
+- Directory: filters location/category/q, rating & reviews (1 per customer, upsert; no samples), service areas, Call/WhatsApp tap tracking (ImmoContactEvent), Message & Appointment (POST /api/immo/agencies/{slug}/enquiries). Suspended partners hidden.
+- App: list-property, owner, owner-submit (image picker), agencies, agency screen w/ reviews+actions, my-requests.
+- Migration 0080. Tests: backend/tests/test_immo_owner_leads.py; all immo suites 125 passed (-n0).
+- Optional env PUBLIC_WEB_ORIGIN for assignment email link (defaults to https://baked.ci).
+
+## 2026-12 — bIMMO Owner Status Alerts
+- SMS to owner when Super Admin assigns their request (names the agency) and when it becomes "listed" (admin or partner); fires once per transition, never on repeats.
+- Module: backend/modules/immo/owner_alerts.py (uses core/providers/sms_provider; Ivorian numbers keep leading 0 → +225 07…).
+- SMS_PROVIDER/OTP_PROVIDER=dev → messages only logged (MOCKED) until Twilio keys (TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_MESSAGING_SERVICE_SID or TWILIO_FROM_PHONE) + SMS_PROVIDER=twilio are set.
+- Push not built: app has no native push setup; Expo Go cannot receive remote push on Android.
+- Fixed migration 0080 to be idempotent (fresh DB failed: 0077 create_all already adds service_areas/specializations).
+- Tests: tests/test_immo_owner_alerts.py (3) + owner leads suite 25 + partner portal 25/1 skipped + other immo 78 — all pass.
+
+## 2026-12-11 — bIMMO partner application fixes + documents
+- Register errors: phone "+225" only / 2-char address gave raw validation text → now field-specific FR/EN messages, address min 2.
+- Preview "approved but can't sign in": preview Postgres lived on ephemeral disk and was wiped on pod restart → moved to persistent /app/.pgdata (launcher .emergent/postgres_launcher.sh; .pgdata git-ignored). Production DB unaffected.
+- Application references: max+1 with retry (were count-based, could collide).
+- Documents: brokers must attach ID/passport, agent licence (agrément), proof of address (RCCM optional); agencies optional. Private storage (immo-private/), served only to admin + the applicant (RFC5987 filenames). Upload refs single-use.
+- Applicant self-service: pending applicants sign in with sign-up email/password → /immo/partner/application (status, BAKED message, requested docs, upload/delete, resubmit). Super Admin: view docs, "Request documents / info" dialog (doc checkboxes + message), reject dialog, approve confirm (409 docs_missing unless force).
+- Demo logins seeded via backend/scripts/seed_immo_demo_accounts.py (see test_credentials.md).
+- Tests: test_immo_application_docs.py (28), partner_portal 25+1 skip, owner_leads 25, other immo 78 — pass. Testing agent iterations 147/148: 100%.
+
+## 2026-12-14 — Super Admin bIMMO fixes
+- Partner portal native dropdowns: dark option list ([color-scheme:dark] + option styles on portal root).
+- Admin property detail page /admin/immo/properties/:pid (AdminImmoProperty.jsx): gallery, facts, FR/EN description, amenities, location + map pin, agency contact, Approve & publish / Reject with reason / Feature / public page. Rows in Pending approvals + Properties link to it ("View details").
+- Locations: adding a City failed with "already exists" — empty parent_id "" hit FK; now blank → null, and non-unique DB errors no longer reported as duplicates.
+
+## 2026-12-14 — Website module order
+- Website module order: bSHOP, bMART, bFOOD, bSEND, bIMMO, bAUTO (lib/modules.js). baked.ci "/" now opens bShop home; bMart home moved to /mart (mart sub-URLs /categories, /produits, /panier unchanged). Mobile app unchanged (user chose website only).
+
+## 2026-12-15 — bAUTO Phase 1 (Foundation + website customer screens) — DONE
+Spec: user's Fixing_Prompt.docx (bAUTO automotive marketplace, 7 phases). User choices: phase-by-phase with check after each; bAUTO visible to everyone now; labelled sample vehicles/dealers (AUTO_SAMPLE_DATA=true); dealer docs required: ID, RCCM, Tax ID, proof of address, signed partner agreement; broker docs: ID, proof of address, RCCM/trade reg, professional licence, signed agreement (to build in Phase 3).
+- DB (migration 0081_auto_foundation; also adds car_dealership/car_broker business types): auto_categories, auto_brands, auto_models(variants JSONB), auto_features, auto_banners, auto_partner_profiles (dealer|broker), auto_vehicles (condition/body/fuel/transmission separate fields, price_type fixed|negotiable|on_request with NULL price, private vin/documents, inspection_source none|declared|report|certified, full status list). Locations shared with bIMMO (immo_locations; Attécoubé added).
+- Seed modules/auto/seed.py: 11 categories (no motorcycles), 16 brands + models, 15 features, 2 banners, 3 sample partners, 12 sample vehicles.
+- Public API /api/auto: home, categories, brands(+models), features, vehicles (server-side filters/sort/pagination, FR/EN synonyms incl. body types, pg_trgm typo tolerance, price-on-request excluded from price filters), vehicles/compare (≤4), vehicles/{slug} (+similar, view count), dealers, dealers/{slug}.
+- Admin API /api/admin/auto: CRUD categories/brands/models/features/banners (+409 when in use), dashboard counts. (No admin UI yet — Phase 5.)
+- Website: /auto home, /auto/vehicles, /auto/vehicles/:slug (gallery fullscreen+keys, specs, WhatsApp prefilled FR/EN, call, compare, share, mobile sticky bar), /auto/dealers(+/:slug), /auto/compare, /auto/finance (EMI with disclaimer), /auto/sell & /auto/trade-in placeholders (forms in Phase 4). Module tab active (lib/modules.js).
+- Tests: tests/test_auto_phase1.py (7) + test_auto_phase1_extended.py (18) pass; testing agent iteration 149 issues all fixed.
+- NOTE: backend runs 4 uvicorn workers — restart backend after code changes.
+### bAUTO next phases
+- Phase 2: native Expo mobile bAUTO screens (home, discovery, details, dealers, compare, favourites) + favourites/saved searches API.
+- Phase 3: dealer/broker onboarding (/auto/partner: register with required docs, login, dashboard, inventory CRUD, vehicle docs, inspection reports, commercial agreement summary).
+- Phase 4: Sell My Vehicle (Option A BAKED assigns / Option B choose partner), seller leads, buyer enquiries, callbacks.
+- Phase 5: Super Admin bAUTO section (partner/vehicle approvals, re-approval, docs, commercial agreements & billing, homepage mgmt, master data UI, reports, audit).
+- Phase 6: test drives, financing & trade-in enquiries, reviews, saved searches, recommendations, notifications, Activity.
+- Phase 7: QA, low-end Android, APK/AAB.
+
+## 2026-12-15 — bAUTO Phase 2 (native phone app screens + favourites) — DONE
+- Backend: auto_favourites (migration 0082), GET/POST/DELETE /api/auto/favourites[/{vehicle_id}] (login required, idempotent, only published vehicles, race-safe).
+- Mobile (Expo): lib/auto.ts (types, labels, FCFA, EMI, compare/recent via AsyncStorage, favourites store, web-safe notify/share), components/auto/{AutoBits,AutoHome,AutoTools}.tsx, routes app/auto/{vehicles, vehicle/[slug], dealers, dealer/[slug], compare, finance, favourites}. ModuleHome renders AutoHome; lib/modules.ts auto → active.
+- Mobile web preview must be rebuilt with `cd /app/mobile && npm run export:web` (EXPO_WEB_BASE_URL=/api/app-preview).
+- Tests: test_auto_phase1.py, test_auto_phase1_extended.py, test_auto_phase2_favourites.py — 32 pass. Testing agent iteration 150 issues fixed (web price/km filter, input widths, web alerts/share, gallery counter, favourites list refresh, single favourites fetch, light-theme chip contrast).
+- Sell/Trade-in on the app currently route to the dealers directory (forms in Phase 4).
+
+## 2026-12-15 — bAUTO Phase 3: Dealer & broker portal (/auto/partner) — DONE
+- Backend: modules/auto/applications.py (apply + signed doc uploads, login → partner or applicant token, applicant status/add/remove docs/resubmit; requested docs need a fresh upload after the request; duplicate files rejected), modules/auto/partner_routes.py (me, profile, dashboard, photo uploads + /api/auto/media, vehicles CRUD, submit for review, reserve/active/unpublish/sold, archive, delete draft; edits to reviewed fields on live listings stored in pending_changes), admin_routes.py (applications approve/request-info/reject, vehicle approve/reject/suspend/approve-changes/reject-changes, feature/certify, partners verify/suspend). Migration 0083 (auto_vehicles.pending_changes JSONB none_as_null).
+- Required docs — dealer: ID, RCCM, Tax ID (DFE/NCC), proof of address, signed partner agreement; broker: ID, proof of address, RCCM, professional licence, signed partner agreement. Printable agreement at /auto/partner/agreement.
+- Frontend: apps/auto-partner/* (register, login, application, agreement, dashboard, vehicle editor, profile); admin pages/admin/AdminAuto.jsx + AdminAutoVehicle.jsx at /admin/auto. Links: /Sell-on-baked bAUTO card, /auto/dealers join block, /auto/sell placeholder → /auto/partner/register.
+- Demo accounts: scripts/seed_auto_demo_accounts.py (see test_credentials.md); demo partners/vehicles flagged is_sample.
+- Tests: iteration_151 (full), iteration_152 (fix retest 6/6). Pytest: test_auto_partner_portal.py, test_auto_partner_edge.py + earlier auto suites — 46 passed.
+
+## bAUTO backlog
+- P1: Sell-my-vehicle / trade-in request forms (Phase 4), Super Admin master-data screens (brands, models, categories, banners), buyer enquiries/leads inbox for partners, partner portal in the Expo app.
+- P2: Price-drop alerts on favourites, vehicle documents (carte grise) private upload, inspection reports.
+
+## 2026-12-15 — bAUTO Phase 4: Sell my vehicle / Trade-in — DONE
+- Backend: modules/auto/owner_leads.py — customer (login required): photo uploads (per-customer folder), private registration-card upload, create request (route baked|direct, kind sell|trade_in, catalogue vehicle or free-text wish, callback contact), list mine, cancel (status cancelled). Partner: list assigned/direct requests, view registration card, status in_progress/offer_made(amount)/listed/closed. Admin: list (status/route filters), view card, assign/reassign to verified partners with portal login, decline/close, assignable partner list. SMS (existing provider; dev provider in preview logs only) on assigned (incl. direct submit), offer, closed; partner email in background. Model AutoOwnerLead, migration 0084. Dealer detail exposes accepts_requests (verified + has login); seed sample dealers cannot receive direct requests.
+- Web: /auto/sell & /auto/trade-in (choice page + form, AutoSell.jsx), dealer page Sell / Trade-in / Callback buttons, vehicle page trade-in link, Activities → Vehicle tab (MyVehicleRequests.jsx), partner portal "Propriétaires" page, Super Admin /admin/auto/owner-leads with match hints (area/brand/category).
+- Mobile (Expo): app/auto/sell.tsx, app/auto/my-requests.tsx; bAUTO home Sell/Trade-in, dealer and vehicle pages link to it; Profile + Activity entries. Added expo-document-picker.
+- Tests: iteration_153 (backend 18/18, frontend ~97%), fixes applied after; tests/test_auto_owner_leads.py (run with -n 0; tests share state).
+- Backlog: dealer ratings/reviews for bAUTO (filter by rating), partner notification when owner cancels, native Expo Go check of sell form.
+
+## 2026-12-16 — bAUTO Super Admin catalogue ("Brands & banners") — DONE
+- /admin/auto/catalog (AdminAutoCatalog.jsx): brands (logo, popular, order, active) with nested models (variants), categories (FR/EN + image), equipment/features, home banners (FR/EN titles, subtitle, wide image, CTA text + link, order, active). Add/edit/hide/delete; items used by vehicles can't be deleted (409).
+- Backend: POST /api/admin/auto/uploads (admin-only images → /api/auto/media/.../auto/admin/); generic CRUD slugs now truncated to column length with random fallback; PATCH applies only sent fields.
+- Tests: iteration_154 (14/14 backend pytest tests/test_auto_admin_catalog.py, frontend ~95%) + fixes (variants typing, long-name 500, banner image check, brand initials fallback).
+- Note: seeded brands have no logos yet (initials shown) — upload logos in the catalogue.

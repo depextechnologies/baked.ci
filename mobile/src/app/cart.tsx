@@ -5,6 +5,7 @@ import React from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { sizedUri } from '@/lib/img';
 import { BrandName } from '@/components/BrandName';
 import { QtyStepper } from '@/components/commerce/QtyStepper';
 import { AppText } from '@/components/ui/AppText';
@@ -105,7 +106,7 @@ function Row({ image, title, sub, price, right, unavailable, testID }: { image?:
   const { t } = useApp();
   return (
     <View style={[styles.row, unavailable && { opacity: 0.5 }]} testID={testID}>
-      <View style={styles.thumb}>{image ? <Image source={image} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}</View>
+      <View style={styles.thumb}>{image ? <Image source={sizedUri(image, 90)} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}</View>
       <View style={{ flex: 1, gap: 2 }}>
         <AppText weight="semibold" size={14} numberOfLines={2}>{title}</AppText>
         {sub ? <AppText size={12} color={colors.textMuted} numberOfLines={2}>{sub}</AppText> : null}

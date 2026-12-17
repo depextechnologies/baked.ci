@@ -63,7 +63,7 @@ export const CartPage = () => {
         </div>
         <h2 className="text-2xl font-bold">{t("cart.empty_title")}</h2>
         <p className="text-sm text-muted-foreground mt-2">{t("cart.empty_subtitle")}</p>
-        <Button onClick={() => navigate("/")} className="mt-6 baked-btn h-11 px-6 font-semibold text-black" style={{ backgroundColor: theme.accent }}>
+        <Button onClick={() => navigate("/mart")} className="mt-6 baked-btn h-11 px-6 font-semibold text-black" style={{ backgroundColor: theme.accent }}>
           {t("cart.empty_cta")}
         </Button>
       </div>

@@ -1,0 +1,50 @@
+{
+  "summary": "bAUTO Phase 1 tested end to end (backend pytest plus Playwright at desktop 1920 and mobile 390). Working: home, search and filters (FR words, 'toyta' typo, brand→model, every filter, sort, reset, URL persists on refresh, price-on-request excluded when a price filter is set, number inputs keep focus), vehicle detail (gallery, WhatsApp FR/EN message with title and reference, tel: link, share, compare, Mensualités, trade-in, similar vehicles, 404), compare (4 max, toast on the 5th, table, remove, empty state), dealers directory and profile, EMI calculator (298 621 FCFA for 15M/3M/9%/48 months; 0% gives 250 000; down > price shows an error), sell and trade-in pages, EN toggle, light theme, other module tabs. No blocking bugs found; the issues are minor UX, data and image problems.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "GET /api/auto/vehicles?q=SUV Abidjan", "issue": "Returns 0 results, although a code comment in routes.py says 'SUV Abidjan' works. Body-type words (suv, berline, pick-up, citadine, 4x4…) are not in SYNONYMS and body_type is not among the text-search columns. Fix: add body_type synonyms (FR/EN) to SYNONYMS in routes.py."},
+      {"endpoint": "seed data (seed.py)", "issue": "The FR sample description contains the English enum value ('…2019, état used'). Spec mismatch: BMW X5 xDrive40i is listed as 2500 cc / 150 ch. Dealer brands arrays don't match listings: Cocody Motors sells a BMW X5 but its brands are [toyota, hyundai, mercedes-benz], so the dealers brand filter 'BMW' returns 0. Category 'SUV & 4x4' gives 2 vehicles while body_type=suv gives 5, because SUVs are spread across the luxury, electric and hybrid categories."},
+      {"endpoint": "vehicle title", "issue": "The title joins model and variant, which duplicates words: 'Mercedes-Benz Classe E E 300 AMG Line'."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Route change on /auto/*", "issue": "No scroll-to-top on navigation. A card clicked from the middle of the home page opens the detail page at scrollY≈1591, and a similar-vehicle click opens at ≈297, so users land in the middle of the page.", "selector": "[data-testid^=auto-card-]", "priority": "MEDIUM"},
+      {"component": "VehicleCard badges", "issue": "On cards with 3 badges (Occasion certifiée + À la une + Exemple, e.g. AU-S002 and AU-S011), the 'Exemple' badge goes under the compare button and is cut to 'Exempl'; in narrower grids it wraps onto a second line.", "selector": "[data-testid=auto-card-AU-S002]", "priority": "MEDIUM"},
+      {"component": "AutoVehicle mobile (390px)", "issue": "The contact card (price, WhatsApp, Call) only appears after the gallery, description, specs, features and similar vehicles, far down the page. There is no sticky bottom contact bar on mobile.", "selector": "[data-testid=auto-contact]", "priority": "MEDIUM"},
+      {"component": "Gallery fullscreen", "issue": "Escape key does not close fullscreen, and there is no keyboard navigation with the arrow keys.", "selector": "[data-testid=auto-gallery-full]", "priority": "LOW"},
+      {"component": "AutoDealer profile", "issue": "A partner with 0 vehicles shows <CardSkeleton/> (a loading placeholder that never goes away) instead of an empty-state message.", "selector": "[data-testid=auto-dealer]", "priority": "LOW"},
+      {"component": "Reset filters", "issue": "The reset button is hidden when only sort or q is set; this is minor.", "selector": "[data-testid=auto-filters-reset]", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Vehicle images (seed)", "issues": ["Many images don't match the vehicle: Land Cruiser Prado shows a Toyota 4Runner; Mercedes Classe E and BMW X5 both show a Mercedes-AMG GT; Ford Ranger and Toyota Hilux show a Ford F-150; Kia Picanto and Peugeot 208 share the same red Mazda photo; Hyundai Tucson uses the RAV4 photo; Corolla shows an old Camry. The categories Luxe and Sportive, and SUV and Crossover, share the same image."]},
+      {"screen": "Prices", "issues": ["fcfa() uses toLocaleString('fr-FR'), which puts a narrow no-break space (U+202F) between thousands. In the app font this sometimes renders with no visible gap ('21500000 FCFA' next to '38 000 000 FCFA'). Consider replacing U+202F with a regular non-breaking space."]},
+      {"screen": "Compare table", "issues": ["Differing values are shown only in bold, which is barely visible when almost every row differs. Consider a background tint."]},
+      {"screen": "Mobile compare bar", "issues": ["The floating compare bar wraps '1/4 à comparer' onto 2 lines and sits right above or on top of the bottom-nav FAB."]},
+      {"screen": "EN mode", "issues": ["'Réf.' is not translated on the vehicle detail page."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_auto_phase1.py", "/app/backend/tests/test_auto_phase1_extended.py", "/app/test_reports/pytest/auto_phase1_ext.xml"],
+  "action_items": [
+    "Add a ScrollToTop on route change for /auto routes (or app-wide).",
+    "Fix the badge overlap with the compare button on VehicleCard (limit the number of badges, or add right padding).",
+    "Add a sticky mobile contact bar (price + WhatsApp + Call) on the vehicle detail page.",
+    "Add body-type words to SYNONYMS so 'SUV Abidjan', 'berline' and 'pick-up' work in text search.",
+    "Fix seed data: FR description enum ('état used'), BMW X5 specs, dealer brands arrays matching their listings, and vehicle images that match the make and model.",
+    "Show an empty state instead of a skeleton for dealers with 0 listings; close fullscreen gallery on Escape."
+  ],
+  "critical_code_review_comments": [
+    "AutoSearch calls the API on every keystroke in the number filters (each keystroke changes the URL and triggers a fetch). It works and keeps focus, but a debounce would cut the extra requests.",
+    "AutoFinance: Number('') turns into 0, so a cleared field immediately shows 0 and the error message. The error text is the same generic message whatever field is wrong (price, rate or months).",
+    "Compare page: slugs saved in localStorage that no longer resolve (unpublished vehicles) are filtered out of the display but still count toward the 4-vehicle limit.",
+    "GET /vehicles/{slug} increments view_count on every fetch, with no bot or de-duplication protection (fine for Phase 1)."
+  ],
+  "updated_files": ["/app/backend/tests/test_auto_phase1_extended.py"],
+  "success_rate": {"backend": "96% (25/26: 7 original + 18/19 extended; only failure is 'SUV Abidjan' text search)", "frontend": "~92% (all core flows pass; issues are UX, design and data)"},
+  "seed_data_creation": "None. No sample data was modified. Compare localStorage was cleared after the tests.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Admin login is /api/admin/auth/login (the admin CRUD is covered by test_auto_phase1.py). 12 sample vehicles AU-S001..S012, AU-S009 Tesla is price on_request; dealers abidjan-auto-premium, cocody-motors, yao-auto-conseil (broker). The extended test test_suv_abidjan_text fails until body-type synonyms are added. Mobile web has no module tab bar; bAUTO is reached through the m-bnav-fab app selector (m-app-selector-auto)."
+}

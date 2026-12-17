@@ -8,6 +8,8 @@ import { AdminApp } from "@/apps/admin/AdminApp";
 import { PartnerLandingApp } from "@/apps/partner-landing/PartnerLandingApp";
 import { PartnerHubApp } from "@/apps/partner-hub/PartnerHubApp";
 import { PartnerPortalApp } from "@/apps/partner-portal/PartnerPortalApp";
+import { ImmoPartnerApp } from "@/apps/immo-partner/ImmoPartnerApp";
+import { AutoPartnerApp } from "@/apps/auto-partner/AutoPartnerApp";
 import { FoodPartnerApp } from "@/apps/foodbaked/PartnerApp";
 import { FoodSellersApp } from "@/apps/foodbaked/SellersApp";
 import MyReservationsPage from "@/apps/foodbaked/pages/MyReservationsPage";
@@ -68,6 +70,10 @@ const App = () => (
         <Routes>
           <Route path="/admin/*" element={<AdminApp />} />
           <Route path="/partner-portal/*" element={<PartnerPortalApp />} />
+          <Route path="/immo/partner/*" element={<ImmoPartnerApp />} />
+          <Route path="/immo/agent" element={<Navigate to="/immo/partner/register" replace />} />
+          <Route path="/immo/broker" element={<Navigate to="/immo/partner/register" replace />} />
+          <Route path="/auto/partner/*" element={<AutoPartnerApp />} />
           <Route path="/driver/*" element={<DriverApp />} />
           <Route path="/send/track/:jobId" element={<SendTrackApp />} />
           {/* Restaurant Partner Portal — bFOOD. Registered BEFORE the

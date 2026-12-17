@@ -168,3 +168,7 @@ signing/mapping-v3.txt
 signing/mapping-v4.txt
 signing/mapping-v5.txt
 signing/mapping-v6.txt
+frontend/public/downloads/baked-live-v7-a4cf428a47b9ecce.apk
+
+# Local preview Postgres data (persistent volume)
+.pgdata/

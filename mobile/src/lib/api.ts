@@ -25,13 +25,13 @@ const detailToMessage = (detail: unknown): string => {
   return '';
 };
 
-type Opts = { method?: string; body?: unknown; auth?: boolean; timeoutMs?: number; retries?: number };
+type Opts = { method?: string; body?: unknown; auth?: boolean; token?: string; timeoutMs?: number; retries?: number };
 
 export async function api<T = any>(path: string, opts: Opts = {}): Promise<T> {
-  const { method = 'GET', body, auth = true, timeoutMs = 15000, retries = method === 'GET' ? 1 : 0 } = opts;
+  const { method = 'GET', body, auth = true, token, timeoutMs = 15000, retries = method === 'GET' ? 1 : 0 } = opts;
   const headers: Record<string, string> = { Accept: 'application/json', 'X-BAKED-Language': language };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
-  if (auth && authToken) headers.Authorization = `Bearer ${authToken}`;
+  if (token || (auth && authToken)) headers.Authorization = `Bearer ${token || authToken}`;
 
   for (let attempt = 0; ; attempt++) {
     const ctrl = new AbortController();

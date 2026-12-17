@@ -1,0 +1,42 @@
+{
+  "summary": "bAUTO 'Sell My Vehicle' (via BAKED + direct) tested end-to-end. Backend: new pytest suite tests/test_auto_owner_leads.py 18/18 PASS (after a backend restart). It covers auth (401), upload validation, external photo URL 422, photos/callback/trade-wish required, sample dealer 422 partner_unavailable, create via BAKED (status new, VND-XXXXXX), direct trade-in (status assigned right away + SMS), owner /mine hides private fields, dealer sees direct lead but not the unassigned one, admin list + route/status filters, registration card access (admin 200, unassigned partner 404, customer token 401/403, assigned partner 200), assign shows the request to the partner and the partner to the owner, broker isolation (404 on list/status/doc), offer (422 without amount, SMS), partner close + 409 once closed, admin close + 409 assign, owner cancel + 409, dealer accepts_requests. SMS dev log lines were seen for assigned/offer/closed. Frontend (Playwright, desktop): choice page with 2 cards (direct → /auto/dealers?verified=1&for=sell); logged-out sign-in prompt + login modal; full form with native selects, no-photo error, photo upload, registration card PDF, callback time, success with reference VND-BADB42 and a link to Activity; sample dealer shows auto-dealer-sell-baked; DEMO Abidjan Motors page sell/tradein/callback buttons; recipient text names the dealer; callback preselected; direct submit success text; vehicle 'Reprise' link preselects the wanted vehicle; trade-in with no wish shows an error; Activity cards show status/partner/phone/WhatsApp/offer, and cancel works. Admin: stat auto-stat-owner-leads, tab, route badges, filters, assign select (Assign→Reassign, status assigned), registration card opens. Partner: auto-dash-new-leads banner, nav, lead cards with callback/trade/doc (PDF 200), in_progress → offer → closed. Mobile Expo /api/app-preview/auto/sell shows the sign-in gate when logged out (logged-in mobile form and the AutoHome button were not tested).",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "ENV / supervisor", "issue": "The backend runs as 'uvicorn --workers 4' WITHOUT --reload. modules/auto/routes.py was changed at 12:59, after the 12:56 start, so GET /api/auto/dealers/{slug} returned no 'accepts_requests' until I ran 'sudo supervisorctl restart backend'. Restart the backend after every backend edit, or the code under test is stale."},
+      {"endpoint": "POST /api/auto/owner-leads", "issue": "email_partner() is awaited inside the request, so SMTP time is added to the submit/assign response. Run it as a background task like the SMS."},
+      {"endpoint": "POST /api/auto/owner-leads", "issue": "Photo URLs are checked only by prefix (auto/owner/). An owner can attach photos uploaded by another customer. Low risk."},
+      {"endpoint": "POST /api/auto/owner-leads/{id}/cancel", "issue": "When the owner cancels, the assigned partner gets no notification and no 'cancelled' marker in the partner view; it just shows as Closed. Admin status 'new' on a direct lead also silently removes it from the partner."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [
+      {"flow": "Vehicle page trade-in link (AutoVehicle.jsx L87)", "issue": "&partner= is added when the vehicle is not a sample, but the link does not check that the partner accepts_requests (verified + has login). If the partner is not verified or has no login, submitting fails with 422 partner_unavailable. Use partner.accepts_requests (or fall back to the BAKED route).", "affected_selectors": ["[data-testid='auto-tradein-link']"]}
+    ],
+    "design_issues": [
+      {"screen": "Partner /auto/partner/owner-leads card", "issues": ["Fuel and gearbox show raw English enum values ('diesel · manual') in the French UI. Localise with OPTIONS labels."]},
+      {"screen": "Admin owner requests assign select", "issues": ["No '★ match' appears for any partner: the demo partners have empty brands/categories/service_areas. matchScore also ignores specialization (sell vs trade-in) and the partner's location_id. Add seed preferences to the demo partners so the matching can be seen.", "TEST_ dealers left from earlier iterations (TEST_Updated Motors, TEST_dealer Motors) show in the assign list and the public /auto/dealers directory."]},
+      {"screen": "/profile/activities?tab=vehicle", "issues": ["The top module nav highlights bMART while the user views the Vehicle tab (minor)."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_auto_owner_leads.py", "/app/test_reports/pytest/auto_owner_leads.xml"],
+  "action_items": [
+    "Restart the backend after backend code changes: there is no hot reload (4 workers). Done once during this test.",
+    "AutoVehicle trade-in link: add &partner= only when the dealer accepts_requests.",
+    "Localise fuel/transmission labels on the partner OwnerLeadsPage card.",
+    "Optional: send the partner email in the background; tell the partner when an owner cancels; seed brands/areas on the demo partners so ★ match can be seen; clean up the TEST_ dealers."
+  ],
+  "critical_code_review_comments": [
+    "owner_leads.py: email_partner awaited inline (latency); image ownership not enforced; cancel by owner does not notify the partner.",
+    "admin_lead_status 'new' clears the assignment even for route=direct leads. Consider blocking it for direct leads or warning the admin.",
+    "partner_lead_status lets the status go back from listed to in_progress/offer_made (no transition guard). Acceptable for an MVP."
+  ],
+  "updated_files": ["/app/backend/tests/test_auto_owner_leads.py"],
+  "success_rate": {"backend": "100% (18/18 after restart)", "frontend": "~97% (all flows pass; minor design/i18n items)"},
+  "test_credentials": "Used /app/memory/test_credentials.md: Super Admin, auto.owner.demo@test.example/AutoOwner@2026 (POST /api/auth/login/email), dealer.demo@baked.ci, carbroker.demo@baked.ci",
+  "seed_data_creation": "Created several TEST_ requests for the demo owner (API runs + UI VND-BADB42, VND-E995A8, VND-246057). All were closed, cancelled or rejected by the end, so they stay in the owner's Activity as Closed. VND-31FE6E (assigned) and VND-1AE72A (offer_made) were not touched.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run: cd /app/backend && python -m pytest tests/test_auto_owner_leads.py -n0. Customer email login is POST /api/auth/login/email. For the UI, put tokens in localStorage: baked_access_token (customer), auto_partner_token (partner), baked_admin_token (admin). DEMO dealer slug is demo-abidjan-motors-4091; the sample dealer is cocody-motors. The backend has no --reload: restart it after code edits. Registration card buttons open a blob via window.open, so in headless check the /documents/ network response (200 application/pdf) instead of a popup."
+}

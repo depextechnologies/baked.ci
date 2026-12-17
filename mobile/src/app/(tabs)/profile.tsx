@@ -1,7 +1,7 @@
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { Bell, ChevronRight, Heart, ShoppingBag, CircleHelp, Globe, LogOut, MapPin, Moon, Pencil, ShieldCheck, UserPen, Wallet } from 'lucide-react-native';
+import { Bell, Building2, Car, ChevronRight, Heart, ShoppingBag, CircleHelp, Globe, LogOut, MapPin, Moon, Pencil, ShieldCheck, UserPen, Wallet } from 'lucide-react-native';
 import React from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -20,7 +20,7 @@ import { colors, radius, themed } from '@/theme';
 type Item = { id: string; icon: any; label: string; value?: React.ReactNode; onPress?: () => void; auth?: boolean };
 
 export default function Profile() {
-  const { t } = useApp();
+  const { t, lang } = useApp();
   const { mode } = useThemeMode();
   const { customer, isAuthed, signOut } = useSession();
   const gate = (p: string) => router.push((isAuthed ? p : `/login?redirect=${p}`) as any);
@@ -29,6 +29,8 @@ export default function Profile() {
     ...(isAuthed ? [{ id: 'edit', icon: UserPen, label: t('profile.edit'), onPress: () => router.push('/profile-edit' as any) }] : []),
     { id: 'addresses', icon: MapPin, label: t('profile.addresses'), onPress: () => router.push('/addresses' as any) },
     { id: 'wallet', icon: Wallet, label: t('profile.wallet'), onPress: () => gate('/wallet') },
+    { id: 'auto-requests', icon: Car, label: lang === 'en' ? 'My sell & trade-in requests' : 'Mes ventes & reprises', onPress: () => gate('/auto/my-requests') },
+    { id: 'immo-requests', icon: Building2, label: lang === 'en' ? 'My property requests' : 'Mes biens confiés', onPress: () => gate('/immo/my-requests') },
     { id: 'favourites', icon: Heart, label: t('food.favourites'), onPress: () => gate('/food/favourites') },
     { id: 'cart', icon: ShoppingBag, label: t('cart.title'), onPress: () => router.push('/cart') },
     { id: 'notifications', icon: Bell, label: t('profile.notifications'), onPress: () => gate('/notifications') },

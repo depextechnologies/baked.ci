@@ -63,7 +63,7 @@ function VariantSheet({ p, title, onClose }: { p: ShopListItem; title: string; o
   );
 }
 
-export function ShopCard({ p, icon }: { p: ShopListItem; icon?: any }) {
+function ShopCardView({ p, icon }: { p: ShopListItem; icon?: any }) {
   const { t, lang } = useApp();
   const { shop, setShopQty } = useCart();
   const [sheet, setSheet] = useState(false);
@@ -115,3 +115,6 @@ const styles = themed(() => StyleSheet.create({
   sheet: { backgroundColor: colors.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, paddingBottom: 34, gap: 10, borderTopWidth: 1, borderColor: colors.border },
   sheetRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 6 },
 }));
+
+// Memoised so list re-renders (cart badge, filters) don't redraw every visible card.
+export const ShopCard = React.memo(ShopCardView);

@@ -697,6 +697,8 @@ async def get_current_partner(
 
     if not partner or not partner.is_active:
         raise HTTPException(status_code=401, detail="Partner not found or inactive")
+    if partner.module == "immo":
+        raise HTTPException(status_code=403, detail="Use the bIMMO partner portal")
     # Stash the JWT-bound store_id on the Partner instance so downstream
     # helpers (like `_assert_owns_warehouse`) can enforce store scoping
     # without every endpoint threading a new argument through.
@@ -770,9 +772,9 @@ async def partner_login(
     """
     row = (
         await session.execute(
-            select(Partner).where(func.lower(Partner.owner_email) == payload.email.lower())
+            select(Partner).where(func.lower(Partner.owner_email) == payload.email.lower(), Partner.module != "immo")
         )
-    ).scalar_one_or_none()
+    ).scalars().first()
     if not row or not row.temp_password_hash:
         raise HTTPException(status_code=401, detail="Invalid email or password")
     if not row.is_active:

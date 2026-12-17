@@ -954,6 +954,10 @@ async def run_seed():
         from shared.suppliers.seed import seed_demo_suppliers
         await seed_demo_suppliers(session)
         # Homepage CMS default stack (CI + IN) — insert-only, admin edits preserved.
+        from modules.immo.seed import seed_immo
+        await seed_immo(session)
+        from modules.auto.seed import seed_auto
+        await seed_auto(session)
         from modules.homepage.seed import seed_homepage, seed_food_homepage, seed_send_homepage, seed_baked_homepage
         await seed_homepage(session)
         await seed_baked_homepage(session)

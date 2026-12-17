@@ -8,6 +8,7 @@ config.resolver.blockList = [
   /node_modules\/(@[^/]+\/)?[^/]+\/(android|ios|cpp|ReactCommon|ReactApple|ReactAndroid|third-party|jni|docs|example|examples)\/.*/,
   /node_modules\/.*\/(__tests__|__mocks__)\/.*/,
   /node_modules\/\.bin\/.*/,
+  /node_modules\/.*debugger-frontend.*\/dist\/.*/,
   /\/\.git\/.*/,
   /\/dist\/_expo\/.*/,
 ];

@@ -1,0 +1,46 @@
+{
+  "summary": "Tested bIMMO Phase 1 end to end: the public discovery API, the Super Admin API and the /admin/immo UI. Backend: 48 of 50 pytest cases pass. Both failures are unhandled IntegrityErrors that come back as 500. Frontend: every tab, the deep-link refresh, the /admin/modules/immo redirect, reject (window.prompt) then approve, feature toggle, verify toggle, search and add-category all work. Sample data is back in its original state: 12 active listings, featured and verified flags restored, IM-S001 re-approved.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/admin/immo/categories", "issue": "A duplicate slug (e.g. slug=villa, or a name_en that slugifies to an existing slug) gives 500 instead of 409. The unique constraint on immo_categories.slug raises an IntegrityError that nothing catches."},
+      {"endpoint": "POST /api/admin/immo/locations", "issue": "A parent_id that does not exist gives 500 (FK IntegrityError). There is no parent existence check and no level-hierarchy check. The slug is slugify(name) and globally unique, so two neighbourhoods with the same name under different communes (or re-adding an existing name) will also 500."},
+      {"endpoint": "POST /api/admin/immo/amenities", "issue": "Same pattern: the slug comes from name_en with no uniqueness check, so a duplicate name gives 500."},
+      {"endpoint": "PUT /api/admin/immo/locations/{id}", "issue": "No cycle check, so parent_id can be set to the location itself or to one of its descendants. _location_ids would then loop forever (the frontier never empties)."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Admin sidebar", "issue": "The bIMMO item still shows a 'SOON' badge even though the module admin is live.", "selector": "sidebar bIMMO link", "priority": "LOW"}
+    ],
+    "integration_issues": [
+      {"flow": "Locations add form", "issue": "The admin has to paste a raw parent ID (iloc_...), and the level is hard-coded to 'neighbourhood'. If the ID is wrong the backend returns 500 and the user only sees the 'Action failed'/500 toast. A parent select (communes) is needed.", "affected_selectors": ["immo-loc-input-parent_id", "immo-loc-add"]}
+    ],
+    "design_issues": [
+      {"screen": "/admin/immo categories/amenities/locations", "issues": ["Lists do not show the is_active state and have no edit or deactivate controls in the UI (the PUT endpoints exist but are unused)", "There is no delete endpoint, so test or mistaken taxonomy rows cannot be removed"]},
+      {"screen": "/admin/immo/properties", "issues": ["Table has no header row (columns are unlabelled)", "Thumbnails were still blank grey when the screenshot was taken. The Unsplash URLs return 200, so this is probably lazy-load timing, not a bug"]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_immo_phase1.py", "/app/test_reports/pytest/immo_phase1.xml"],
+  "action_items": [
+    "Catch IntegrityError (or pre-check the slug) in create_category, create_amenity and create_location and return 409 with a clear message",
+    "Validate parent_id in create/update_location: it must exist, its level must be above the new level, and it must not create a cycle",
+    "Replace the free-text 'Parent location ID' input with a select, and allow choosing the level",
+    "Remove the 'SOON' badge from the bIMMO sidebar entry",
+    "Optional: show is_active on taxonomy lists, and add edit/deactivate actions"
+  ],
+  "critical_code_review_comments": [
+    "Several things can stop a listing from being public: status, availability (sold/rented) and archive. The flags patch with archived:false does nothing, so un-archiving is only possible through approve (which allows the archived status). Acceptable, but worth documenting",
+    "In decide_revision, approve uses setattr on arbitrary keys from r.changes with no whitelist. Restrict this to editable fields before partner revisions go live in Phase 2",
+    "The admin list q filter uses an unescaped ilike with % and _ wildcards. Minor",
+    "The detail endpoint view_count increments on every request with no dedupe or bot filtering. Fine for Phase 1",
+    "The smoke script backend/tests/immo_admin_smoke.sh creates an ACTIVE, non-TEST category 'Serviced residence' (slug serviced-residence). It now shows in the public /api/immo/categories list and is not in seed.py. Each later run of the script will 500 on the duplicate slug. Decide whether to keep it, and make the script idempotent"
+  ],
+  "updated_files": ["/app/backend/tests/test_immo_phase1.py"],
+  "success_rate": {"backend": "96% (48/50)", "frontend": "100% of requested flows"},
+  "seed_data_creation": "There is no delete endpoint, so these rows remain, all INACTIVE: categories 'TEST_cat2 <hex>' and 'TEST_ui cat' (the UI-created one was deactivated via PUT afterwards), amenity 'TEST_am <hex>', location 'TEST_loc <hex>' (neighbourhood under Cocody). Each pytest run adds one more TEST_ category, amenity and location. IM-S001 was rejected and then re-approved through the UI, and the API test rejected and re-approved the cheapest listing. Featured and verified flags were restored.",
+  "test_credentials": "Super Admin depexopenai@gmail.com works. Customer token via /api/auth/otp/request with +225 0700000098 (dev_code).",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run: cd /app/backend && REACT_APP_BACKEND_URL=<url> pytest tests/test_immo_phase1.py. The two expected failures are test_category_duplicate_slug and test_location_bad_parent until 409/422 handling is added. Sample data: 12 active [EXEMPLE] listings IM-S001..S012 and 2 partners (Abidjan Prestige verified, Koffi not). Locations total 37, including TEST_ rows. All admin endpoints return 401 without a token and 401/403 with a customer token (verified)."
+}

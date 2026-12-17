@@ -1,0 +1,50 @@
+{
+  "summary": "Tested the bAUTO Dealer Sign-up Portal end to end (backend pytest + Playwright UI on the public URL). Working: registration as dealership or broker (the document slots change correctly; the client-side 'Missing documents' error; PDF upload; reference AUTO-CI-2026-XXXX; success screen); the agreement page with its print button; login (approved partner goes to the dashboard, applicant goes to /application, wrong password shows auto-login-error); the demo applicant page (status 'Documents requested', BAKED message, tax_id todo, upload and resubmit; demo state restored afterwards); Super Admin applications (doc buttons, request-documents dialog with checkboxes and a required message, Info requested and Approved filters, approve through the confirm dialog, the new partner can sign in with the sign-up password); partner dashboard stats and filters; vehicle editor (create draft, redirect to /vehicles/{id}, missing card, the 3-photo minimum, 'Price on request' hides the price, submit sets In review); admin Pending vehicles and the details page (photos, specs, seller); reject with a reason (the partner sees auto-ed-rejection, edits and resubmits); approve & publish (the public page and search show the vehicle); live edit (mileage goes to pending with the banner while the public page keeps the old value, the price changes at once; the admin diff and Approve/Reject edits work); status actions reserve/online/unpublish/sold/archive and delete draft; profile edit with logo/cover upload shown on the public dealer page; /auto/dealers join button, /auto/sell link and the /Sell-on-baked card all link to /auto/partner/register; security (a bIMMO token gets 403, an applicant token gets 403, another partner's vehicle gets 404, external photo/logo URLs get 422, invalid PDF/photo bytes get 400). Found 2 business-logic gaps in the document-request flow, plus several minor issues.",
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "POST /api/auto/partner/application/resubmit", "issue": "When BAKED requests a document type the applicant already has (for example tax_id, which is exactly the demo case: 'please add a more readable copy of your tax ID'), resubmit is accepted without any new upload. The `have` check counts the old document. The UI also shows the todo as already done (green check) before anything is uploaded. Reproduced in tests/test_auto_partner_edge.py: resubmit returns 200 and should return 422.", "priority": "HIGH"}
+    ],
+    "minor": [
+      {"endpoint": "POST /api/auto/partner/apply", "issue": "One uploaded document ref can fill all 5 required slots (same ref for id_document, rccm, tax_id, ...) and the application is accepted (201). The duplicate-key check only looks at other applications. Reject duplicate refs/keys within one request."},
+      {"endpoint": "POST /api/admin/auto/vehicles/{id}/reject (on a live vehicle with pending edits)", "issue": "reject does not clear pending_changes. On a rejected vehicle, PUT applies the fields directly but leaves the stale pending_changes. The editor Banner checks pending_changes first, so the partner sees 'edits being reviewed' instead of the rejection reason, and the admin keeps seeing an old diff after approval."},
+      {"endpoint": "POST /api/admin/auto/vehicles/{id}/reject-changes", "issue": "The reason is stored in rejection_reason, but the vehicle stays active and the editor Banner only shows the reason for rejected/suspended vehicles, so the partner never sees why their edits were refused. The reason also stays in the admin list as red text on an active listing."},
+      {"endpoint": "POST /api/admin/auto/vehicles/{id}/approve-changes", "issue": "Requires a JSON body (DecisionIn). A POST with no body returns 422. The frontend sends {}, so the UI works; make the body optional for API consumers."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "ApplicationPage todo list", "issue": "A requested doc is marked done (green check) because an older document of the same type exists, before the applicant uploads anything. Same root cause as the resubmit issue.", "selector": "[data-testid=auto-applicant-todo-tax_id]", "priority": "HIGH"},
+      {"component": "RegisterPage", "issue": "The 'Missing documents' error stays on screen after every document is attached, until the next submit. Clear it when a document is attached.", "selector": "[data-testid=auto-register-error]", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Partner dashboard (mobile 390px)", "issues": ["The status filter chips wrap their label onto two lines ('En ligne', 'En vérification'). Add whitespace-nowrap or a horizontal scroll."]},
+      {"screen": "Public dealer page /auto/dealers/{slug}", "issues": ["The uploaded logo is not shown on the dealer detail page (only on directory cards).", "The categories selected in the profile are not shown (brands and service areas are)."]},
+      {"screen": "ApplicationPage after resubmit", "issues": ["The 'Documents to provide' section is still shown when the status is back to 'under review'."]},
+      {"screen": "RegisterPage EN", "issues": ["French spacing before the colon in English text: 'Missing documents : ...', and the same on the editor's \"BAKED's reason :\"."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_auto_partner_portal.py", "/app/backend/tests/test_auto_partner_edge.py", "/app/test_reports/pytest/auto_partner_portal.xml"],
+  "action_items": [
+    "HIGH: In resubmit and the applicant todo, count a requested document as satisfied only if it was uploaded after the request (store requested_at in extra when request-info runs and compare with uploaded_at).",
+    "Reject duplicate doc refs/keys within a single /apply payload.",
+    "Clear pending_changes when a vehicle is rejected (or when a rejected/draft vehicle is saved), and show the rejection reason ahead of the pending-edits banner.",
+    "Show the reject-changes reason to the partner (for example a separate edits_rejection_reason shown on live vehicles) instead of reusing rejection_reason.",
+    "Minor UI: clear the stale register error, use nowrap on the mobile filter chips, show the logo and categories on the public dealer detail, fix the EN colon spacing."
+  ],
+  "critical_code_review_comments": [
+    "applications.resubmit: `have` includes documents uploaded before BAKED's request, so a request-info for an existing type is a no-op.",
+    "applications.apply: there is no uniqueness check of doc keys inside one request, and refs signed as kind 'immo_doc' are shared with bIMMO (a bIMMO upload ref is accepted by bAUTO).",
+    "admin_routes.decide_vehicle: 'reject' keeps pending_changes; 'reject-changes' overloads rejection_reason.",
+    "Login returns an applicant token for rejected applications (bIMMO returns 403 application_rejected). This is an inconsistency, but ApplicationPage has a rejection view, so it is acceptable.",
+    "partner_routes.update_vehicle allows edits while the vehicle is pending_review, so the admin may approve content that changed during review. Consider locking it or resetting it to draft."
+  ],
+  "updated_files": ["/app/backend/tests/test_auto_partner_portal.py", "/app/backend/tests/test_auto_partner_edge.py", "/app/backend/tests/_restore_demo_applicant.py", "/app/backend/tests/_cleanup_auto_partner_tests.py"],
+  "success_rate": {"backend": "93% (13/14; the 1 failure is the resubmit loophole)", "frontend": "95% (all requested flows work; there is 1 logic display bug plus minor design issues)"},
+  "test_credentials": "Used /app/memory/test_credentials.md (Super Admin, dealer.demo, carbroker.demo, autoapplicant.demo, agency.demo). All of them work.",
+  "seed_data_creation": "Created TEST applicants/partners test_auto_{hex}@test.example (4 approved partners are now deactivated via admin PATCH is_active=false, 1 edge-test application is rejected). Vehicles created under dealer.demo and the TEST broker are archived (they show under the dealer.demo 'Archivé' filter). The demo applicant autoapplicant.demo was resubmitted once, then restored to additional_info_required for tax_id, and the TEST_taxid.pdf upload was deleted.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run the tests with: cd /app/backend && REACT_APP_BACKEND_URL=... python -m pytest tests/test_auto_partner_portal.py tests/test_auto_partner_edge.py -o addopts=\"\". The tests share STATE across classes, so don't use xdist loadscope. Watch the rate limits: apply is 10/h per IP, login 20/5min. After the tests, run tests/_cleanup_auto_partner_tests.py. If the demo applicant gets resubmitted, run tests/_restore_demo_applicant.py. test_auto_partner_edge.py is expected to fail until the resubmit fix lands.",
+  "rca of the issue": "Requested-doc loophole: decide_application(request-info) only stores requested_docs (types). resubmit and the frontend todo compute `have = {d.type for d in documents}`, which includes documents uploaded before the request. Fix: save requested_at at request time and, for each requested type, require a document with uploaded_at > requested_at. Reproduce: as admin, request-info tax_id on an application that already has tax_id, then POST /application/resubmit with no upload; it returns 200 and should return 422."
+}

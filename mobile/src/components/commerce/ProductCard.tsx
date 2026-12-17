@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { sizedUri } from '@/lib/img';
 import { formatMoney } from '@/lib/format';
 import { MODULES } from '@/lib/modules';
 import { notify } from '@/lib/notify';
@@ -21,7 +22,7 @@ export function useMartAdd() {
   return (p: MartProduct, qty: number) => setMartQty(p, qty).catch((e) => notify(e?.message || t('common.network_error')));
 }
 
-export function ProductCard({ p, width }: { p: MartProduct; width: number | `${number}%` }) {
+function ProductCardView({ p, width }: { p: MartProduct; width: number | `${number}%` }) {
   const { t, lang } = useApp();
   const { martQty } = useCart();
   const change = useMartAdd();
@@ -31,7 +32,7 @@ export function ProductCard({ p, width }: { p: MartProduct; width: number | `${n
   return (
     <Touchable testID={`product-card-${p.id}`} onPress={() => router.push(`/mart/product/${p.id}`)} style={[styles.card, { width }]} scale={0.98}>
       <View style={styles.imgBox}>
-        {p.image ? <Image source={p.image} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} /> : null}
+        {p.image ? <Image source={sizedUri(p.image, typeof width === 'number' ? width : 200)} recyclingKey={p.id} style={StyleSheet.absoluteFill} contentFit="cover" transition={120} /> : null}
         {p.badge ? <View style={styles.badge}><AppText weight="bold" size={10} color="#000">{p.badge}</AppText></View> : null}
       </View>
       <AppText weight="semibold" size={13} numberOfLines={2} style={{ minHeight: 34 }}>{p.name}</AppText>
@@ -56,3 +57,6 @@ const styles = themed(() => StyleSheet.create({
   badge: { position: 'absolute', top: 6, left: 6, backgroundColor: GREEN, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6 },
   row: { flexDirection: 'row', alignItems: 'center', marginBottom: 6 },
 }));
+
+// Memoised so list re-renders (cart badge, filters) don't redraw every visible card.
+export const ProductCard = React.memo(ProductCardView);

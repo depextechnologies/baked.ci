@@ -68,7 +68,7 @@ export const MobileCart = () => {
         </div>
         <div className="text-lg font-bold">{t("cart.empty_title")}</div>
         <div className="text-xs text-muted-foreground mt-1">{t("cart.empty_subtitle")}</div>
-        <Button data-testid="m-cart-shop" onClick={() => nav("/")} className="baked-btn mt-6 h-11 px-6 font-bold text-black" style={{ backgroundColor: "#77BC1F" }}>
+        <Button data-testid="m-cart-shop" onClick={() => nav("/mart")} className="baked-btn mt-6 h-11 px-6 font-bold text-black" style={{ backgroundColor: "#77BC1F" }}>
           {t("cart.empty_cta")}
         </Button>
       </div>

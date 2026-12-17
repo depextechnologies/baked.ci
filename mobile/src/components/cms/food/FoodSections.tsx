@@ -1,3 +1,4 @@
+import { sizedUri } from '@/lib/img';
 import { MODULES } from '@/lib/modules';
 import { capsBrand } from '@/lib/format';
 import { Image } from 'expo-image';
@@ -82,7 +83,7 @@ export function FoodHead({ title, subtitle, to, testID }: { title?: string; subt
 
 const Tile = ({ img, name, onPress, testID }: { img?: string; name: string; onPress: () => void; testID: string }) => (
   <Touchable testID={testID} onPress={onPress} style={styles.tile} scale={0.95}>
-    <View style={styles.tileImg}>{img ? <Image source={img} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" /> : null}</View>
+    <View style={styles.tileImg}>{img ? <Image source={sizedUri(img, 160)} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" /> : null}</View>
     <AppText size={11} weight="medium" align="center" numberOfLines={2}>{name}</AppText>
   </Touchable>
 );
@@ -166,7 +167,7 @@ export function FoodFeatured({ section }: SectionProps) {
           return (
             <Touchable key={r.id} testID={`food-restaurant-${r.id}`} onPress={() => router.push((dine ? `/food/reserve/${r.id}` : `/food/restaurant/${r.id}`) as any)} style={styles.card} scale={0.98}>
               <View style={styles.cardImg}>
-                <Image source={absUrl(r.image)} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
+                <Image source={sizedUri(absUrl(r.image))} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
                 <View style={styles.eta}><Clock color="#fff" size={10} /><AppText size={10} weight="semibold" color="#fff">{r.eta_min && r.eta_max ? `${r.eta_min}–${r.eta_max} min` : `${r.prep_time_min}–${r.prep_time_max} min`}</AppText></View>
               </View>
               <View style={{ padding: 12, gap: 4 }}>

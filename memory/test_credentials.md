@@ -135,3 +135,26 @@
 - `awa.kone@test.example` / `NewBakedPass2026` — phone +225 0700000201, email verified, has password.
 - Registration/OTP/email/reset codes are returned as `dev_code` in non-production responses (SMS provider = dev; SMTP sends real email).
 - Endpoints: POST /api/auth/register/start, /register/verify, /register/resend, /login/email, /email/send-verification, /email/verify, /password/forgot, /password/reset.
+
+## bIMMO Broker Partner (portal /immo/partner)
+- No permanent broker account (test runs clean up). Create one: POST /api/immo/partner/apply {kind, business_name, contact_name, email (use @test.example), phone, password, address_text, accept_terms:true} → Super Admin POST /api/admin/immo/applications/{id}/approve → POST /api/immo/partner/login.
+- Sample (seeded) agencies are labelled [EXEMPLE]; enquiries on sample listings return 409 sample_listing.
+
+## bIMMO partner portal demo logins (preview) — /immo/partner/login
+Seed (idempotent): `cd backend && DEMO_API=<REACT_APP_BACKEND_URL> DEMO_ADMIN_EMAIL=... DEMO_ADMIN_PASSWORD=... python scripts/seed_immo_demo_accounts.py`
+- Agency (approved + verified, 2 listings: 1 in review, 1 draft): agency.demo@baked.ci / AgencyDemo@2026
+- Independent broker (approved + verified, 2 listings): broker.demo@baked.ci / BrokerDemo@2026
+- Pending applicant (BAKED requested RCCM + Tax ID): applicant.demo@baked.ci / ApplicantDemo@2026 → lands on /immo/partner/application
+
+## bAUTO dealer/broker portal demo logins (preview) — /auto/partner/login
+Seed (idempotent): `cd backend && DEMO_API=<REACT_APP_BACKEND_URL> DEMO_ADMIN_EMAIL=... DEMO_ADMIN_PASSWORD=... python scripts/seed_auto_demo_accounts.py`
+- Approved dealership: dealer.demo@baked.ci / DealerDemo@2026 (DEMO Abidjan Motors — 1 live sample vehicle + 1 draft)
+- Approved independent broker: carbroker.demo@baked.ci / CarBroker@2026 (DEMO Koné Auto Courtage — 1 vehicle pending review + 1 draft)
+- Pending applicant (BAKED requested Tax ID): autoapplicant.demo@baked.ci / AutoApplicant@2026 → lands on /auto/partner/application
+- Super Admin review: /admin/auto (applications, pending vehicles, pending edits, dealers)
+
+## bAUTO vehicle owner (sell / trade-in requests) — customer account
+- auto.owner.demo@test.example / AutoOwner@2026 (email login on the website; phone +225 0700000301). Has requests VND-31FE6E (via BAKED → assigned to DEMO Abidjan Motors) and VND-1AE72A (direct trade-in, offer made).
+- Owner requests: website /auto/sell, /auto/trade-in, Activity tab /profile/activities?tab=vehicle; partner /auto/partner/owner-leads; Super Admin /admin/auto/owner-leads.
+- Sample (seed) dealers without portal login cannot receive direct requests (422 partner_unavailable); demo partners above can.
+- Note: backend runs without --reload in this pod; restart backend after backend edits.

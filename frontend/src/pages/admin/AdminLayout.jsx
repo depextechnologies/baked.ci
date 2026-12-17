@@ -81,7 +81,7 @@ export const AdminLayout = () => {
                 style={active ? { backgroundColor: m.color } : {}}>
                 <Icon size={16} style={active ? {} : { color: m.color }} />
                 <span className="flex-1">b{m.label}</span>
-                {m.status !== "active" && <span className="text-[9px] uppercase tracking-widest opacity-60">soon</span>}
+                {m.status !== "active" && m.code !== "immo" && <span className="text-[9px] uppercase tracking-widest opacity-60">soon</span>}
               </Link>
             );
           })}

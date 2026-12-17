@@ -23,6 +23,19 @@ import { CartRouteDrawerRedirect } from "@/components/cart/CartRouteDrawerRedire
 import { CheckoutPage } from "@/pages/CheckoutPage";
 import { OrderDetailPage, OrdersListPage } from "@/pages/OrderPages";
 import { ComingSoonPage } from "@/pages/ComingSoonPage";
+import ImmoHome from "@/apps/immobaked/ImmoHome";
+import AutoHome from "@/apps/autobaked/AutoHome";
+import AutoSearch from "@/apps/autobaked/AutoSearch";
+import AutoVehicle from "@/apps/autobaked/AutoVehicle";
+import { AutoDealer, AutoDealers } from "@/apps/autobaked/AutoDealers";
+import { AutoCompare, AutoFinance } from "@/apps/autobaked/AutoTools";
+import AutoSell from "@/apps/autobaked/AutoSell";
+import ImmoSearch from "@/apps/immobaked/ImmoSearch";
+import ImmoProperty from "@/apps/immobaked/ImmoProperty";
+import { ImmoAgencies, ImmoAgency } from "@/apps/immobaked/ImmoAgency";
+import { ListPropertyChooser, OwnerOptions } from "@/apps/immobaked/ListProperty";
+import OwnerLeadForm from "@/apps/immobaked/OwnerLeadForm";
+import MyPropertyRequests from "@/apps/immobaked/MyPropertyRequests";
 import { FoodHome } from "@/apps/foodbaked/pages/FoodHome";
 import { FoodDiscoveryPage } from "@/apps/foodbaked/pages/FoodDiscoveryPage";
 import { FoodSearchResultsPage } from "@/apps/foodbaked/pages/FoodSearchResultsPage";
@@ -92,7 +105,7 @@ import { ShopCheckout, ShopOrderConfirmation } from "@/apps/shopbaked/pages/Shop
 // in lock-step without duplication.
 const FOOTER_LANDING_PATHS = [
   "/shop/seller", "/food/partner", "/mart/partner", "/mart/seller",
-  "/auto/partner", "/auto/seller", "/immo/partner", "/immo/agent", "/immo/broker",
+  "/auto/partner", "/auto/seller",
   "/blog", "/news", "/careers", "/help", "/contact",
   "/investors", "/franchise",
   "/delivery-partner", "/driver-registration", "/merchant-registration",
@@ -135,7 +148,8 @@ const DesktopCustomerShell = () => (
     <CartDrawer />
     <ConditionalModuleTabs />
     <Routes>
-      <Route path="/" element={<ConfigHomepage />} />
+      <Route path="/" element={<ShopHome basePath="/shop" />} />
+      <Route path="/mart" element={<ConfigHomepage />} />
       <Route path="/categories" element={<CategoriesIndexPage />} />
       <Route path="/categories/:slug" element={<CategoryDetailPage />} />
       {/* Workstream 3 Phase C — French routes (primary) + English aliases (both resolve) */}
@@ -144,8 +158,8 @@ const DesktopCustomerShell = () => (
       <Route path="/products" element={<ProductListPage />} />
       <Route path="/products/:id" element={<ProductDetailPage />} />
       {/* Desktop /cart routes open the drawer + redirect home (choice §2b). */}
-      <Route path="/panier" element={<CartRouteDrawerRedirect fallback="/" />} />
-      <Route path="/cart" element={<CartRouteDrawerRedirect fallback="/" />} />
+      <Route path="/panier" element={<CartRouteDrawerRedirect fallback="/mart" />} />
+      <Route path="/cart" element={<CartRouteDrawerRedirect fallback="/mart" />} />
       <Route path="/paiement" element={<CheckoutPage />} />
       <Route path="/checkout" element={<CheckoutPage />} />
       <Route path="/commandes" element={<OrdersListPage />} />
@@ -167,6 +181,7 @@ const DesktopCustomerShell = () => (
       <Route path="/profile/help" element={<DesktopProfileShell><MobileHelpSupport /></DesktopProfileShell>} />
       <Route path="/profile/activities" element={<DesktopProfileShell><MobileActivities /></DesktopProfileShell>} />
       <Route path="/profile/returns" element={<DesktopProfileShell><MyReturnsPage /></DesktopProfileShell>} />
+      <Route path="/profile/property-requests" element={<DesktopProfileShell><MyPropertyRequests /></DesktopProfileShell>} />
       <Route path="/profile/rewards" element={<DesktopProfileShell><MobileRewards /></DesktopProfileShell>} />
       <Route path="/profile/refer" element={<DesktopProfileShell><MobileRefer /></DesktopProfileShell>} />
       <Route path="/food" element={<FoodHome />} />
@@ -210,8 +225,23 @@ const DesktopCustomerShell = () => (
       <Route path="/send/movers/wizard" element={<MoversWizard />} />
       <Route path="/send/multi-shipments" element={<MultiShipmentsStep1 />} />
       <Route path="/send/multi-shipments/vehicle" element={<MultiShipmentsStep2 />} />
-      <Route path="/auto" element={<ComingSoonPage />} />
-      <Route path="/immo" element={<ComingSoonPage />} />
+      <Route path="/auto" element={<AutoHome />} />
+      <Route path="/auto/vehicles" element={<AutoSearch />} />
+      <Route path="/auto/vehicles/:slug" element={<AutoVehicle />} />
+      <Route path="/auto/dealers" element={<AutoDealers />} />
+      <Route path="/auto/dealers/:slug" element={<AutoDealer />} />
+      <Route path="/auto/compare" element={<AutoCompare />} />
+      <Route path="/auto/finance" element={<AutoFinance />} />
+      <Route path="/auto/sell" element={<AutoSell kind="sell" />} />
+      <Route path="/auto/trade-in" element={<AutoSell kind="tradein" />} />
+      <Route path="/immo" element={<ImmoHome />} />
+      <Route path="/immo/search" element={<ImmoSearch />} />
+      <Route path="/immo/property/:slug" element={<ImmoProperty />} />
+      <Route path="/immo/agencies" element={<ImmoAgencies />} />
+      <Route path="/immo/agency/:slug" element={<ImmoAgency />} />
+      <Route path="/immo/list-property" element={<ListPropertyChooser />} />
+      <Route path="/immo/owner" element={<OwnerOptions />} />
+      <Route path="/immo/owner/submit" element={<OwnerLeadForm />} />
       <Route path="/privacy" element={<PrivacyPolicy />} />
       <Route path="/confidentialite" element={<PrivacyPolicy />} />
       <Route path="/terms" element={<TermsOfService />} />
@@ -229,7 +259,8 @@ const MobileCustomerShell = () => (
   <MobileShell>
     <LocaleRouteSync />
     <Routes>
-      <Route path="/" element={<ConfigHomepage />} />
+      <Route path="/" element={<ShopHome basePath="/shop" />} />
+      <Route path="/mart" element={<ConfigHomepage />} />
       <Route path="/categories" element={<MobileCategoryPage />} />
       <Route path="/categories/:slug" element={<MobileCategoryPage />} />
       {/* Workstream 3 Phase C — French primary routes + English aliases */}
@@ -266,6 +297,7 @@ const MobileCustomerShell = () => (
       <Route path="/profile/help" element={<MobileHelpSupport />} />
       <Route path="/profile/activities" element={<MobileActivities />} />
       <Route path="/profile/returns" element={<MyReturnsPage />} />
+      <Route path="/profile/property-requests" element={<MyPropertyRequests />} />
       <Route path="/profile/rewards" element={<MobileRewards />} />
       <Route path="/profile/refer" element={<MobileRefer />} />
       <Route path="/food" element={<FoodHome />} />
@@ -309,8 +341,23 @@ const MobileCustomerShell = () => (
       <Route path="/send/movers/wizard" element={<MoversWizard />} />
       <Route path="/send/multi-shipments" element={<MultiShipmentsStep1 />} />
       <Route path="/send/multi-shipments/vehicle" element={<MultiShipmentsStep2 />} />
-      <Route path="/auto" element={<ComingSoonPage />} />
-      <Route path="/immo" element={<ComingSoonPage />} />
+      <Route path="/auto" element={<AutoHome />} />
+      <Route path="/auto/vehicles" element={<AutoSearch />} />
+      <Route path="/auto/vehicles/:slug" element={<AutoVehicle />} />
+      <Route path="/auto/dealers" element={<AutoDealers />} />
+      <Route path="/auto/dealers/:slug" element={<AutoDealer />} />
+      <Route path="/auto/compare" element={<AutoCompare />} />
+      <Route path="/auto/finance" element={<AutoFinance />} />
+      <Route path="/auto/sell" element={<AutoSell kind="sell" />} />
+      <Route path="/auto/trade-in" element={<AutoSell kind="tradein" />} />
+      <Route path="/immo" element={<ImmoHome />} />
+      <Route path="/immo/search" element={<ImmoSearch />} />
+      <Route path="/immo/property/:slug" element={<ImmoProperty />} />
+      <Route path="/immo/agencies" element={<ImmoAgencies />} />
+      <Route path="/immo/agency/:slug" element={<ImmoAgency />} />
+      <Route path="/immo/list-property" element={<ListPropertyChooser />} />
+      <Route path="/immo/owner" element={<OwnerOptions />} />
+      <Route path="/immo/owner/submit" element={<OwnerLeadForm />} />
       <Route path="/privacy" element={<PrivacyPolicy />} />
       <Route path="/confidentialite" element={<PrivacyPolicy />} />
       <Route path="/terms" element={<TermsOfService />} />

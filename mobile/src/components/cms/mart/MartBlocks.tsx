@@ -5,6 +5,7 @@ import { ArrowRight, Bike, Package, RotateCcw, ShieldCheck, Smartphone, Tag, Tru
 import React from 'react';
 import { Linking, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
+import { sizedUri } from '@/lib/img';
 import { absUrl, assetFor, nativeLink, pick, sectionText } from '@/lib/cms';
 import { useApp } from '@/state/AppContext';
 import { colors, hexA, themed } from '@/theme';
@@ -21,7 +22,7 @@ export function MartPromo({ section }: SectionProps) {
   const badge = pick(cfg, 'badge', lang); const cta = pick(cfg, 'cta_label', lang); const sub = sectionText(section, 'subtitle', lang);
   return (
     <Touchable disabled={!cfg.link} onPress={() => router.push(nativeLink(cfg.link, 'mart') as any)} scale={0.99} testID={`cms-mart-promo-${section.id}`} style={[styles.promo, { minHeight: width >= 768 ? 260 : 180 }]}><OnDark>
-      {img ? <Image source={img} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" /> : null}
+      {img ? <Image source={sizedUri(img, 220)} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" /> : null}
       <LinearGradient colors={img ? ['rgba(0,0,0,0.65)', 'rgba(0,0,0,0.15)', 'transparent'] : ['#77BC1F', '#3b6b0f']} start={{ x: 0, y: 0 }} end={{ x: 1, y: img ? 0 : 1 }} style={StyleSheet.absoluteFill} />
       <View style={{ padding: 24, maxWidth: 560 }}>
         {badge ? <View style={styles.badge}><AppText size={11} weight="bold" style={[styles.caps, { marginBottom: 0 }]}>{badge}</AppText></View> : null}
@@ -46,7 +47,7 @@ export function MartBannerRow({ section }: SectionProps) {
           const img = assetFor(b, width);
           return (
             <Touchable key={i} testID={`cms-mart-banner-${i}`} onPress={() => router.push(nativeLink(b.link, 'mart') as any)} style={styles.tile} scale={0.98}><OnDark>
-              {img ? <Image source={img} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" /> : null}
+              {img ? <Image source={sizedUri(img, 220)} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" /> : null}
               <LinearGradient colors={img ? ['rgba(0,0,0,0.1)', 'rgba(0,0,0,0.75)'] : ['#262626', '#0a0a0a']} style={StyleSheet.absoluteFill} />
               {pick(b, 'eyebrow', lang) ? <AppText size={10} weight="bold" color="rgba(255,255,255,0.7)" style={styles.caps}>{pick(b, 'eyebrow', lang)}</AppText> : null}
               <AppText weight="bold" size={19}>{pick(b, 'label', lang)}</AppText>

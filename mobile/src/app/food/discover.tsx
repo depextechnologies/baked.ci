@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { FlatList, Modal, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { LIST_PERF } from '@/lib/img';
 import { CartBar, CartButton } from '@/components/commerce/CartBar';
 import { RestaurantCard, type Restaurant } from '@/components/commerce/RestaurantCard';
 import { FoodModeToggle } from '@/components/module/FoodHomeSections';
@@ -74,6 +75,7 @@ export default function FoodDiscover() {
       {error ? <ErrorView onRetry={reload} /> : (
         <FlatList
           testID="food-restaurant-list"
+          {...LIST_PERF}
           data={loading ? [] : data?.items || []}
           keyExtractor={(r) => r.id}
           contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: 100, gap: 12 }}

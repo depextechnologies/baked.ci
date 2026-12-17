@@ -1,0 +1,45 @@
+{
+  "summary": "bIMMO partner registration + application documents + applicant self-service + admin request-docs/approve + demo logins tested end-to-end (API + UI). Customer case reproduced in the UI (broker, phone '+225', WhatsApp '545895959', address '18'): now shows 'Téléphone : saisissez votre numéro complet (ex. +225 07 00 00 00 00)' (EN: 'Phone: enter your full number...'), no raw pydantic text. Address '18' is accepted. Broker gets 'Documents manquants : ...' listing the 3 required docs; Joindre shows file names (pdf/jpg); submit returns reference IMMO-CI-2026-0028 + 'Suivre ma demande' -> /immo/partner/application. Agency signs up with no docs (mobile 390px, EN). Applicant demo login -> /application showing 'Documents demandés', BAKED message, RCCM + Tax ID requested, 3 docs with view (blob tab) and delete, type select + 'Ajouter un document'; 'Renvoyer' errors while docs are missing. Full UI flow on my own TEST_ broker: admin request-docs dialog (Send disabled until there is a message) -> moved to 'Info requested' -> applicant uploaded RCCM + Tax ID -> resubmit -> 'Demande en cours d'examen' -> admin Approve -> partner login with original password -> /immo/partner. Agency/broker demos reach the dashboard; the API shows 2 DEMO listings each. Security checks pass: applicant token gets 403 on /me and 401/403 on admin doc; private doc key gets 404 on public /api/immo/media; Cache-Control is no-store. New pytest suite: 28/28 pass. Existing partner_portal suite: 25 pass, 1 skip. Edge probing found 2 server 500s and 1 data-loss path (below).",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "GET /api/immo/partner/application/documents/{id} and GET /api/admin/immo/applications/{id}/documents/{doc_id} (serve_doc)", "issue": "500 UnicodeEncodeError when the uploaded file name has characters outside latin-1 (e.g. '文件😀.pdf', also likely for some phone-camera or WhatsApp file names). Cause: Content-Disposition is built as filename=\"{name}\", and Starlette encodes headers as latin-1. Fix: use filename*=UTF-8''<urlquoted> with an ASCII fallback, or sanitise the name on upload. French accents like 'pièce' work."},
+      {"endpoint": "POST /api/immo/partner/apply", "issue": "Race in _immo_reference (max+1 without a lock). 4 parallel applies gave 1x201 and 3x500 (UniqueViolation uq_partner_applications_reference). Fix: retry on IntegrityError, use a Postgres sequence, or use an advisory lock."},
+      {"endpoint": "POST /api/immo/partner/apply (open app in additional_info_required)", "issue": "If the applicant fills in the register form again instead of using /application, the old application is deleted along with every document uploaded on the application page (docs went from N to 0), and earlier applicant tokens get 401. The reference is kept. Carry existing documents (and requested_docs) over, or send the user to /application."},
+      {"endpoint": "POST /api/immo/partner/apply/documents", "issue": "Upload refs are signed JWTs that can be reused: the same ref was attached to 2 different applications (both 201). The payload is also only base64, so the storage key can be read (it is still not served publicly). Low risk; consider binding refs to a single use."},
+      {"endpoint": "POST /api/admin/immo/applications/{id}/approve", "issue": "Approve does not check missing_required, so a broker with no ID/licence/address proof can be approved (e.g. the legacy IMMO-CI-2026-0001 'UI Repro Broker' has 0 docs). The UI shows 'Missing required' in red but has no guard or confirmation."},
+      {"endpoint": "DELETE /api/immo/partner/application/documents/{id}", "issue": "While the status is submitted/under review, a broker can delete required documents after submitting, leaving the file incomplete without the admin knowing."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [
+      {"flow": "Applicant resubmit error", "issue": "The error text is generic ('Veuillez joindre tous les documents obligatoires'). The API returns the detail.missing list; show which documents are missing, as the register form does.", "affected_selectors": ["[data-testid='immo-applicant-error']"]}
+    ],
+    "design_issues": [
+      {"screen": "/immo/partner/application", "issues": ["Doc type picker is a native <select> styled differently from the rest of the dark UI; use the shadcn Select"]},
+      {"screen": "Register success", "issues": ["Copy says 'You can sign in ... as soon as it is approved', but applicants can already sign in to track their application"]},
+      {"screen": "Admin Broker applications", "issues": ["'Requested: ...' stays orange on approved or resubmitted cards even when all requested docs are provided", "Reject still uses window.prompt while request-info uses a proper dialog", "Approve has no confirmation"]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_immo_application_docs.py", "/app/test_reports/pytest/immo_app_docs.xml"],
+  "action_items": [
+    "Fix serve_doc Content-Disposition for non-latin-1 file names (RFC 5987 filename*), which currently returns 500",
+    "Make IMMO reference generation concurrency-safe (sequence or retry on IntegrityError)",
+    "Keep documents when an applicant in additional_info_required sends the register form again (or redirect them to /application)",
+    "Optional: block or confirm admin approval of brokers with missing required docs; show the missing list in the applicant resubmit error; make upload refs single-use"
+  ],
+  "critical_code_review_comments": [
+    "application_docs.serve_doc: header built from a user-controlled file name. CRLF and quotes are escaped by Starlette, but non-latin-1 characters crash it",
+    "partner_routes._immo_reference: SELECT max+1 with no lock races under concurrency",
+    "partner_routes.apply: session.delete(open_app) drops the earlier uploaded docs, and the storage objects are left orphaned",
+    "Documents are stored under immo-private/ and the public media route only serves the immo/ prefix and rejects '..': OK"
+  ],
+  "updated_files": ["/app/backend/tests/test_immo_application_docs.py"],
+  "success_rate": {"backend": "100% of requested features (28/28 new tests + 25/25 existing); 2 edge-case 500s found", "frontend": "100% of requested flows"},
+  "seed_data_creation": "Created TEST_ applications IMMO-CI-2026-0016..0029 (test_*@example.com). Approved and turned into partners: 0017 (pytest) and 0028 (UI, test_ui_f52c46@example.com); there is no delete endpoint, so they remain as partners. All other open test apps I created were rejected with reason 'TEST cleanup'. The 3 demo accounts are unchanged: applicant.demo is still additional_info_required with ['rccm','tax_id'].",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run tests/test_immo_application_docs.py with -n0 (stateful). Use X-Forwarded-For variation for rate limits. Edge probe script logic: emoji file name -> 500 on doc GET; 4 concurrent applies -> 3x500. Do not resubmit applicant.demo.",
+  "rca of the issue": "Customer case: the earlier raw pydantic messages came from min_length=8 on phone and min_length=3 on the address. Now the address min is 2, phone is checked by digit count, and the frontend validate() maps these to field-specific FR/EN messages. Verified fixed in the UI."
+}
