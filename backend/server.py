@@ -499,6 +499,7 @@ async def _on_startup():
 
 
 async def _migrate_and_seed() -> None:
+    from sqlalchemy import text
     try:
         logger.info("baked.startup running alembic upgrade head…")
         from alembic.config import Config
@@ -519,7 +520,23 @@ async def _migrate_and_seed() -> None:
     # silently hide a seed regression, and vice-versa. ----
     try:
         logger.info("baked.startup running seed…")
+<<<<<<< Updated upstream
         await run_seed()
+=======
+        async with engine.connect() as _lock_conn:
+            _got_lock = (await _lock_conn.execute(
+                text("SELECT pg_try_advisory_lock(:key)"), {"key": _SEED_ADVISORY_LOCK_KEY}
+            )).scalar()
+            if _got_lock:
+                try:
+                    await run_seed()
+                finally:
+                    await _lock_conn.execute(
+                        text("SELECT pg_advisory_unlock(:key)"), {"key": _SEED_ADVISORY_LOCK_KEY}
+                    )
+            else:
+                logger.info("baked.startup seed skipped — another worker holds the seed lock")
+>>>>>>> Stashed changes
     except Exception as e:  # noqa: BLE001
         logger.exception("baked.seed_failed err=%s", e)
 
