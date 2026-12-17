@@ -503,6 +503,7 @@ async def _on_startup():
 
 
 async def _migrate_and_seed() -> None:
+    from sqlalchemy import text
     try:
         logger.info("baked.startup running alembic upgrade head…")
         from alembic.config import Config
@@ -530,7 +531,7 @@ async def _migrate_and_seed() -> None:
     # worker to arrive actually seed; the rest see the lock held and skip.
     try:
         logger.info("baked.startup running seed…")
-        async with _engine.connect() as _lock_conn:
+        async with engine.connect() as _lock_conn:
             _got_lock = (await _lock_conn.execute(
                 text("SELECT pg_try_advisory_lock(:key)"), {"key": _SEED_ADVISORY_LOCK_KEY}
             )).scalar()
