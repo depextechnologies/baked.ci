@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { useAuth } from "@/contexts/BakedContexts";
 import { AUTO, fcfa, img, useT } from "./auto";
+import { MyTestDrives } from "./TestDrive";
 
 export const LEAD_STATUS = {
   new: ["Reçue par BAKED", "Received by BAKED", "bg-sky-500/15 text-sky-500"],
@@ -54,6 +55,7 @@ export default function MyVehicleRequests() {
   if (!customer) return <div className="p-10 text-center" data-testid="auto-requests-login"><button onClick={() => openLogin?.("/profile/activities?tab=vehicle")} className="rounded-full px-6 py-3 text-sm font-semibold text-white" style={{ background: AUTO }}>{t("Se connecter", "Sign in")}</button></div>;
   return (
     <div className="space-y-4 p-4" data-testid="auto-requests">
+      <MyTestDrives />
       <div className="flex items-end justify-between gap-3">
         <h2 className="text-lg font-extrabold">{t("Mes véhicules à vendre / reprendre", "My sell & trade-in requests")}</h2>
         <Link to="/auto/sell" className="text-sm font-semibold" style={{ color: AUTO }} data-testid="auto-requests-new">{t("+ Nouvelle demande", "+ New request")}</Link>

@@ -13,7 +13,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from core.db import get_session
-from core.models import AdminUser, AutoBanner, AutoBrand, AutoCategory, AutoFeature, AutoModel, AutoOwnerLead, AutoPartnerProfile, AutoVehicle, Partner, PartnerApplication
+from core.models import AdminUser, AutoBanner, AutoBrand, AutoCategory, AutoFeature, AutoModel, AutoOwnerLead, AutoTestDrive, AutoPartnerProfile, AutoVehicle, Partner, PartnerApplication
 from core.providers import object_storage as storage
 from shared.admin.routes import _audit, get_current_admin
 from modules.immo.application_docs import serve_doc
@@ -142,7 +142,8 @@ async def dashboard(admin: AdminUser = Depends(get_current_admin), session: Asyn
         PartnerApplication.module == "auto", PartnerApplication.status == "submitted"))).scalar_one()
     changes = (await session.execute(select(func.count()).select_from(AutoVehicle).where(AutoVehicle.pending_changes.is_not(None)))).scalar_one()
     leads = (await session.execute(select(func.count()).select_from(AutoOwnerLead).where(AutoOwnerLead.status == "new"))).scalar_one()
-    return {"vehicles_by_status": by_status, "dealers": partners.get("dealer", 0), "brokers": partners.get("broker", 0),
+    tds = (await session.execute(select(func.count()).select_from(AutoTestDrive).where(AutoTestDrive.status == "requested"))).scalar_one()
+    return {"pending_test_drives": tds, "vehicles_by_status": by_status, "dealers": partners.get("dealer", 0), "brokers": partners.get("broker", 0),
             "pending_applications": apps, "pending_changes": changes, "new_owner_leads": leads,
             "brands": (await session.execute(select(func.count()).select_from(AutoBrand))).scalar_one()}
 

@@ -83,7 +83,7 @@ export default function Activity() {
           <ScrollView contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: 30, gap: 10 }}
             refreshControl={<RefreshControl refreshing={false} onRefresh={load} tintColor="#fff" />}>
             <Touchable onPress={() => router.push('/auto/my-requests' as any)} style={styles.chip} testID="activity-auto-requests">
-              <AppText weight="semibold" size={13}>{lang === 'en' ? 'bAUTO · My sell & trade-in requests →' : 'bAUTO · Mes ventes & reprises →'}</AppText>
+              <AppText weight="semibold" size={13}>{lang === 'en' ? 'bAUTO · My test drives, sell & trade-in →' : 'bAUTO · Mes essais, ventes & reprises →'}</AppText>
             </Touchable>
             {error ? <ErrorView onRetry={load} /> : items == null ? [0, 1, 2].map((i) => <Skeleton key={i} h={78} />)
               : shown.length === 0 ? <StateView testID="activity-empty" title={t('activity.empty')} body={t('activity.empty_sub')} />

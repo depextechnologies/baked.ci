@@ -6,6 +6,7 @@ import { toast } from "sonner";
 
 import { AUTO, autoApi, img, km, label, pick, priceLabel, pushRecent, useCompare, useT, useTop, waLink } from "./auto";
 import { CompareBar, VehicleCard } from "./VehicleCard";
+import { TestDriveButton } from "./TestDrive";
 
 function Gallery({ images, title }) {
   const [i, setI] = useState(0);
@@ -81,6 +82,7 @@ function Contact({ v }) {
         {p.whatsapp ? <a href={waLink(p.whatsapp, v, fr)} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center gap-2 rounded-full bg-[#25D366] px-4 py-3 text-sm font-semibold text-white" data-testid="auto-whatsapp"><MessageCircle size={16} />WhatsApp</a> : null}
         {p.phone ? <a href={`tel:${p.phone}`} className="inline-flex items-center justify-center gap-2 rounded-full px-4 py-3 text-sm font-semibold text-white" style={{ background: AUTO }} data-testid="auto-call"><Phone size={16} />{t("Appeler", "Call")}</a> : null}
       </div>
+      <TestDriveButton v={v} />
       <div className="grid grid-cols-2 gap-2 text-sm">
         <button onClick={() => { if (!cmp.toggle(v.slug)) toast.error(t("4 véhicules maximum", "Up to 4 vehicles")); }} className="inline-flex items-center justify-center gap-1.5 rounded-full border border-border px-3 py-2.5" data-testid="auto-compare-toggle"><GitCompare size={15} />{cmp.has(v.slug) ? t("Retirer", "Remove") : t("Comparer", "Compare")}</button>
         <button onClick={share} className="inline-flex items-center justify-center gap-1.5 rounded-full border border-border px-3 py-2.5" data-testid="auto-share"><Share2 size={15} />{t("Partager", "Share")}</button>
@@ -142,6 +144,7 @@ function MobileBar({ v }) {
   return (
     <div className="fixed inset-x-0 bottom-16 z-40 flex items-center gap-2 border-t border-border bg-background/95 px-4 py-3 backdrop-blur lg:hidden" data-testid="auto-mobile-bar">
       <div className="min-w-0 flex-1 truncate text-base font-extrabold" style={{ color: AUTO }}>{priceLabel(v, t)}</div>
+      <TestDriveButton v={v} compact />
       {p.whatsapp ? <a href={waLink(p.whatsapp, v, fr)} target="_blank" rel="noreferrer" className="rounded-full bg-[#25D366] p-3 text-white" data-testid="auto-mobile-whatsapp"><MessageCircle size={18} /></a> : null}
       {p.phone ? <a href={`tel:${p.phone}`} className="rounded-full p-3 text-white" style={{ background: AUTO }} data-testid="auto-mobile-call"><Phone size={18} /></a> : null}
     </div>
