@@ -20,6 +20,7 @@ function Row({ x, reload }) {
           <div className="mt-1">{x.vehicle ? <a href={`/auto/vehicles/${x.vehicle.slug}`} target="_blank" rel="noreferrer" className="underline">{x.vehicle.title} · {x.vehicle.reference}</a> : "—"} · dealer <b>{x.partner?.display_name}</b></div>
           <div className="mt-1 font-semibold" style={{ color: RED }}>{x.status === "requested" ? "Requested" : "Slot"}: {when}{x.scheduled_date && (x.scheduled_date !== x.requested_date || x.scheduled_time !== x.requested_time) ? <span className="font-normal text-muted-foreground"> (asked {x.requested_date} {x.requested_time})</span> : null}</div>
           <div className="mt-1 text-xs text-muted-foreground">{x.name} · {x.phone}{x.email ? ` · ${x.email}` : ""}{x.note ? ` · “${x.note}”` : ""}{x.partner_note ? ` · dealer note: ${x.partner_note}` : ""}</div>
+          {x.admin_note ? <div className="mt-1 text-xs" data-testid={`td-admin-note-view-${x.reference}`}>Admin note: {x.admin_note}</div> : null}
         </div>
       </div>
       {["requested", "confirmed"].includes(x.status) ? (

@@ -10,7 +10,8 @@ const ST = { requested: ["À confirmer", "To confirm"], confirmed: ["Confirmé",
 const day = (s) => new Date(`${s}T12:00:00`).toLocaleDateString(isFr() ? "fr-FR" : "en-GB", { weekday: "long", day: "numeric", month: "long" });
 
 function Actions({ x, reload }) {
-  const [date, setDate] = useState(x.scheduled_date || x.requested_date);
+  const tomorrow = new Date(Date.now() + 864e5).toISOString().slice(0, 10);
+  const [date, setDate] = useState(x.scheduled_date || (x.requested_date < new Date().toISOString().slice(0, 10) ? tomorrow : x.requested_date));
   const [time, setTime] = useState(x.scheduled_time || x.requested_time);
   const [note, setNote] = useState(x.partner_note || "");
   const set = async (status) => {

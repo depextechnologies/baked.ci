@@ -32,14 +32,29 @@ admin_router = APIRouter(prefix="/admin/auto", tags=["admin-auto-test-drives"])
 log = logging.getLogger(__name__)
 OPEN = ("requested", "confirmed")
 TIME_RE = re.compile(r"^(0[8-9]|1[0-8]):(00|30)$")
+MSG = {
+    "invalid_date": ("Choisissez une date dans les 60 prochains jours", "Choose a date within the next 60 days"),
+    "invalid_time": ("Choisissez un créneau à venir entre 08:00 et 18:30", "Choose an upcoming time between 08:00 and 18:30"),
+    "vehicle_unavailable": ("Ce véhicule n'est pas disponible pour un essai", "This vehicle is not available for a test drive"),
+    "licence_required": ("Un permis de conduire valide est requis pour un essai", "A valid driving licence is required for a test drive"),
+    "already_booked": ("Vous avez déjà une demande d'essai en cours pour ce véhicule", "You already have an open test-drive request for this vehicle"),
+    "test_drive_closed": ("Cet essai est déjà clôturé", "This test drive is already closed"),
+    "not_confirmed": ("Confirmez d'abord l'essai", "Confirm the test drive first"),
+}
 
 
-def _check_slot(d: date, t: str) -> None:
-    today = datetime.now(timezone.utc).date()
+def err(status: int, code: str, request: Optional[Request]) -> HTTPException:
+    en = request is not None and (request.headers.get("X-BAKED-Language") or "fr").lower().startswith("en")
+    return HTTPException(status, {"code": code, "message": MSG[code][1 if en else 0]})
+
+
+def _check_slot(d: date, t: str, request: Optional[Request] = None) -> None:
+    now_ = datetime.now(timezone.utc)
+    today = now_.date()
     if d < today or d > today + timedelta(days=60):
-        raise HTTPException(422, {"code": "invalid_date", "message": "Choose a date within the next 60 days"})
-    if not TIME_RE.match(t or ""):
-        raise HTTPException(422, {"code": "invalid_time", "message": "Choose a time between 08:00 and 18:30"})
+        raise err(422, "invalid_date", request)
+    if not TIME_RE.match(t or "") or (d == today and t <= now_.strftime("%H:%M")):
+        raise err(422, "invalid_time", request)
 
 
 def _when(d: date, t: str) -> str:
@@ -101,7 +116,7 @@ class BookIn(BaseModel):
     email: Optional[EmailStr] = None
     date: dt.date
     time: str = Field(..., max_length=5)
-    has_licence: bool = True
+    has_licence: bool = False
     note: Optional[str] = Field(None, max_length=1000)
     source: Literal["web", "app"] = "web"
 
@@ -116,14 +131,14 @@ async def book(body: BookIn, request: Request, customer=Depends(get_current_cust
     check_rate_limit(request, bucket="auto_test_drive", limit=10, per_seconds=3600)
     v = (await session.execute(select(AutoVehicle).where(AutoVehicle.slug == body.vehicle_slug, AutoVehicle.status.in_(("active", "changes_pending"))))).scalar_one_or_none()
     if not v:
-        raise HTTPException(422, {"code": "vehicle_unavailable", "message": "This vehicle is not available for a test drive"})
+        raise err(422, "vehicle_unavailable", request)
     if not body.has_licence:
-        raise HTTPException(422, {"code": "licence_required", "message": "A valid driving licence is required for a test drive"})
-    _check_slot(body.date, body.time)
+        raise err(422, "licence_required", request)
+    _check_slot(body.date, body.time, request)
     dup = (await session.execute(select(AutoTestDrive.id).where(AutoTestDrive.customer_id == customer.id, AutoTestDrive.vehicle_id == v.id,
                                                                 AutoTestDrive.status.in_(OPEN)))).first()
     if dup:
-        raise HTTPException(409, {"code": "already_booked", "message": "You already have an open test-drive request for this vehicle"})
+        raise err(409, "already_booked", request)
     x = AutoTestDrive(reference=f"ESS-{uuid.uuid4().hex[:6].upper()}", customer_id=customer.id, vehicle_id=v.id, partner_id=v.partner_id,
                       name=body.name.strip(), phone=body.phone, whatsapp=body.whatsapp, email=body.email, requested_date=body.date,
                       requested_time=body.time, has_licence=True, note=(body.note or "").strip() or None, source=body.source)
@@ -143,12 +158,12 @@ async def mine(customer=Depends(get_current_customer), session: AsyncSession = D
 
 
 @router.post("/test-drives/{tid}/cancel")
-async def cancel(tid: str, customer=Depends(get_current_customer), session: AsyncSession = Depends(get_session)):
+async def cancel(tid: str, request: Request, customer=Depends(get_current_customer), session: AsyncSession = Depends(get_session)):
     x = await session.get(AutoTestDrive, tid)
     if not x or x.customer_id != customer.id:
         raise HTTPException(404, "Test drive not found")
     if x.status not in OPEN:
-        raise HTTPException(409, {"code": "test_drive_closed", "message": "This test drive is already closed"})
+        raise err(409, "test_drive_closed", request)
     x.status = "cancelled"
     await session.commit()
     return {"ok": True}
@@ -162,15 +177,15 @@ class StatusIn(BaseModel):
     note: Optional[str] = Field(None, max_length=1000)
 
 
-async def _apply(session: AsyncSession, x: AutoTestDrive, body: StatusIn) -> Optional[str]:
+async def _apply(x: AutoTestDrive, body: StatusIn, request: Request) -> Optional[str]:
     if x.status not in OPEN:
-        raise HTTPException(409, {"code": "test_drive_closed", "message": "This test drive is already closed"})
+        raise err(409, "test_drive_closed", request)
     if body.status == "completed" and x.status != "confirmed":
-        raise HTTPException(409, {"code": "not_confirmed", "message": "Confirm the test drive first"})
+        raise err(409, "not_confirmed", request)
     event = None
     if body.status == "confirmed":
         d, t = body.date or x.requested_date, body.time or x.requested_time
-        _check_slot(d, t)
+        _check_slot(d, t, request)
         event = "confirmed" if (x.status != "confirmed" or (d, t) != (x.scheduled_date, x.scheduled_time)) else None
         x.scheduled_date, x.scheduled_time = d, t
     elif body.status == "declined":
@@ -195,11 +210,11 @@ async def partner_list(pt: Partner = Depends(get_auto_partner), session: AsyncSe
 
 
 @partner_router.post("/test-drives/{tid}/status")
-async def partner_status(tid: str, body: StatusIn, pt: Partner = Depends(get_auto_partner), session: AsyncSession = Depends(get_session)):
+async def partner_status(tid: str, body: StatusIn, request: Request, pt: Partner = Depends(get_auto_partner), session: AsyncSession = Depends(get_session)):
     x = await session.get(AutoTestDrive, tid)
     if not x or x.partner_id != pt.id:
         raise HTTPException(404, "Test drive not found")
-    event = await _apply(session, x, body)
+    event = await _apply(x, body, request)
     if body.note is not None:
         x.partner_note = body.note.strip() or None
     await session.commit()
@@ -217,11 +232,11 @@ async def admin_list(status: Optional[str] = None, admin: AdminUser = Depends(ge
 
 
 @admin_router.post("/test-drives/{tid}/status")
-async def admin_status(tid: str, body: StatusIn, admin: AdminUser = Depends(get_current_admin), session: AsyncSession = Depends(get_session)):
+async def admin_status(tid: str, body: StatusIn, request: Request, admin: AdminUser = Depends(get_current_admin), session: AsyncSession = Depends(get_session)):
     x = await session.get(AutoTestDrive, tid)
     if not x:
         raise HTTPException(404, "Test drive not found")
-    event = await _apply(session, x, body)
+    event = await _apply(x, body, request)
     if body.note is not None:
         x.admin_note = body.note.strip() or None
     await _audit(session, admin, "auto.test_drive.status", x.id)

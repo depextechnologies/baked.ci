@@ -1,0 +1,40 @@
+{
+  "summary": "bAUTO Test-Drive Requests tested end-to-end. Backend: new pytest suite tests/test_auto_test_drives.py has 19 tests and all pass. It covers: booking 201 with an ESS-xxxxxx reference; guest 401; 422 for invalid_time (21:00, 07:30), past date, date beyond +60 days, licence_required and vehicle_unavailable; 409 already_booked; /mine shape with no buyer contact fields; cancel by another customer gives 404; cancel of a closed request gives 409; partner list, isolation (broker gets 404) and completed-before-confirmed 409; reschedule (status, date and time saved, partner_note saved, buyer sees the new slot); complete; admin status filter, confirm, decline and 404; partner new_test_drives and admin pending_test_drives counts; SMS dev log lines auto.test_drive.confirmed and declined in backend.err.log. Web: guest click opens the login modal. Signed-in dialog works: date min today, max +60 days, 22 slots 08:00-18:30, name and phone prefilled, submit disabled until the licence box is ticked. td-success shows the reference and the link goes to Activity. Activity cards show status, the slot with '(nouveau créneau)' after a reschedule, and a working cancel (window.confirm). On a 390px screen the auto-mobile-testdrive icon opens the dialog. Partner portal: dashboard banner, nav, reschedule via td-p-date/td-p-time/td-p-confirm, button relabelled 'Changer le créneau', td-p-completed appears after confirm. Admin: stat card, tab, filters, confirm then complete. Expo preview: guest gate td-login leads to OTP login, which sends the user back to the form. Form shows 14 day chips from tomorrow and 22 time chips; licence gate, td-success and td-track work. my-requests shows td-card and cancel works. Duplicate error is shown in td-error. No blocking bugs found.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/auto/test-drives", "issue": "Error messages in detail.message are English only (e.g. 'You already have an open test-drive request for this vehicle'). Web (toast) and Expo (td-error) show them as-is in the French UI."},
+      {"endpoint": "POST /api/auto/test-drives", "issue": "A same-day slot already in the past is accepted (e.g. today 08:00 booked at 15:00). _check_slot only compares dates."},
+      {"endpoint": "POST /api/auto/test-drives", "issue": "has_licence defaults to True, so a client that leaves the field out skips the licence requirement. Make it required, or default it to False."},
+      {"endpoint": "POST /api/auto/partner|admin/test-drives/{id}/status", "issue": "Confirming a request whose requested_date is now in the past (dealer answered late) returns 422 invalid_date, unless the dealer picks a new date. The partner UI only shows a generic error toast for this."},
+      {"endpoint": "check_rate_limit (shared util)", "issue": "The rate limit is per IP and trusts the left-most X-Forwarded-For value, which the client controls. Tests get around the 10/hour booking limit by sending a random XFF header. The duplicate check (one open request per vehicle) is not race-safe and has no DB unique index."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Web test-drive dialog / partner card", "issues": ["Uses the browser's native <input type=date> and <select> rather than the shadcn Calendar and Select components. The native date input shows mm/dd/yyyy in the FR locale on Chromium."]},
+      {"screen": "Admin test-drives row", "issues": ["admin_note is saved but never shown on the row, and the note input is hidden once the row is closed."]},
+      {"screen": "Profile sidebar (pre-existing)", "issues": ["Untranslated i18n key 'profile.wallet' appears in the Activity page sidebar."]},
+      {"screen": "Vehicle images (demo data)", "issues": ["The demo Toyota's images show as solid red blocks in the gallery and the test-drive cards. This is seed data, not related to the feature."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_auto_test_drives.py", "/app/test_reports/pytest/pytest_test_drives.xml"],
+  "action_items": [
+    "Optional: localise backend error messages (FR/EN) or map detail.code to localised strings on the frontend",
+    "Optional: reject same-day slots that are already in the past; make has_licence required",
+    "Optional: show admin_note on the admin row"
+  ],
+  "critical_code_review_comments": [
+    "test_drives.py: the duplicate open-request check is application-level only. Two concurrent POSTs can both pass it. Consider a partial unique index on (customer_id, vehicle_id) WHERE status IN ('requested','confirmed').",
+    "TestDrive.jsx addDays() uses toISOString (UTC). This is fine for CI (UTC+0) but would show the wrong 'today' in other timezones.",
+    "The partner Actions component sets its date/time/note state once from the props; it works because the component is not remounted, but it will be stale if the list is refetched with server-side changes."
+  ],
+  "updated_files": ["/app/backend/tests/test_auto_test_drives.py"],
+  "success_rate": {"backend": "100% (19/19)", "frontend": "100% of tested flows (web buyer, partner, admin, Expo)"},
+  "seed_data_creation": "Test drives made for the demo buyer on toyota-corolla-demo-2021-463b, all now closed (no open request left): ESS-1AB454 declined, ESS-9DD0ED cancelled, ESS-523D93 completed, ESS-173944 cancelled, ESS-F23B62 completed, ESS-2173A6 cancelled (plus rows from re-runs of the suite). There is no delete endpoint, so they remain. Also created a TEST customer via dev OTP with phone +225 0799887766 (second customer for the isolation test).",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run: cd /app/backend && pytest tests/test_auto_test_drives.py -n 0. The fixture cancels any open buyer test drive on the Toyota first and uses random X-Forwarded-For headers to avoid the 10/hour booking rate limit. Web auth: inject localStorage baked_access_token (buyer, from /api/auth/login/email), auto_partner_token (dealer), baked_admin_token (admin). Expo: onboarding-skip, then location-skip, then welcome-guest; /login?redirect=...; phone 0700000301; login-sms; read the dev code from the 'dev' URL param on /otp; type it into otp-input. Use :visible selectors."
+}
