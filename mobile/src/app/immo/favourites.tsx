@@ -27,6 +27,7 @@ export default function ImmoFavourites() {
       {isAuthed && !d.data ? <Skeleton h={200} /> : null}
       {items?.map((p) => <PropertyCard key={p.id} p={p} />)}
       {items && !items.length ? <StateView title={tr(lang, 'Aucun favori', 'No saved properties')} body={tr(lang, 'Touchez le cœur sur une annonce pour l’enregistrer.', 'Tap the heart on a listing to save it.')} testID="immo-favourites-empty" /> : null}
+      {items && !items.length ? <Button label={tr(lang, 'Voir les biens', 'Browse properties')} color={IMMO_COLOR} textColor="#fff" onPress={() => router.push('/immo/search' as any)} testID="immo-favourites-browse" /> : null}
     </ImmoScreen>
   );
 }

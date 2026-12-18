@@ -107,14 +107,14 @@ export const MobileBottomNav = ({ onOpenAppSelector }) => {
         <div className="flex items-stretch">
           <Item
             icon={Home}
-            label="Home"
+            label={listingModule && fr ? "Accueil" : "Home"}
             paths={listingModule ? [homePath] : [homePath, ...(activeModule === "shop" ? ["/shop"] : ["/mart"])]}
             exact={listingModule}
             testid="m-bnav-home"
           />
           <Item
             icon={Grid3x3}
-            label="Categories"
+            label={listingModule && fr ? "Catégories" : "Categories"}
             paths={listingModule ? [categoriesPath, activeModule === "immo" ? "/immo/property" : "/auto/vehicles/"] : [categoriesPath, ...(activeModule === "shop" ? ["/shop/c"] : ["/categories"])]}
             testid="m-bnav-categories"
           />
@@ -123,7 +123,7 @@ export const MobileBottomNav = ({ onOpenAppSelector }) => {
           {listingModule
             ? <Item icon={Heart} fill label={fr ? "Favoris" : "Favourites"} paths={[`/${activeModule}/favourites`]} testid="m-bnav-favourites" />
             : <Item icon={ShoppingCart} label="Cart" paths={[path("cart"), "/cart", "/panier"]} badge={cart.item_count} testid="m-bnav-cart" tint="#77BC1F" />}
-          <Item icon={User} label="Profile" paths={[path("profile"), "/profile", "/compte", path("orders"), "/orders", "/commandes"]} testid="m-bnav-profile" tint={listingModule ? accent : "#77BC1F"} />
+          <Item icon={User} label={listingModule && fr ? "Profil" : "Profile"} paths={[path("profile"), "/profile", "/compte", path("orders"), "/orders", "/commandes"]} testid="m-bnav-profile" tint={listingModule ? accent : "#77BC1F"} />
         </div>
       </nav>
     </>

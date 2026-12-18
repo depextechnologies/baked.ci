@@ -87,6 +87,7 @@ export function FavouritesScreen() {
       {isAuthed && !d.data ? <Skeleton h={200} /> : null}
       {items?.map((v) => <VehicleCard key={v.id} v={v} />)}
       {items && !items.length ? <StateView title={tr(lang, 'Aucun favori', 'No saved vehicles')} body={tr(lang, 'Touchez le cœur sur une annonce pour l’enregistrer.', 'Tap the heart on a listing to save it.')} testID="auto-favourites-empty" /> : null}
+      {items && !items.length ? <Button label={tr(lang, 'Voir les véhicules', 'Browse vehicles')} color={AUTO_COLOR} textColor="#fff" onPress={() => router.push('/auto/vehicles' as any)} testID="auto-favourites-browse" /> : null}
     </AutoScreen>
   );
 }

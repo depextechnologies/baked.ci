@@ -49,7 +49,7 @@ export function FavHeart({ module, id, color, className = "", size = 15, testid 
   return (
     <button type="button" aria-pressed={on} aria-label={on ? "Remove from favourites" : "Add to favourites"}
       onClick={(e) => { e.preventDefault(); e.stopPropagation(); fav.toggle(id); }}
-      className={`rounded-full p-2 shadow-sm transition-transform active:scale-90 ${on ? "text-white" : "bg-white/90 text-black"} ${className}`}
+      className={`rounded-full p-2 shadow-sm transition-transform active:scale-90 ${on ? "text-white ring-2 ring-white" : "bg-white/90 text-black"} ${className}`}
       style={on ? { background: color } : undefined} data-testid={testid} data-active={on ? "true" : "false"}>
       <Heart size={size} fill={on ? "currentColor" : "none"} />
     </button>
