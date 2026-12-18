@@ -11,8 +11,10 @@ from sqlalchemy import func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from core.db import get_session
-from core.deps import get_optional_customer
-from core.models import ImmoAmenity, ImmoCategory, ImmoEnquiry, ImmoLocation, ImmoPartnerProfile, ImmoProperty, Partner
+from sqlalchemy.exc import IntegrityError
+
+from core.deps import get_current_customer, get_optional_customer
+from core.models import ImmoAmenity, ImmoCategory, ImmoEnquiry, ImmoFavourite, ImmoLocation, ImmoPartnerProfile, ImmoProperty, Partner
 from core.utils.rate_limit import check_rate_limit
 
 from .common import PUBLIC_AVAILABILITY, PUBLIC_STATUSES, category_out, hydrate, location_out, profile_out
@@ -239,3 +241,34 @@ async def create_enquiry(slug: str, body: EnquiryIn, request: Request, session: 
     session.add(row)
     await session.commit()
     return {"id": row.id, "ok": True}
+
+
+# ── Favourites (signed-in customers) ─────────────────────────────────────────
+@router.get("/favourites")
+async def my_favourites(customer=Depends(get_current_customer), session: AsyncSession = Depends(get_session)):
+    ids = select(ImmoFavourite.property_id).where(ImmoFavourite.customer_id == customer.id)
+    rows = list((await session.execute(select(ImmoProperty).where(ImmoProperty.id.in_(ids), *_public()).order_by(ImmoProperty.published_at.desc()))).scalars())
+    items = await hydrate(session, rows)
+    return {"items": items, "ids": [p.id for p in rows]}
+
+
+@router.post("/favourites/{property_id}")
+async def add_favourite(property_id: str, customer=Depends(get_current_customer), session: AsyncSession = Depends(get_session)):
+    if not (await session.execute(select(ImmoProperty.id).where(ImmoProperty.id == property_id, *_public()))).first():
+        raise HTTPException(404, "Property not found")
+    if not (await session.execute(select(ImmoFavourite.id).where(ImmoFavourite.customer_id == customer.id, ImmoFavourite.property_id == property_id))).first():
+        session.add(ImmoFavourite(customer_id=customer.id, property_id=property_id))
+        try:
+            await session.commit()
+        except IntegrityError:
+            await session.rollback()
+    return {"ok": True}
+
+
+@router.delete("/favourites/{property_id}")
+async def remove_favourite(property_id: str, customer=Depends(get_current_customer), session: AsyncSession = Depends(get_session)):
+    fav = (await session.execute(select(ImmoFavourite).where(ImmoFavourite.customer_id == customer.id, ImmoFavourite.property_id == property_id))).scalar_one_or_none()
+    if fav:
+        await session.delete(fav)
+        await session.commit()
+    return {"ok": True}

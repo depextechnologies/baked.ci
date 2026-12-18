@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { BadgeCheck, Gauge, GitCompare, Fuel, MapPin, Settings2 } from "lucide-react";
 import { toast } from "sonner";
 
+import { FavHeart } from "@/lib/moduleFavourites";
 import { AUTO, img, km, label, priceLabel, useCompare, useT } from "./auto";
 
 export function CardSkeleton() {
@@ -21,11 +22,12 @@ export function VehicleCard({ v }) {
     <Link to={`/auto/vehicles/${v.slug}`} className="group block overflow-hidden rounded-2xl border border-border bg-card transition-shadow hover:shadow-lg" data-testid={`auto-card-${v.reference}`}>
       <div className="relative aspect-[4/3] overflow-hidden bg-muted">
         {v.image ? <img src={img(v.image, 600)} alt={v.title} loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" /> : null}
-        <div className="absolute left-3 right-14 top-3 flex flex-wrap gap-1.5">
+        <div className="absolute left-3 right-24 top-3 flex flex-wrap gap-1.5">
           <span className="rounded-full bg-black/70 px-2.5 py-1 text-[11px] font-semibold text-white">{label(fr, "condition", v.condition)}</span>
           {v.is_featured && !v.is_sample ? <span className="rounded-full px-2.5 py-1 text-[11px] font-semibold text-white" style={{ background: AUTO }}>{t("À la une", "Featured")}</span> : null}
           {v.is_sample ? <span className="rounded-full bg-amber-400 px-2.5 py-1 text-[11px] font-semibold text-black">{t("Exemple", "Sample")}</span> : null}
         </div>
+        <FavHeart module="auto" id={v.id} color={AUTO} className="absolute right-14 top-3" testid={`auto-card-fav-${v.reference}`} />
         <button onClick={toggle} title={t("Comparer", "Compare")} className={`absolute right-3 top-3 rounded-full p-2 ${cmp.has(v.slug) ? "text-white" : "bg-white/90 text-black"}`} style={cmp.has(v.slug) ? { background: AUTO } : undefined} data-testid={`auto-card-compare-${v.reference}`}><GitCompare size={15} /></button>
       </div>
       <div className="p-4">

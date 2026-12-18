@@ -8,7 +8,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Optional
 
-from sqlalchemy import TIMESTAMP, Boolean, ForeignKey, Index, Integer, Numeric, String, Text
+from sqlalchemy import TIMESTAMP, Boolean, ForeignKey, Index, Integer, Numeric, String, Text, UniqueConstraint
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -229,3 +229,11 @@ __all__ = [
     "ImmoCategory", "ImmoAmenity", "ImmoLocation", "ImmoPartnerProfile", "ImmoProperty", "ImmoPropertyRevision",
     "IMMO_TRANSACTIONS", "IMMO_STATUSES", "IMMO_AVAILABILITY", "IMMO_REVIEWED_FIELDS",
 ]
+
+
+class ImmoFavourite(Base, TimestampMixin):
+    __tablename__ = "immo_favourites"
+    __table_args__ = (UniqueConstraint("customer_id", "property_id", name="uq_immo_fav"),)
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=lambda: new_id("ifav"))
+    customer_id: Mapped[str] = mapped_column(String, ForeignKey("customers.id", ondelete="CASCADE"), nullable=False, index=True)
+    property_id: Mapped[str] = mapped_column(String, ForeignKey("immo_properties.id", ondelete="CASCADE"), nullable=False)

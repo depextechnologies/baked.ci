@@ -1,9 +1,10 @@
 import React from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { Home, Grid3x3, ShoppingCart, User, Layers } from "lucide-react";
+import { Home, Grid3x3, Heart, ShoppingCart, User, Layers } from "lucide-react";
 import { useApp, useCart } from "../../contexts/BakedContexts";
 import { MODULES } from "../../lib/modules";
 import { useLocalePath } from "../../i18n/routes";
+import { routeToModule } from "../layout/ModuleTabs";
 
 /**
  * MobileBottomNav — 4 tabs + a raised center FAB.
@@ -23,8 +24,14 @@ export const MobileBottomNav = ({ onOpenAppSelector }) => {
   const nav = useNavigate();
   const loc = useLocation();
   const { cart } = useCart();
-  const { activeModule } = useApp();
+  const { activeModule, setActiveModule } = useApp();
   const path = useLocalePath();
+  // Keep the active module in sync with module routes (e.g. a direct link to /auto) on the mobile shell too.
+  const routeModule = routeToModule(loc.pathname);
+  React.useEffect(() => {
+    const known = routeModule !== "mart" || loc.pathname.startsWith("/mart") || loc.pathname.startsWith("/categories");
+    if (known && routeModule !== activeModule) setActiveModule(routeModule);
+  }, [routeModule, activeModule, setActiveModule, loc.pathname]);
 
   // Module accent (Fixing_Prompt v5 §7). Falls back to MART green when the
   // active module isn't in the registry so the UI never blanks.
@@ -34,23 +41,26 @@ export const MobileBottomNav = ({ onOpenAppSelector }) => {
   );
 
   // Per-module route table. Add new marketplaces here in one place.
-  const HOME = { mart: "/mart", shop: "/", food: "/food", express: "/send" };
-  const CATS = { mart: "/categories", shop: "/shop/categories", food: "/food", express: "/send" };
+  const HOME = { mart: "/mart", shop: "/", food: "/food", express: "/send", immo: "/immo", auto: "/auto" };
+  const CATS = { mart: "/categories", shop: "/shop/categories", food: "/food", express: "/send", immo: "/immo/search", auto: "/auto/vehicles" };
+  // bIMMO / bAUTO have no cart: the 4th tab is the module's favourites instead.
+  const listingModule = activeModule === "immo" || activeModule === "auto";
+  const fr = (localStorage.getItem("baked_language") || "fr").toLowerCase().startsWith("fr");
   const homePath = HOME[activeModule] || "/mart";
   const categoriesPath = CATS[activeModule] || "/categories";
 
-  const isActive = (paths) =>
-    paths.some((p) => (p === "/" ? loc.pathname === "/" : loc.pathname.startsWith(p)));
+  const isActive = (paths, exact) =>
+    paths.some((p) => (p === "/" || exact ? loc.pathname === p : loc.pathname.startsWith(p)));
 
-  const Item = ({ icon: Icon, label, paths, testid, badge, tint = accent }) => {
-    const active = isActive(paths);
+  const Item = ({ icon: Icon, label, paths, testid, badge, tint = accent, exact, fill }) => {
+    const active = isActive(paths, exact);
     return (
       <button
         data-testid={testid}
         onClick={() => nav(paths[0])}
         className={`flex-1 flex flex-col items-center justify-center gap-0.5 h-14 motion-fast relative ${active ? "" : "opacity-60"}`}
       >
-        <Icon size={20} style={active ? { color: tint } : {}} />
+        <Icon size={20} style={active ? { color: tint } : {}} fill={fill && active ? tint : "none"} />
         <span
           className={`text-[10px] font-semibold ${active ? "" : "text-muted-foreground"}`}
           style={active ? { color: tint } : {}}
@@ -98,19 +108,22 @@ export const MobileBottomNav = ({ onOpenAppSelector }) => {
           <Item
             icon={Home}
             label="Home"
-            paths={[homePath, ...(activeModule === "shop" ? ["/shop"] : ["/mart"])]}
+            paths={listingModule ? [homePath] : [homePath, ...(activeModule === "shop" ? ["/shop"] : ["/mart"])]}
+            exact={listingModule}
             testid="m-bnav-home"
           />
           <Item
             icon={Grid3x3}
             label="Categories"
-            paths={[categoriesPath, ...(activeModule === "shop" ? ["/shop/c"] : ["/categories"])]}
+            paths={listingModule ? [categoriesPath, activeModule === "immo" ? "/immo/property" : "/auto/vehicles/"] : [categoriesPath, ...(activeModule === "shop" ? ["/shop/c"] : ["/categories"])]}
             testid="m-bnav-categories"
           />
           {/* Spacer for FAB */}
           <div className="w-14 shrink-0" aria-hidden />
-          <Item icon={ShoppingCart} label="Cart" paths={[path("cart"), "/cart", "/panier"]} badge={cart.item_count} testid="m-bnav-cart" tint="#77BC1F" />
-          <Item icon={User} label="Profile" paths={[path("profile"), "/profile", "/compte", path("orders"), "/orders", "/commandes"]} testid="m-bnav-profile" tint="#77BC1F" />
+          {listingModule
+            ? <Item icon={Heart} fill label={fr ? "Favoris" : "Favourites"} paths={[`/${activeModule}/favourites`]} testid="m-bnav-favourites" />
+            : <Item icon={ShoppingCart} label="Cart" paths={[path("cart"), "/cart", "/panier"]} badge={cart.item_count} testid="m-bnav-cart" tint="#77BC1F" />}
+          <Item icon={User} label="Profile" paths={[path("profile"), "/profile", "/compte", path("orders"), "/orders", "/commandes"]} testid="m-bnav-profile" tint={listingModule ? accent : "#77BC1F"} />
         </div>
       </nav>
     </>

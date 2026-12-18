@@ -13,6 +13,7 @@ import { ErrorView, Skeleton } from '@/components/ui/StateView';
 import { useFetch } from '@/hooks/useFetch';
 import { sizedUri } from '@/lib/img';
 import { IMMO_COLOR, trackTap, catName, fmtPrice, pickTitle, tr, type ImmoProperty } from '@/lib/immo';
+import { FavHeart } from '@/components/FavHeart';
 import { useApp } from '@/state/AppContext';
 import { colors, hexA, radius, themed } from '@/theme';
 
@@ -62,6 +63,8 @@ export default function PropertyDetail() {
           </ScrollView>
           <SafeAreaView edges={['top']} style={styles.overlay}>
             <Touchable testID="immo-detail-back" onPress={() => router.back()} style={styles.round}><ArrowLeft size={20} color="#fff" /></Touchable>
+            <View style={{ flex: 1 }} />
+            <FavHeart module="immo" id={p.id} size={18} dark testID="immo-detail-fav" style={{ marginRight: 8 }} />
             <Touchable testID="immo-detail-share" onPress={() => Share.share({ message: `${title} — ${fmtPrice(p, lang)}\n${process.env.EXPO_PUBLIC_WEB_ORIGIN || "https://baked.ci"}/immo/property/${p.slug}` })} style={styles.round}><Share2 size={18} color="#fff" /></Touchable>
           </SafeAreaView>
           {p.images.length > 1 ? <View style={styles.counter}><AppText size={12} color="#fff" testID="immo-gallery-count">{idx + 1}/{p.images.length}</AppText></View> : null}

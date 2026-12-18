@@ -10,6 +10,7 @@ import { AUTO_COLOR, kmTxt, lbl, notify, priceTxt, toggleCompare, tr, useFavouri
 import { useApp } from '@/state/AppContext';
 import { useSession } from '@/state/SessionContext';
 import { colors, hexA, radius, themed } from '@/theme';
+import { FavHeart } from '@/components/FavHeart';
 import { AppText } from '../ui/AppText';
 import { Touchable } from '../ui/Button';
 
@@ -27,15 +28,7 @@ export function AutoScreen({ title, testID, children, scroll = true, right }: { 
 }
 
 export function FavButton({ id, size = 16, testID }: { id: string; size?: number; testID: string }) {
-  const { lang } = useApp();
-  const { isAuthed } = useSession();
-  const fav = useFavourites(isAuthed);
-  const on = fav.has(id);
-  const press = () => {
-    if (!isAuthed) { notify(tr(lang, 'Connexion requise', 'Sign in required'), tr(lang, 'Connectez-vous pour enregistrer des favoris.', 'Sign in to save favourites.'), { label: tr(lang, 'Se connecter', 'Sign in'), onPress: () => router.push('/login?redirect=/auto/favourites' as any) }); return; }
-    fav.toggle(id);
-  };
-  return <Touchable onPress={press} hitSlop={8} testID={testID} style={styles.round}><Heart size={size} color={on ? AUTO_COLOR : '#111'} fill={on ? AUTO_COLOR : 'transparent'} /></Touchable>;
+  return <FavHeart module="auto" id={id} size={size} testID={testID} />;
 }
 
 function Fact({ icon: I, value }: { icon: any; value: string }) {

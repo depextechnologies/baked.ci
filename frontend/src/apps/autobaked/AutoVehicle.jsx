@@ -1,3 +1,4 @@
+import { FavHeart } from "@/lib/moduleFavourites";
 import React, { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { BadgeCheck, Calculator, Check, ChevronLeft, ChevronRight, ClipboardCheck, GitCompare, Info, MapPin, MessageCircle, Phone, Repeat, Share2, X } from "lucide-react";
@@ -113,7 +114,7 @@ export default function AutoVehicle() {
         {v.status === "reserved" ? <span className="rounded-full bg-neutral-800 px-2.5 py-1 text-white">{t("Réservé", "Reserved")}</span> : null}
         <span className="text-muted-foreground">Réf. {v.reference}</span>
       </div>
-      <h1 className="mt-2 text-3xl font-extrabold sm:text-4xl" data-testid="auto-vehicle-title">{v.title}</h1>
+      <div className="mt-2 flex items-start justify-between gap-3"><h1 className="text-3xl font-extrabold sm:text-4xl" data-testid="auto-vehicle-title">{v.title}</h1><FavHeart module="auto" id={v.id} color={AUTO} size={18} className="shrink-0 border border-border" testid="auto-vehicle-fav" /></div>
       <div className="mt-1 flex flex-wrap gap-x-4 text-sm text-muted-foreground">{v.year_manufactured ? <span>{t("Année", "Year")} {v.year_manufactured}</span> : null}{v.mileage_km != null ? <span>{km(v.mileage_km)}</span> : null}{v.location ? <span className="inline-flex items-center gap-1"><MapPin size={13} />{v.location}</span> : null}</div>
       <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_360px]">
         <div className="min-w-0 space-y-8">

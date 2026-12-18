@@ -12,7 +12,7 @@ import { toast } from "sonner";
 // - Inactive tabs are flat, dimmed wordmarks that brighten on hover
 // - Active module is derived from the current route so only one tab is ever
 //   highlighted (fixes MART leaking onto /express, etc.).
-const routeToModule = (pathname) => {
+export const routeToModule = (pathname) => {
   if (pathname === "/" || pathname.startsWith("/shop")) return "shop";
   if (pathname.startsWith("/send") || pathname.startsWith("/express")) return "express";
   if (pathname.startsWith("/food")) return "food";

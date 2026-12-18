@@ -3,6 +3,7 @@ import { Alert, Platform, Share } from 'react-native';
 import { useCallback, useEffect, useState } from 'react';
 
 import { api } from './api';
+import { favouritesVersion, useModuleFavourites } from './favourites';
 
 export const AUTO_COLOR = '#FF4C52';
 export const AUTO_CHIP = '#D92D33';
@@ -98,25 +99,6 @@ export const toggleCompare = (slug: string): boolean => {
 export const clearCompare = () => save(KEY.compare, []);
 export const pushRecent = (slug: string) => save(KEY.recent, [slug, ...cache[KEY.recent].filter((x) => x !== slug)].slice(0, 12));
 
-// Favourites (server-side, signed-in customers).
-let favIds: string[] | null = null;
-let favLoading: Promise<void> | null = null;
-const favListeners = new Set<() => void>();
-export const favVersion = () => (favIds || []).join(',');
-export function useFavourites(isAuthed: boolean) {
-  const [, force] = useState(0);
-  useEffect(() => {
-    const l = () => force((x) => x + 1);
-    favListeners.add(l);
-    if (isAuthed && favIds === null && !favLoading) favLoading = api<{ ids: string[] }>('/auto/favourites').then((r) => { favIds = r.ids; favListeners.forEach((f) => f()); }).catch(() => {}).finally(() => { favLoading = null; });
-    if (!isAuthed) favIds = null;
-    return () => { favListeners.delete(l); };
-  }, [isAuthed]);
-  const toggle = useCallback(async (id: string) => {
-    const on = (favIds || []).includes(id);
-    favIds = on ? (favIds || []).filter((x) => x !== id) : [...(favIds || []), id];
-    favListeners.forEach((f) => f());
-    await api(`/auto/favourites/${id}`, { method: on ? 'DELETE' : 'POST' }).catch(() => {});
-  }, []);
-  return { has: (id: string) => (favIds || []).includes(id), toggle };
-}
+// Favourites (server-side, signed-in customers) — shared store in lib/favourites.
+export const favVersion = () => favouritesVersion('auto');
+export const useFavourites = (isAuthed: boolean) => useModuleFavourites('auto', isAuthed);
