@@ -1,4 +1,5 @@
-import { ClipboardList, Compass, House, LayoutGrid, User } from 'lucide-react-native';
+import { router } from 'expo-router';
+import { ClipboardList, Compass, Grid3x3, Heart, House, LayoutGrid, User } from 'lucide-react-native';
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -20,14 +21,22 @@ const ITEMS = [
 type Props = { state: { index: number; routes: { key: string; name: string }[] }; navigateToTab: (key: string) => void; insets: { bottom: number } };
 
 export function TabBar({ state, navigateToTab, insets }: Props) {
-  const { t, activeContext } = useApp();
+  const { t, activeContext, lang } = useApp();
+  // bIMMO / bAUTO have no cart or orders: Explore becomes Categories and Activity becomes the module's Favourites.
+  const listing = activeContext === 'immo' || activeContext === 'auto';
+  const LISTING: Record<string, { icon: any; label: string; to: string }> = listing ? {
+    explore: { icon: Grid3x3, label: lang === 'en' ? 'Categories' : 'Catégories', to: activeContext === 'immo' ? '/immo/search' : '/auto/vehicles' },
+    activity: { icon: Heart, label: lang === 'en' ? 'Favourites' : 'Favoris', to: `/${activeContext}/favourites` },
+  } : {};
   const { goMainHome } = useModuleNav();
   const accent = activeContext === 'baked' ? colors.accent : MODULES[activeContext].color;
   const current = state.routes[state.index]?.name;
 
   return (
     <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 10) }]} testID="tab-bar">
-      {ITEMS.map(({ name, icon: Icon, label }) => {
+      {ITEMS.map(({ name, icon: BaseIcon, label }) => {
+        const swap = LISTING[name];
+        const Icon = swap?.icon || BaseIcon;
         const route = state.routes.find((r) => r.name === name);
         if (name === 'switcher') {
           return (
@@ -42,10 +51,10 @@ export function TabBar({ state, navigateToTab, insets }: Props) {
         const focused = current === name;
         const tint = focused ? accentText(accent) : colors.textMuted;
         return (
-          <Touchable key={name} testID={`tab-${name === 'index' ? 'home' : name}`} accessibilityRole="tab" accessibilityState={{ selected: focused }}
-            onPress={() => route && navigateToTab(route.key)} style={styles.item}>
+          <Touchable key={name} testID={swap ? `tab-${name === 'explore' ? 'categories' : 'favourites'}` : `tab-${name === 'index' ? 'home' : name}`} accessibilityRole="tab" accessibilityState={{ selected: focused }}
+            onPress={() => (swap ? router.push(swap.to as any) : route && navigateToTab(route.key))} style={styles.item}>
             <Icon color={tint} size={23} strokeWidth={focused ? 2.4 : 2} />
-            <AppText size={11} weight={focused ? 'semibold' : 'medium'} color={tint} style={{ marginTop: 4 }}>{t(label)}</AppText>
+            <AppText size={11} weight={focused ? 'semibold' : 'medium'} color={tint} style={{ marginTop: 4 }}>{swap ? swap.label : t(label)}</AppText>
           </Touchable>
         );
       })}

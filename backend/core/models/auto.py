@@ -2,10 +2,10 @@
 dealers/brokers; no payments. Partners are shared `partners` rows with module='auto'. Locations reuse immo_locations."""
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Optional
 
-from sqlalchemy import TIMESTAMP, Boolean, ForeignKey, Index, Integer, Numeric, String, Text, UniqueConstraint
+from sqlalchemy import TIMESTAMP, Boolean, Date, ForeignKey, Index, Integer, Numeric, String, Text, UniqueConstraint
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -215,4 +215,31 @@ class AutoOwnerLead(Base, TimestampMixin):
     offer_note: Mapped[Optional[str]] = mapped_column(Text)
     admin_note: Mapped[Optional[str]] = mapped_column(Text)
     partner_note: Mapped[Optional[str]] = mapped_column(Text)
+    source: Mapped[str] = mapped_column(String(10), nullable=False, default="web")
+
+
+AUTO_TEST_DRIVE_STATUSES = ("requested", "confirmed", "completed", "declined", "cancelled")
+
+
+class AutoTestDrive(Base, TimestampMixin):
+    """Buyer asks the listing dealer for a test drive; dealer confirms/reschedules. BAKED monitors. Never public."""
+    __tablename__ = "auto_test_drives"
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=lambda: new_id("atd"))
+    reference: Mapped[str] = mapped_column(String(20), unique=True, nullable=False)
+    customer_id: Mapped[str] = mapped_column(String, nullable=False, index=True)
+    vehicle_id: Mapped[str] = mapped_column(String, ForeignKey("auto_vehicles.id", ondelete="CASCADE"), nullable=False)
+    partner_id: Mapped[str] = mapped_column(String, ForeignKey("partners.id"), nullable=False, index=True)
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    phone: Mapped[str] = mapped_column(String(40), nullable=False)
+    whatsapp: Mapped[Optional[str]] = mapped_column(String(40))
+    email: Mapped[Optional[str]] = mapped_column(String(200))
+    requested_date: Mapped[date] = mapped_column(Date, nullable=False)
+    requested_time: Mapped[str] = mapped_column(String(5), nullable=False)
+    scheduled_date: Mapped[Optional[date]] = mapped_column(Date)
+    scheduled_time: Mapped[Optional[str]] = mapped_column(String(5))
+    has_licence: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    note: Mapped[Optional[str]] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(12), nullable=False, default="requested", index=True)
+    partner_note: Mapped[Optional[str]] = mapped_column(Text)
+    admin_note: Mapped[Optional[str]] = mapped_column(Text)
     source: Mapped[str] = mapped_column(String(10), nullable=False, default="web")

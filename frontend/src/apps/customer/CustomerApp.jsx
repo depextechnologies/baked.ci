@@ -30,6 +30,7 @@ import AutoVehicle from "@/apps/autobaked/AutoVehicle";
 import { AutoDealer, AutoDealers } from "@/apps/autobaked/AutoDealers";
 import { AutoCompare, AutoFinance } from "@/apps/autobaked/AutoTools";
 import AutoSell from "@/apps/autobaked/AutoSell";
+import ModuleFavourites from "@/apps/shared/ModuleFavourites";
 import ImmoSearch from "@/apps/immobaked/ImmoSearch";
 import ImmoProperty from "@/apps/immobaked/ImmoProperty";
 import { ImmoAgencies, ImmoAgency } from "@/apps/immobaked/ImmoAgency";
@@ -231,6 +232,8 @@ const DesktopCustomerShell = () => (
       <Route path="/auto/dealers" element={<AutoDealers />} />
       <Route path="/auto/dealers/:slug" element={<AutoDealer />} />
       <Route path="/auto/compare" element={<AutoCompare />} />
+      <Route path="/auto/favourites" element={<ModuleFavourites module="auto" />} />
+      <Route path="/immo/favourites" element={<ModuleFavourites module="immo" />} />
       <Route path="/auto/finance" element={<AutoFinance />} />
       <Route path="/auto/sell" element={<AutoSell kind="sell" />} />
       <Route path="/auto/trade-in" element={<AutoSell kind="tradein" />} />
@@ -347,6 +350,8 @@ const MobileCustomerShell = () => (
       <Route path="/auto/dealers" element={<AutoDealers />} />
       <Route path="/auto/dealers/:slug" element={<AutoDealer />} />
       <Route path="/auto/compare" element={<AutoCompare />} />
+      <Route path="/auto/favourites" element={<ModuleFavourites module="auto" />} />
+      <Route path="/immo/favourites" element={<ModuleFavourites module="immo" />} />
       <Route path="/auto/finance" element={<AutoFinance />} />
       <Route path="/auto/sell" element={<AutoSell kind="sell" />} />
       <Route path="/auto/trade-in" element={<AutoSell kind="tradein" />} />

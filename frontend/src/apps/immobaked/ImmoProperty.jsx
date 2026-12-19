@@ -1,3 +1,4 @@
+import { FavHeart } from "@/lib/moduleFavourites";
 import React, { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, BadgeCheck, Bath, BedDouble, Check, ChevronLeft, ChevronRight, Hash, Loader2, MapPin, MessageCircle, Phone, Ruler, Share2, ShieldAlert, Sofa } from "lucide-react";
@@ -120,7 +121,7 @@ function PropertyPage() {
               {p.availability === "under_offer" ? <span className="rounded-full bg-foreground px-2.5 py-1 text-xs text-background">{t("Sous offre", "Under offer")}</span> : null}
               {p.is_sample ? <SampleBadge /> : null}
             </div>
-            <h1 className="mt-3 text-3xl font-extrabold leading-tight sm:text-4xl" data-testid="immo-detail-title">{fr ? p.title_fr : p.title_en || p.title_fr}</h1>
+            <div className="mt-3 flex items-start justify-between gap-3"><h1 className="text-3xl font-extrabold leading-tight sm:text-4xl" data-testid="immo-detail-title">{fr ? p.title_fr : p.title_en || p.title_fr}</h1><FavHeart module="immo" id={p.id} color={IMMO} size={18} className="shrink-0 border border-border" testid="immo-detail-fav" /></div>
             <div className="mt-2 flex items-center gap-1 text-sm text-muted-foreground"><MapPin size={14} />{p.address_text || p.location?.name || "Abidjan"}</div>
           </div>
           <Facts p={p} />

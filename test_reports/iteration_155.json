@@ -1,0 +1,32 @@
+{
+  "summary": "Tested the bIMMO/bAUTO bottom nav change (Favourites instead of Cart/Enquiries) on the mobile website, desktop and the native Expo web preview, plus the new immo favourites API. Backend: 13/13 pytest pass (new immo favourites suite and the existing auto favourites regression). Mobile web (390x800): on /auto, /auto/vehicles, the vehicle detail page, /immo, /immo/search and /immo/property/{slug}, the nav shows Home, Categories, FAB, Favoris/Favourites (heart) and Profile, with no m-bnav-cart. The FAB is red (#FF4C52) on /auto and purple (#A659FF) on /immo when opened from a direct link. Categories goes to /auto/vehicles or /immo/search and Home goes to the module home. /mart, /, /shop and /food still show m-bnav-cart. When a guest taps a heart (card or detail page), the login modal opens. The favourites pages show the guest login prompt, whose Se connecter button opens the modal. Signed-in customer: the empty state has a working browse link; toggling a heart sets data-active to true and it is still true after a reload; the detail heart is in sync; the favourites grid shows the item; un-hearting removes it and shows the empty state, which is still empty after a reload. The label is EN 'Favourites' and FR 'Favoris'. Light mode is OK. Desktop at 1920: hearts show on cards and detail pages and the layout is not broken. Expo preview: the main context shows Explore and Activity; inside bAUTO and bIMMO the tab bar shows Accueil, Catégories, Apps, Favoris, Profil. tab-favourites opens auto-favourites / immo-favourites and tab-categories opens /auto/vehicles or /immo/search. A guest heart tap shows a confirm, then /login?redirect=/immo/favourites. Email login works. Signed in, a heart on an immo card fills purple, the detail heart is in sync, the item appears on the favourites screen, and un-hearting brings back the empty state. All favourites added during testing were removed (API shows empty lists for both modules).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "bAUTO card with no photo (red placeholder, e.g. Toyota Corolla DEMO)", "issues": ["The active heart button background is the same red #FF4C52 as the placeholder, so only the white heart glyph shows and the button edge cannot be seen. Add a white ring/border or a shadow."]},
+      {"screen": "Expo favourites screens (immo/auto)", "issues": ["The empty state has no 'Browse properties/vehicles' button. The web version has one.", "Favourites is a pushed stack screen, so the tab bar is hidden and the Favoris tab never shows as active. Acceptable, but different from the web."]},
+      {"screen": "Mobile web bottom nav", "issues": ["Home, Categories and Profile labels are always in English, while the 4th tab follows the language (Favoris/Favourites). The Expo app translates them (Accueil/Catégories/Profil)."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_immo_favourites.py", "/app/backend/tests/test_auto_phase2_favourites.py", "/app/test_reports/pytest/pytest_immo_fav.xml"],
+  "action_items": [
+    "Optional: give the active FavHeart a contrasting ring/shadow so it stays visible on red or purple image placeholders.",
+    "Optional: add a browse CTA to the empty state of the Expo immo/auto favourites screens.",
+    "Optional: localise the Home/Categories/Profile labels in MobileBottomNav."
+  ],
+  "critical_code_review_comments": [
+    "moduleFavourites.jsx: if the initial GET /{module}/favourites fails, s.loadedFor is already set, so it is never retried for that session and the hearts show as off. Set loadedFor only on success.",
+    "MobileBottomNav.jsx and ModuleFavourites.jsx read localStorage baked_language during render instead of from i18n context, so the label only updates on re-render or reload after the language changes.",
+    "MobileBottomNav: the Item component is defined inside render, so it remounts on every render. Minor.",
+    "Mobile FavHeart sends a guest to /login?redirect=/{module}/favourites rather than back to the listing they were on. Minor UX choice.",
+    "mobile lib/favourites.ts: the ids cache is module-global. On a direct account switch without isAuthed going false, the previous user's ids could stay in the cache. Edge case."
+  ],
+  "updated_files": ["/app/backend/tests/test_immo_favourites.py"],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "seed_data_creation": "None. Used the demo customer auto.owner.demo (token via OTP on +225 0700000301 for the web, email login for Expo) and the TEST phone 0700000394 for the API tests. Every favourite added was removed.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Web: inject localStorage baked_access_token (OTP dev_code via /api/auth/otp/request + verify). The website's 'Continuer avec Email' button is a 'coming soon' toast. Expo preview: onboarding-skip → location-skip → welcome-guest (or goto /api/app-preview/email-login). Tab testids are duplicated across screens, so use the ':visible' selector. FavHeart on web uses window.confirm, so accept the dialog. Run the API tests with: pytest tests/test_immo_favourites.py tests/test_auto_phase2_favourites.py"
+}

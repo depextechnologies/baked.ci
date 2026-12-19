@@ -158,3 +158,6 @@ Seed (idempotent): `cd backend && DEMO_API=<REACT_APP_BACKEND_URL> DEMO_ADMIN_EM
 - Owner requests: website /auto/sell, /auto/trade-in, Activity tab /profile/activities?tab=vehicle; partner /auto/partner/owner-leads; Super Admin /admin/auto/owner-leads.
 - Sample (seed) dealers without portal login cannot receive direct requests (422 partner_unavailable); demo partners above can.
 - Note: backend runs without --reload in this pod; restart backend after backend edits.
+
+## bAUTO test drives
+- Buyer auto.owner.demo@test.example books from /auto/vehicles/toyota-corolla-demo-2021-463b (dealer.demo@baked.ci's live vehicle). Partner /auto/partner/test-drives; Super Admin /admin/auto/test-drives. One open request per buyer per vehicle (cancel first to rebook).

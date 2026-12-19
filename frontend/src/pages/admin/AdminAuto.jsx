@@ -6,10 +6,11 @@ import { toast } from "sonner";
 import { adminApi } from "../../contexts/AdminContext";
 import AdminAutoVehicle from "./AdminAutoVehicle";
 import AdminAutoLeads from "./AdminAutoLeads";
+import AdminAutoTestDrives from "./AdminAutoTestDrives";
 import AdminAutoCatalog from "./AdminAutoCatalog";
 
 export const RED = "#FF4C52";
-const TABS = [["", "Dashboard"], ["applications", "Dealer applications"], ["approvals", "Pending vehicles"], ["changes", "Pending edits"], ["owner-leads", "Owner requests"], ["vehicles", "All vehicles"], ["partners", "Dealers & brokers"], ["catalog", "Brands & banners"]];
+const TABS = [["", "Dashboard"], ["applications", "Dealer applications"], ["approvals", "Pending vehicles"], ["changes", "Pending edits"], ["owner-leads", "Owner requests"], ["test-drives", "Test drives"], ["vehicles", "All vehicles"], ["partners", "Dealers & brokers"], ["catalog", "Brands & banners"]];
 const DOC_NAMES = { id_document: "ID card / passport", rccm: "RCCM / business registration", tax_id: "Tax ID (DFE / NCC)", address_proof: "Proof of address", licence: "Professional licence", partner_agreement: "Signed BAKED partner agreement", other: "Other document" };
 export const fmt = (v) => (v.price_type === "on_request" || v.price == null ? "Price on request" : `${Number(v.price).toLocaleString("fr-FR")} FCFA`);
 export const abs = (u) => (u?.startsWith("/") ? `${process.env.REACT_APP_BACKEND_URL}${u}` : u);
@@ -43,6 +44,7 @@ function Dashboard() {
       <Stat label="Pending edits" value={d.pending_changes} testid="auto-stat-changes" />
       <Stat label="New applications" value={d.pending_applications} testid="auto-stat-applications" />
       <Stat label="Owner requests to assign" value={d.new_owner_leads} testid="auto-stat-owner-leads" />
+      <Stat label="Test drives awaiting dealer" value={d.pending_test_drives} testid="auto-stat-test-drives" />
       <Stat label="Sold" value={s.sold} testid="auto-stat-sold" />
       <Stat label="Dealerships" value={d.dealers} testid="auto-stat-dealers" />
       <Stat label="Brokers" value={d.brokers} testid="auto-stat-brokers" />
@@ -190,6 +192,7 @@ export default function AdminAuto() {
         <Route path="vehicles/:vid" element={<AdminAutoVehicle />} />
         <Route path="partners" element={<Partners />} />
         <Route path="owner-leads" element={<AdminAutoLeads />} />
+        <Route path="test-drives" element={<AdminAutoTestDrives />} />
         <Route path="catalog" element={<AdminAutoCatalog />} />
         <Route path="*" element={<Navigate to="/admin/auto" replace />} />
       </Routes>

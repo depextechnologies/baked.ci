@@ -2134,3 +2134,16 @@ Spec: user's Fixing_Prompt.docx (bAUTO automotive marketplace, 7 phases). User c
 - Backend: POST /api/admin/auto/uploads (admin-only images → /api/auto/media/.../auto/admin/); generic CRUD slugs now truncated to column length with random fallback; PATCH applies only sent fields.
 - Tests: iteration_154 (14/14 backend pytest tests/test_auto_admin_catalog.py, frontend ~95%) + fixes (variants typing, long-name 500, banner image check, brand initials fallback).
 - Note: seeded brands have no logos yet (initials shown) — upload logos in the catalogue.
+
+## 2026-12-18 — bIMMO / bAUTO bottom nav: Favourites instead of Cart — DONE
+- User changed "Enquiries" to "Favourites" (heart). Mobile web nav (MobileBottomNav.jsx): when the route/active module is immo/auto → Home (exact) | Categories (/immo/search, /auto/vehicles) | Apps FAB | Favourites (/immo/favourites, /auto/favourites; FR "Favoris") | Profile; module tint; FR labels in those modules. Cart unchanged for mart/shop/food/send. Mobile shell now syncs activeModule from the route.
+- Backend: ImmoFavourite model + migration 0085, GET/POST/DELETE /api/immo/favourites (auth). bAUTO favourites already existed.
+- Web: shared FavHeart/useModuleFavourites (lib/moduleFavourites.jsx), hearts on vehicle/property cards + detail pages, ModuleFavourites page (apps/shared).
+- Expo: TabBar swaps Explore→Categories and Activity→Favourites in immo/auto contexts; shared lib/favourites.ts store (auto store delegates), components/FavHeart.tsx, hearts on immo cards/detail, app/immo/favourites.tsx.
+- Tests: iteration_155 — backend 13/13, frontend 100%; polish applied after (heart ring, FR labels, browse buttons).
+
+## 2026-12-18 — bAUTO Test-Drive Requests — DONE
+- Model AutoTestDrive (migration 0086), module backend/modules/auto/test_drives.py: buyer POST /api/auto/test-drives, GET /mine, POST /{id}/cancel; partner GET/POST /api/auto/partner/test-drives[/{id}/status]; admin GET/POST /api/admin/auto/test-drives. Slots 08:00–18:30 / 30 min, today..+60 days, licence required, one open request per vehicle, FR/EN errors via X-BAKED-Language. SMS to buyer on confirmed/rescheduled/declined; email to dealer on new request.
+- Web: "Réserver un essai" on vehicle page (dialog), Activity vehicle tab "Mes essais", partner page /auto/partner/test-drives + dashboard banner, admin tab /admin/auto/test-drives + dashboard stat.
+- Expo: /auto/test-drive screen, button on vehicle screen, list in /auto/my-requests.
+- Tests: iteration_156 backend 19/19, frontend 100%; minor follow-ups fixed (FR/EN errors, past same-day slots rejected, has_licence default false, admin note shown).

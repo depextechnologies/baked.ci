@@ -1,3 +1,4 @@
+import { FavHeart } from "@/lib/moduleFavourites";
 import React, { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { BadgeCheck, Calculator, Check, ChevronLeft, ChevronRight, ClipboardCheck, GitCompare, Info, MapPin, MessageCircle, Phone, Repeat, Share2, X } from "lucide-react";
@@ -5,6 +6,7 @@ import { toast } from "sonner";
 
 import { AUTO, autoApi, img, km, label, pick, priceLabel, pushRecent, useCompare, useT, useTop, waLink } from "./auto";
 import { CompareBar, VehicleCard } from "./VehicleCard";
+import { TestDriveButton } from "./TestDrive";
 
 function Gallery({ images, title }) {
   const [i, setI] = useState(0);
@@ -80,6 +82,7 @@ function Contact({ v }) {
         {p.whatsapp ? <a href={waLink(p.whatsapp, v, fr)} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center gap-2 rounded-full bg-[#25D366] px-4 py-3 text-sm font-semibold text-white" data-testid="auto-whatsapp"><MessageCircle size={16} />WhatsApp</a> : null}
         {p.phone ? <a href={`tel:${p.phone}`} className="inline-flex items-center justify-center gap-2 rounded-full px-4 py-3 text-sm font-semibold text-white" style={{ background: AUTO }} data-testid="auto-call"><Phone size={16} />{t("Appeler", "Call")}</a> : null}
       </div>
+      <TestDriveButton v={v} />
       <div className="grid grid-cols-2 gap-2 text-sm">
         <button onClick={() => { if (!cmp.toggle(v.slug)) toast.error(t("4 véhicules maximum", "Up to 4 vehicles")); }} className="inline-flex items-center justify-center gap-1.5 rounded-full border border-border px-3 py-2.5" data-testid="auto-compare-toggle"><GitCompare size={15} />{cmp.has(v.slug) ? t("Retirer", "Remove") : t("Comparer", "Compare")}</button>
         <button onClick={share} className="inline-flex items-center justify-center gap-1.5 rounded-full border border-border px-3 py-2.5" data-testid="auto-share"><Share2 size={15} />{t("Partager", "Share")}</button>
@@ -113,7 +116,7 @@ export default function AutoVehicle() {
         {v.status === "reserved" ? <span className="rounded-full bg-neutral-800 px-2.5 py-1 text-white">{t("Réservé", "Reserved")}</span> : null}
         <span className="text-muted-foreground">Réf. {v.reference}</span>
       </div>
-      <h1 className="mt-2 text-3xl font-extrabold sm:text-4xl" data-testid="auto-vehicle-title">{v.title}</h1>
+      <div className="mt-2 flex items-start justify-between gap-3"><h1 className="text-3xl font-extrabold sm:text-4xl" data-testid="auto-vehicle-title">{v.title}</h1><FavHeart module="auto" id={v.id} color={AUTO} size={18} className="shrink-0 border border-border" testid="auto-vehicle-fav" /></div>
       <div className="mt-1 flex flex-wrap gap-x-4 text-sm text-muted-foreground">{v.year_manufactured ? <span>{t("Année", "Year")} {v.year_manufactured}</span> : null}{v.mileage_km != null ? <span>{km(v.mileage_km)}</span> : null}{v.location ? <span className="inline-flex items-center gap-1"><MapPin size={13} />{v.location}</span> : null}</div>
       <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_360px]">
         <div className="min-w-0 space-y-8">
@@ -141,6 +144,7 @@ function MobileBar({ v }) {
   return (
     <div className="fixed inset-x-0 bottom-16 z-40 flex items-center gap-2 border-t border-border bg-background/95 px-4 py-3 backdrop-blur lg:hidden" data-testid="auto-mobile-bar">
       <div className="min-w-0 flex-1 truncate text-base font-extrabold" style={{ color: AUTO }}>{priceLabel(v, t)}</div>
+      <TestDriveButton v={v} compact />
       {p.whatsapp ? <a href={waLink(p.whatsapp, v, fr)} target="_blank" rel="noreferrer" className="rounded-full bg-[#25D366] p-3 text-white" data-testid="auto-mobile-whatsapp"><MessageCircle size={18} /></a> : null}
       {p.phone ? <a href={`tel:${p.phone}`} className="rounded-full p-3 text-white" style={{ background: AUTO }} data-testid="auto-mobile-call"><Phone size={18} /></a> : null}
     </div>

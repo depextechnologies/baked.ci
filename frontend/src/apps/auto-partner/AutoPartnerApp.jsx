@@ -11,6 +11,7 @@ import ProfilePage from "./ProfilePage";
 import ApplicationPage from "./ApplicationPage";
 import AgreementPage from "./AgreementPage";
 import OwnerLeadsPage from "./OwnerLeadsPage";
+import TestDrivesPage from "./TestDrivesPage";
 
 const Ctx = createContext(null);
 export const useAutoPartner = () => useContext(Ctx);
@@ -54,6 +55,7 @@ export function AutoPartnerApp() {
           <Route path="vehicles/:id" element={<Protected><VehicleEditor /></Protected>} />
           <Route path="profile" element={<Protected><ProfilePage /></Protected>} />
           <Route path="owner-leads" element={<Protected><OwnerLeadsPage /></Protected>} />
+          <Route path="test-drives" element={<Protected><TestDrivesPage /></Protected>} />
           <Route path="*" element={<Navigate to={BASE} replace />} />
         </Routes>
       </div>
